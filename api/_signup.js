@@ -118,6 +118,50 @@ async function handleUpgradeGuest(req, res, admin) {
   return res.status(200).json({ ok: true, userId: user.id });
 }
 
+function resetCodeHtml(code) {
+  return `
+        <h2 style="margin:0 0 16px;">Reset your GAKU Master password</h2>
+        <p>Enter this code in GAKU Master, then choose a new password.</p>
+        <p style="margin:24px 0;font-size:32px;font-weight:bold;letter-spacing:6px;">${code}</p>
+        <p>The code expires after a short time and works only once. If you ask for a new code, only the newest one works.</p>
+        <p>The same new password also works for the GAKU Master app and GAKU Reader.</p>
+        <p>If you did not ask for this, you can ignore this email. Your password has not changed.</p>
+        <p>Best regards,<br/>Seito — GAKU Online Japanese</p>`;
+}
+
+// "Forgot password?" — emails a one-time code (not a link), so it works in any browser, in the store
+// apps, and on networks where a redirect to our custom domain fails, and an email app opening the
+// link first cannot use it up. The app redeems the code with supabase.auth.verifyOtp({type:"recovery"}).
+// The reply is the same whether or not the account exists.
+const RESET_COOLDOWN_MS = 60 * 1000;
+async function handleForgotPassword(req, res, admin) {
+  const email = String(req.body?.email || "").trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || isGuestEmail(email)) {
+    return res.status(400).json({ error: "Please enter a valid email address." });
+  }
+  // At most one email per minute per account (asking again would also cancel the previous code).
+  const { data: p } = await admin.from("profiles").select("id").eq("email", email).limit(1);
+  if (p?.[0]?.id) {
+    const { data: u } = await admin.auth.admin.getUserById(p[0].id);
+    const last = Date.parse(u?.user?.recovery_sent_at || "");
+    if (u?.user?.email === email && last && Date.now() - last < RESET_COOLDOWN_MS) {
+      return res.status(200).json({ ok: true });
+    }
+  }
+  const { data, error } = await admin.auth.admin.generateLink({ type: "recovery", email });
+  if (error) {
+    if (error.code === "user_not_found" || error.status === 404 || /not found/i.test(error.message || "")) {
+      return res.status(200).json({ ok: true });
+    }
+    console.error("[forgot-password] generateLink failed:", error.message);
+    return res.status(500).json({ error: "Could not send the email. Please try again." });
+  }
+  const code = data?.properties?.email_otp;
+  if (!code) return res.status(500).json({ error: "Could not send the email. Please try again." });
+  await sendEmail({ to: email, subject: "Your GAKU Master password reset code", html: resetCodeHtml(code) });
+  return res.status(200).json({ ok: true });
+}
+
 // Sign-up that does NOT depend on Supabase's built-in email sender (which is
 // rate limited and was set to 0/hour). New accounts are created already usable
 // (email_confirm: true) so a student is never stuck waiting for an email that may not
@@ -130,6 +174,7 @@ export async function handleSignup(req, res) {
     if (req.body?.action === "verify") return await handleVerify(req, res, admin);
     if (req.body?.action === "guest") return await handleGuest(req, res, admin);
     if (req.body?.action === "upgrade_guest") return await handleUpgradeGuest(req, res, admin);
+    if (req.body?.action === "forgot_password") return await handleForgotPassword(req, res, admin);
 
     const { email: rawEmail, password, resend, pendingForm } = req.body || {};
     const email = String(rawEmail || "").trim().toLowerCase();

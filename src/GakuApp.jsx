@@ -1296,6 +1296,22 @@ const UI_TRANSLATIONS = {
     feedbackSubtitle: "Tell us what you'd like improved or anything that's bothering you about the app. We read every message.",
     feedbackWarning: "If you post slander, abusive language, or discriminatory terms, your account will be suspended immediately. We accept no responsibility even if legal action results.",
     supportEmailNote: "Can't log in or having trouble with the app? Email us:",
+    forgotPassword: "Forgot password?",
+    forgotTitle: "Reset your password",
+    forgotDesc: "Enter your email. We will send you a code.",
+    sendResetCode: "Send code",
+    resetCodeSent: "If an account exists for {email}, we sent a code to it. Check your spam folder too.",
+    resetCodePlaceholder: "Code from the email",
+    verifyResetCode: "Continue",
+    resetCodeInvalid: "That code is wrong or has expired. Check the newest email, or send a new code.",
+    resendResetCode: "Send a new code (wait 1 minute)",
+    setPwTitle: "Set a new password",
+    newPwPlaceholder: "New password",
+    confirmPwPlaceholder: "Confirm new password",
+    pwTooShort: "Password must be at least 6 characters.",
+    pwMismatch: "The two passwords do not match.",
+    savePw: "Save new password",
+    resetLinkExpired: "This reset link has expired or was already used. On the Log In screen, tap “Forgot password?” to get a code.",
     feedbackChecking: "Checking...",
     feedbackAlreadySubmitted: "You've already submitted your one-time feedback. Thank you! (GAKU-invited students can submit as many times as they like.)",
     feedbackSuccess: "Thank you — your feedback was sent.",
@@ -1961,6 +1977,22 @@ const UI_TRANSLATIONS = {
     feedbackSubtitle: "Dites-nous ce que vous aimeriez voir amélioré ou ce qui vous dérange dans l'application. Nous lisons chaque message.",
     feedbackWarning: "En cas de diffamation, propos injurieux ou termes discriminatoires, votre compte sera immédiatement suspendu. Nous déclinons toute responsabilité, même en cas de poursuites judiciaires.",
     supportEmailNote: "Impossible de vous connecter ou un problème avec l'application ? Écrivez-nous :",
+    forgotPassword: "Mot de passe oublié ?",
+    forgotTitle: "Réinitialiser le mot de passe",
+    forgotDesc: "Saisissez votre e-mail. Nous vous enverrons un code.",
+    sendResetCode: "Envoyer le code",
+    resetCodeSent: "Si un compte existe pour {email}, nous lui avons envoyé un code. Vérifiez aussi les spams.",
+    resetCodePlaceholder: "Code reçu par e-mail",
+    verifyResetCode: "Continuer",
+    resetCodeInvalid: "Ce code est incorrect ou a expiré. Vérifiez le dernier e-mail ou demandez un nouveau code.",
+    resendResetCode: "Envoyer un nouveau code (attendez 1 minute)",
+    setPwTitle: "Définir un nouveau mot de passe",
+    newPwPlaceholder: "Nouveau mot de passe",
+    confirmPwPlaceholder: "Confirmez le nouveau mot de passe",
+    pwTooShort: "Le mot de passe doit contenir au moins 6 caractères.",
+    pwMismatch: "Les deux mots de passe ne correspondent pas.",
+    savePw: "Enregistrer le mot de passe",
+    resetLinkExpired: "Ce lien a expiré ou a déjà été utilisé. Sur l'écran de connexion, touchez « Mot de passe oublié ? » pour recevoir un code.",
     feedbackChecking: "Vérification...",
     feedbackAlreadySubmitted: "Vous avez déjà envoyé votre unique retour. Merci ! (Les étudiants invités par GAKU peuvent en envoyer autant de fois qu'ils le souhaitent.)",
     feedbackSuccess: "Merci — votre retour a été envoyé.",
@@ -2611,6 +2643,22 @@ const UI_TRANSLATIONS = {
     feedbackSubtitle: "Cuéntanos qué te gustaría que mejoráramos o qué te molesta de la app. Leemos todos los mensajes.",
     feedbackWarning: "Si publicas difamación, lenguaje abusivo o términos discriminatorios, tu cuenta será suspendida de inmediato. No asumimos ninguna responsabilidad aunque se inicien acciones legales.",
     supportEmailNote: "¿No puedes iniciar sesión o tienes problemas con la app? Escríbenos:",
+    forgotPassword: "¿Olvidaste tu contraseña?",
+    forgotTitle: "Restablecer contraseña",
+    forgotDesc: "Escribe tu correo. Te enviaremos un código.",
+    sendResetCode: "Enviar código",
+    resetCodeSent: "Si existe una cuenta para {email}, le hemos enviado un código. Revisa también el spam.",
+    resetCodePlaceholder: "Código del correo",
+    verifyResetCode: "Continuar",
+    resetCodeInvalid: "El código es incorrecto o ha caducado. Revisa el correo más reciente o pide un código nuevo.",
+    resendResetCode: "Enviar un código nuevo (espera 1 minuto)",
+    setPwTitle: "Crea una contraseña nueva",
+    newPwPlaceholder: "Contraseña nueva",
+    confirmPwPlaceholder: "Confirma la contraseña nueva",
+    pwTooShort: "La contraseña debe tener al menos 6 caracteres.",
+    pwMismatch: "Las dos contraseñas no coinciden.",
+    savePw: "Guardar contraseña",
+    resetLinkExpired: "Este enlace ha caducado o ya se usó. En la pantalla de inicio de sesión, toca «¿Olvidaste tu contraseña?» para recibir un código.",
     feedbackChecking: "Comprobando...",
     feedbackAlreadySubmitted: "Ya has enviado tu comentario único. ¡Gracias! (Los estudiantes invitados por GAKU pueden enviar tantas veces como quieran.)",
     feedbackSuccess: "Gracias — tu comentario fue enviado.",
@@ -3261,6 +3309,22 @@ const UI_TRANSLATIONS = {
     feedbackSubtitle: "Conte-nos o que você gostaria que melhorássemos ou o que está incomodando você no app. Lemos todas as mensagens.",
     feedbackWarning: "Se você publicar difamação, linguagem abusiva ou termos discriminatórios, sua conta será suspensa imediatamente. Não assumimos nenhuma responsabilidade mesmo que haja ação judicial.",
     supportEmailNote: "Não consegue entrar ou está com problemas no app? Escreva para nós:",
+    forgotPassword: "Esqueceu a senha?",
+    forgotTitle: "Redefinir senha",
+    forgotDesc: "Digite seu e-mail. Enviaremos um código.",
+    sendResetCode: "Enviar código",
+    resetCodeSent: "Se existir uma conta para {email}, enviamos um código para ela. Verifique também o spam.",
+    resetCodePlaceholder: "Código do e-mail",
+    verifyResetCode: "Continuar",
+    resetCodeInvalid: "O código está errado ou expirou. Veja o e-mail mais recente ou peça um novo código.",
+    resendResetCode: "Enviar novo código (aguarde 1 minuto)",
+    setPwTitle: "Defina uma nova senha",
+    newPwPlaceholder: "Nova senha",
+    confirmPwPlaceholder: "Confirme a nova senha",
+    pwTooShort: "A senha deve ter pelo menos 6 caracteres.",
+    pwMismatch: "As duas senhas não são iguais.",
+    savePw: "Salvar nova senha",
+    resetLinkExpired: "Este link expirou ou já foi usado. Na tela de login, toque em “Esqueceu a senha?” para receber um código.",
     feedbackChecking: "Verificando...",
     feedbackAlreadySubmitted: "Você já enviou seu feedback único. Obrigado! (Alunos convidados pela GAKU podem enviar quantas vezes quiserem.)",
     feedbackSuccess: "Obrigado — seu feedback foi enviado.",
@@ -3911,6 +3975,22 @@ const UI_TRANSLATIONS = {
     feedbackSubtitle: "Sag uns, was wir verbessern sollen oder was dich an der App stört. Wir lesen jede Nachricht.",
     feedbackWarning: "Bei Verleumdung, beleidigender Sprache oder diskriminierenden Begriffen wird dein Konto sofort gesperrt. Wir übernehmen keine Verantwortung, selbst wenn rechtliche Schritte eingeleitet werden.",
     supportEmailNote: "Kein Login möglich oder Probleme mit der App? Schreib uns:",
+    forgotPassword: "Passwort vergessen?",
+    forgotTitle: "Passwort zurücksetzen",
+    forgotDesc: "Gib deine E-Mail-Adresse ein. Wir senden dir einen Code.",
+    sendResetCode: "Code senden",
+    resetCodeSent: "Falls ein Konto für {email} existiert, haben wir einen Code dorthin gesendet. Prüfe auch den Spam-Ordner.",
+    resetCodePlaceholder: "Code aus der E-Mail",
+    verifyResetCode: "Weiter",
+    resetCodeInvalid: "Der Code ist falsch oder abgelaufen. Prüfe die neueste E-Mail oder fordere einen neuen Code an.",
+    resendResetCode: "Neuen Code senden (1 Minute warten)",
+    setPwTitle: "Neues Passwort festlegen",
+    newPwPlaceholder: "Neues Passwort",
+    confirmPwPlaceholder: "Neues Passwort bestätigen",
+    pwTooShort: "Das Passwort muss mindestens 6 Zeichen haben.",
+    pwMismatch: "Die beiden Passwörter stimmen nicht überein.",
+    savePw: "Neues Passwort speichern",
+    resetLinkExpired: "Dieser Link ist abgelaufen oder wurde schon benutzt. Tippe auf der Anmeldeseite auf „Passwort vergessen?“, um einen Code zu erhalten.",
     feedbackChecking: "Wird überprüft...",
     feedbackAlreadySubmitted: "Du hast dein einmaliges Feedback bereits gesendet. Danke! (Von GAKU eingeladene Studierende können beliebig oft Feedback senden.)",
     feedbackSuccess: "Danke — dein Feedback wurde gesendet.",
@@ -4561,6 +4641,22 @@ const UI_TRANSLATIONS = {
     feedbackSubtitle: "Dicci cosa vorresti che migliorassimo o cosa ti disturba dell'app. Leggiamo ogni messaggio.",
     feedbackWarning: "In caso di diffamazione, linguaggio offensivo o termini discriminatori, il tuo account verrà sospeso immediatamente. Non ci assumiamo alcuna responsabilità anche in caso di azioni legali.",
     supportEmailNote: "Non riesci ad accedere o hai problemi con l'app? Scrivici:",
+    forgotPassword: "Password dimenticata?",
+    forgotTitle: "Reimposta la password",
+    forgotDesc: "Inserisci la tua email. Ti invieremo un codice.",
+    sendResetCode: "Invia codice",
+    resetCodeSent: "Se esiste un account per {email}, gli abbiamo inviato un codice. Controlla anche lo spam.",
+    resetCodePlaceholder: "Codice ricevuto via email",
+    verifyResetCode: "Continua",
+    resetCodeInvalid: "Il codice è errato o scaduto. Controlla l'email più recente o richiedi un nuovo codice.",
+    resendResetCode: "Invia un nuovo codice (attendi 1 minuto)",
+    setPwTitle: "Imposta una nuova password",
+    newPwPlaceholder: "Nuova password",
+    confirmPwPlaceholder: "Conferma la nuova password",
+    pwTooShort: "La password deve avere almeno 6 caratteri.",
+    pwMismatch: "Le due password non coincidono.",
+    savePw: "Salva la nuova password",
+    resetLinkExpired: "Questo link è scaduto o già usato. Nella schermata di accesso tocca “Password dimenticata?” per ricevere un codice.",
     feedbackChecking: "Verifica in corso...",
     feedbackAlreadySubmitted: "Hai già inviato il tuo feedback unico. Grazie! (Gli studenti invitati da GAKU possono inviarne quante volte vogliono.)",
     feedbackSuccess: "Grazie — il tuo feedback è stato inviato.",
@@ -5211,6 +5307,22 @@ const UI_TRANSLATIONS = {
     feedbackSubtitle: "告诉我们你希望我们改进什么，或者对这个应用有什么不满意的地方。我们会阅读每一条留言。",
     feedbackWarning: "万一发布诽谤、辱骂或歧视性言论，账号将立即被停用。即使因此产生诉讼，我们也概不负责。",
     supportEmailNote: "无法登录或使用应用时遇到问题？请发邮件给我们：",
+    forgotPassword: "忘记密码？",
+    forgotTitle: "重置密码",
+    forgotDesc: "请输入邮箱，我们会发送验证码。",
+    sendResetCode: "发送验证码",
+    resetCodeSent: "如果 {email} 已注册，验证码已发送到该邮箱。请同时检查垃圾邮件。",
+    resetCodePlaceholder: "邮件中的验证码",
+    verifyResetCode: "继续",
+    resetCodeInvalid: "验证码错误或已过期。请查看最新的邮件，或重新发送验证码。",
+    resendResetCode: "重新发送验证码（请等待1分钟）",
+    setPwTitle: "设置新密码",
+    newPwPlaceholder: "新密码",
+    confirmPwPlaceholder: "确认新密码",
+    pwTooShort: "密码至少需要6个字符。",
+    pwMismatch: "两次输入的密码不一致。",
+    savePw: "保存新密码",
+    resetLinkExpired: "此链接已过期或已使用。请在登录页面点击“忘记密码？”获取验证码。",
     feedbackChecking: "正在检查...",
     feedbackAlreadySubmitted: "你已经提交过唯一一次反馈了，谢谢！(受GAKU邀请的学生可以随时多次提交。)",
     feedbackSuccess: "谢谢——你的反馈已发送。",
@@ -5861,6 +5973,22 @@ const UI_TRANSLATIONS = {
     feedbackSubtitle: "告訴我們你希望我們改進什麼，或是對這個應用程式有什麼不滿意的地方。我們會閱讀每一則留言。",
     feedbackWarning: "萬一發布誹謗、辱罵或歧視性言論，帳號將立即被停用。即使因此產生訴訟，我們也概不負責。",
     supportEmailNote: "無法登入或使用應用程式時遇到問題？請寄信給我們：",
+    forgotPassword: "忘記密碼？",
+    forgotTitle: "重設密碼",
+    forgotDesc: "請輸入電子郵件，我們會寄送驗證碼。",
+    sendResetCode: "寄送驗證碼",
+    resetCodeSent: "如果 {email} 已註冊，驗證碼已寄到該信箱。請一併檢查垃圾郵件。",
+    resetCodePlaceholder: "郵件中的驗證碼",
+    verifyResetCode: "繼續",
+    resetCodeInvalid: "驗證碼錯誤或已過期。請查看最新的郵件，或重新寄送驗證碼。",
+    resendResetCode: "重新寄送驗證碼（請等待1分鐘）",
+    setPwTitle: "設定新密碼",
+    newPwPlaceholder: "新密碼",
+    confirmPwPlaceholder: "確認新密碼",
+    pwTooShort: "密碼至少需要6個字元。",
+    pwMismatch: "兩次輸入的密碼不一致。",
+    savePw: "儲存新密碼",
+    resetLinkExpired: "此連結已過期或已使用。請在登入畫面點選「忘記密碼？」取得驗證碼。",
     feedbackChecking: "檢查中...",
     feedbackAlreadySubmitted: "你已經提交過唯一一次意見回饋了，謝謝！(受GAKU邀請的學生可以隨時多次提交。)",
     feedbackSuccess: "謝謝——你的意見回饋已送出。",
@@ -6511,6 +6639,22 @@ const UI_TRANSLATIONS = {
     feedbackSubtitle: "개선했으면 하는 점이나 앱에서 불편한 점을 알려주세요. 모든 메시지를 읽습니다.",
     feedbackWarning: "만약 명예훼손, 욕설, 차별적 표현을 작성할 경우 계정이 즉시 정지됩니다. 소송이 발생하더라도 일체의 책임을 지지 않습니다.",
     supportEmailNote: "로그인이 안 되거나 앱 사용에 문제가 있나요? 이메일로 문의하세요:",
+    forgotPassword: "비밀번호를 잊으셨나요?",
+    forgotTitle: "비밀번호 재설정",
+    forgotDesc: "이메일을 입력하면 인증 코드를 보내 드립니다.",
+    sendResetCode: "코드 보내기",
+    resetCodeSent: "{email} 계정이 있으면 코드를 보냈습니다. 스팸함도 확인해 주세요.",
+    resetCodePlaceholder: "이메일로 받은 코드",
+    verifyResetCode: "계속",
+    resetCodeInvalid: "코드가 틀렸거나 만료되었습니다. 가장 최근 이메일을 확인하거나 새 코드를 받으세요.",
+    resendResetCode: "새 코드 보내기 (1분 후)",
+    setPwTitle: "새 비밀번호 설정",
+    newPwPlaceholder: "새 비밀번호",
+    confirmPwPlaceholder: "새 비밀번호 확인",
+    pwTooShort: "비밀번호는 6자 이상이어야 합니다.",
+    pwMismatch: "두 비밀번호가 일치하지 않습니다.",
+    savePw: "새 비밀번호 저장",
+    resetLinkExpired: "링크가 만료되었거나 이미 사용되었습니다. 로그인 화면에서 ‘비밀번호를 잊으셨나요?’를 눌러 코드를 받으세요.",
     feedbackChecking: "확인 중...",
     feedbackAlreadySubmitted: "이미 1회 피드백을 제출하셨습니다. 감사합니다! (GAKU 초대 학생은 몇 번이든 제출할 수 있습니다.)",
     feedbackSuccess: "감사합니다 — 피드백이 전송되었습니다.",
@@ -7161,6 +7305,22 @@ const UI_TRANSLATIONS = {
     feedbackSubtitle: "บอกเราว่าคุณอยากให้ปรับปรุงอะไร หรือมีอะไรที่กวนใจคุณเกี่ยวกับแอปนี้ เราจะอ่านทุกข้อความ",
     feedbackWarning: "หากคุณโพสต์ข้อความหมิ่นประมาท คำหยาบคาย หรือถ้อยคำเลือกปฏิบัติ บัญชีของคุณจะถูกระงับทันที เราจะไม่รับผิดชอบใด ๆ แม้จะเกิดการฟ้องร้อง",
     supportEmailNote: "เข้าสู่ระบบไม่ได้หรือมีปัญหากับแอป? ส่งอีเมลถึงเรา:",
+    forgotPassword: "ลืมรหัสผ่าน?",
+    forgotTitle: "รีเซ็ตรหัสผ่าน",
+    forgotDesc: "กรอกอีเมลของคุณ เราจะส่งรหัสยืนยันให้",
+    sendResetCode: "ส่งรหัส",
+    resetCodeSent: "หากมีบัญชีของ {email} เราได้ส่งรหัสไปแล้ว กรุณาตรวจสอบโฟลเดอร์สแปมด้วย",
+    resetCodePlaceholder: "รหัสจากอีเมล",
+    verifyResetCode: "ดำเนินการต่อ",
+    resetCodeInvalid: "รหัสไม่ถูกต้องหรือหมดอายุ ตรวจสอบอีเมลล่าสุด หรือขอรหัสใหม่",
+    resendResetCode: "ส่งรหัสใหม่ (รอ 1 นาที)",
+    setPwTitle: "ตั้งรหัสผ่านใหม่",
+    newPwPlaceholder: "รหัสผ่านใหม่",
+    confirmPwPlaceholder: "ยืนยันรหัสผ่านใหม่",
+    pwTooShort: "รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร",
+    pwMismatch: "รหัสผ่านทั้งสองไม่ตรงกัน",
+    savePw: "บันทึกรหัสผ่านใหม่",
+    resetLinkExpired: "ลิงก์นี้หมดอายุหรือถูกใช้แล้ว ที่หน้าเข้าสู่ระบบ แตะ “ลืมรหัสผ่าน?” เพื่อรับรหัส",
     feedbackChecking: "กำลังตรวจสอบ...",
     feedbackAlreadySubmitted: "คุณส่งความคิดเห็นครั้งเดียวไปแล้ว ขอบคุณค่ะ/ครับ! (นักเรียนที่ได้รับเชิญจาก GAKU สามารถส่งได้ไม่จำกัดจำนวนครั้ง)",
     feedbackSuccess: "ขอบคุณ — ความคิดเห็นของคุณถูกส่งแล้ว",
@@ -7811,6 +7971,22 @@ const UI_TRANSLATIONS = {
     feedbackSubtitle: "Beritahu kami apa yang anda mahu diperbaiki atau apa-apa yang mengganggu anda tentang aplikasi ini. Kami membaca setiap mesej.",
     feedbackWarning: "Sekiranya anda menulis fitnah, bahasa kesat, atau istilah diskriminasi, akaun anda akan digantung serta-merta. Kami tidak bertanggungjawab walaupun tindakan undang-undang diambil.",
     supportEmailNote: "Tidak dapat log masuk atau ada masalah dengan aplikasi? E-mel kami:",
+    forgotPassword: "Lupa kata laluan?",
+    forgotTitle: "Tetapkan semula kata laluan",
+    forgotDesc: "Masukkan e-mel anda. Kami akan menghantar kod.",
+    sendResetCode: "Hantar kod",
+    resetCodeSent: "Jika akaun untuk {email} wujud, kami telah menghantar kod kepadanya. Semak juga folder spam.",
+    resetCodePlaceholder: "Kod daripada e-mel",
+    verifyResetCode: "Teruskan",
+    resetCodeInvalid: "Kod salah atau telah tamat tempoh. Semak e-mel terbaru atau minta kod baharu.",
+    resendResetCode: "Hantar kod baharu (tunggu 1 minit)",
+    setPwTitle: "Tetapkan kata laluan baharu",
+    newPwPlaceholder: "Kata laluan baharu",
+    confirmPwPlaceholder: "Sahkan kata laluan baharu",
+    pwTooShort: "Kata laluan mestilah sekurang-kurangnya 6 aksara.",
+    pwMismatch: "Kedua-dua kata laluan tidak sepadan.",
+    savePw: "Simpan kata laluan baharu",
+    resetLinkExpired: "Pautan ini telah tamat tempoh atau sudah digunakan. Di skrin log masuk, ketik “Lupa kata laluan?” untuk mendapat kod.",
     feedbackChecking: "Sedang menyemak...",
     feedbackAlreadySubmitted: "Anda telah menghantar maklum balas sekali sahaja anda. Terima kasih! (Pelajar jemputan GAKU boleh menghantar seberapa banyak kali yang mereka mahu.)",
     feedbackSuccess: "Terima kasih — maklum balas anda telah dihantar.",
@@ -8461,6 +8637,22 @@ const UI_TRANSLATIONS = {
     feedbackSubtitle: "Beri tahu kami apa yang ingin Anda tingkatkan atau apa yang mengganggu Anda tentang aplikasi ini. Kami membaca setiap pesan.",
     feedbackWarning: "Jika Anda menulis fitnah, bahasa kasar, atau istilah diskriminatif, akun Anda akan langsung ditangguhkan. Kami tidak bertanggung jawab meskipun terjadi tuntutan hukum.",
     supportEmailNote: "Tidak bisa masuk atau ada masalah dengan aplikasi? Kirim email ke kami:",
+    forgotPassword: "Lupa kata sandi?",
+    forgotTitle: "Atur ulang kata sandi",
+    forgotDesc: "Masukkan email Anda. Kami akan mengirim kode.",
+    sendResetCode: "Kirim kode",
+    resetCodeSent: "Jika akun untuk {email} ada, kami sudah mengirim kode ke sana. Periksa juga folder spam.",
+    resetCodePlaceholder: "Kode dari email",
+    verifyResetCode: "Lanjutkan",
+    resetCodeInvalid: "Kode salah atau kedaluwarsa. Periksa email terbaru atau minta kode baru.",
+    resendResetCode: "Kirim kode baru (tunggu 1 menit)",
+    setPwTitle: "Buat kata sandi baru",
+    newPwPlaceholder: "Kata sandi baru",
+    confirmPwPlaceholder: "Konfirmasi kata sandi baru",
+    pwTooShort: "Kata sandi minimal 6 karakter.",
+    pwMismatch: "Kedua kata sandi tidak cocok.",
+    savePw: "Simpan kata sandi baru",
+    resetLinkExpired: "Tautan ini kedaluwarsa atau sudah dipakai. Di layar masuk, ketuk “Lupa kata sandi?” untuk mendapat kode.",
     feedbackChecking: "Memeriksa...",
     feedbackAlreadySubmitted: "Anda sudah mengirimkan masukan satu kali Anda. Terima kasih! (Siswa yang diundang GAKU dapat mengirim sebanyak yang mereka mau.)",
     feedbackSuccess: "Terima kasih — masukan Anda telah dikirim.",
@@ -9111,6 +9303,22 @@ const UI_TRANSLATIONS = {
     feedbackSubtitle: "Hãy cho chúng tôi biết bạn muốn cải thiện điều gì hoặc điều gì đang làm bạn khó chịu về ứng dụng. Chúng tôi đọc mọi tin nhắn.",
     feedbackWarning: "Nếu bạn viết nội dung phỉ báng, ngôn từ lăng mạ hoặc phân biệt đối xử, tài khoản của bạn sẽ bị đình chỉ ngay lập tức. Chúng tôi không chịu bất kỳ trách nhiệm nào kể cả khi có kiện tụng xảy ra.",
     supportEmailNote: "Không đăng nhập được hoặc gặp sự cố với ứng dụng? Hãy gửi email cho chúng tôi:",
+    forgotPassword: "Quên mật khẩu?",
+    forgotTitle: "Đặt lại mật khẩu",
+    forgotDesc: "Nhập email của bạn. Chúng tôi sẽ gửi mã.",
+    sendResetCode: "Gửi mã",
+    resetCodeSent: "Nếu có tài khoản cho {email}, chúng tôi đã gửi mã đến đó. Hãy kiểm tra cả thư rác.",
+    resetCodePlaceholder: "Mã trong email",
+    verifyResetCode: "Tiếp tục",
+    resetCodeInvalid: "Mã sai hoặc đã hết hạn. Hãy xem email mới nhất hoặc yêu cầu mã mới.",
+    resendResetCode: "Gửi mã mới (chờ 1 phút)",
+    setPwTitle: "Đặt mật khẩu mới",
+    newPwPlaceholder: "Mật khẩu mới",
+    confirmPwPlaceholder: "Xác nhận mật khẩu mới",
+    pwTooShort: "Mật khẩu phải có ít nhất 6 ký tự.",
+    pwMismatch: "Hai mật khẩu không khớp.",
+    savePw: "Lưu mật khẩu mới",
+    resetLinkExpired: "Liên kết đã hết hạn hoặc đã được dùng. Ở màn hình đăng nhập, nhấn “Quên mật khẩu?” để nhận mã.",
     feedbackChecking: "Đang kiểm tra...",
     feedbackAlreadySubmitted: "Bạn đã gửi phản hồi một lần duy nhất của mình. Cảm ơn bạn! (Học viên được GAKU mời có thể gửi bao nhiêu lần tùy thích.)",
     feedbackSuccess: "Cảm ơn — phản hồi của bạn đã được gửi.",
@@ -9761,6 +9969,22 @@ const UI_TRANSLATIONS = {
     feedbackSubtitle: "हमें बताएं कि आप ऐप में क्या सुधार चाहते हैं या आपको क्या परेशान कर रहा है। हम हर संदेश पढ़ते हैं।",
     feedbackWarning: "यदि आप मानहानि, अपमानजनक भाषा या भेदभावपूर्ण शब्दों का उपयोग करते हैं, तो आपका खाता तुरंत निलंबित कर दिया जाएगा। कानूनी कार्रवाई होने पर भी हम कोई ज़िम्मेदारी नहीं लेंगे।",
     supportEmailNote: "लॉग इन नहीं हो पा रहा या ऐप में समस्या है? हमें ईमेल करें:",
+    forgotPassword: "पासवर्ड भूल गए?",
+    forgotTitle: "पासवर्ड रीसेट करें",
+    forgotDesc: "अपना ईमेल डालें। हम आपको एक कोड भेजेंगे।",
+    sendResetCode: "कोड भेजें",
+    resetCodeSent: "अगर {email} का खाता है, तो हमने उस पर कोड भेज दिया है। स्पैम फ़ोल्डर भी देखें।",
+    resetCodePlaceholder: "ईमेल में आया कोड",
+    verifyResetCode: "आगे बढ़ें",
+    resetCodeInvalid: "कोड गलत है या उसकी समय-सीमा खत्म हो गई है। सबसे नया ईमेल देखें या नया कोड मँगाएँ।",
+    resendResetCode: "नया कोड भेजें (1 मिनट रुकें)",
+    setPwTitle: "नया पासवर्ड बनाएँ",
+    newPwPlaceholder: "नया पासवर्ड",
+    confirmPwPlaceholder: "नए पासवर्ड की पुष्टि करें",
+    pwTooShort: "पासवर्ड कम से कम 6 अक्षरों का होना चाहिए।",
+    pwMismatch: "दोनों पासवर्ड मेल नहीं खाते।",
+    savePw: "नया पासवर्ड सेव करें",
+    resetLinkExpired: "यह लिंक समाप्त हो गया है या इस्तेमाल हो चुका है। लॉग इन स्क्रीन पर “पासवर्ड भूल गए?” दबाकर कोड पाएँ।",
     feedbackChecking: "जाँच हो रही है...",
     feedbackAlreadySubmitted: "आप पहले ही अपनी एक बार की प्रतिक्रिया भेज चुके हैं। धन्यवाद! (GAKU द्वारा आमंत्रित छात्र जितनी बार चाहें भेज सकते हैं।)",
     feedbackSuccess: "धन्यवाद — आपकी प्रतिक्रिया भेज दी गई है।",
@@ -10411,6 +10635,22 @@ const UI_TRANSLATIONS = {
     feedbackSubtitle: "アプリで改善してほしい点や気になる点を教えてください。すべてのメッセージに目を通しています。",
     feedbackWarning: "万が一誹謗中傷、暴言、差別用語などを書いた場合は直ちにアカウント停止。訴訟が起こっても一切の責任は負いません。",
     supportEmailNote: "ログインできない、またはアプリで困ったときは、こちらへメールしてください:",
+    forgotPassword: "パスワードを忘れた場合",
+    forgotTitle: "パスワードの再設定",
+    forgotDesc: "メールアドレスを入力してください。確認コードを送ります。",
+    sendResetCode: "コードを送る",
+    resetCodeSent: "{email} のアカウントがある場合、コードを送りました。迷惑メールフォルダも確認してください。",
+    resetCodePlaceholder: "メールに届いたコード",
+    verifyResetCode: "次へ",
+    resetCodeInvalid: "コードが違うか、期限切れです。最新のメールを確認するか、新しいコードを送ってください。",
+    resendResetCode: "新しいコードを送る(1分待ってください)",
+    setPwTitle: "新しいパスワードの設定",
+    newPwPlaceholder: "新しいパスワード",
+    confirmPwPlaceholder: "新しいパスワード(確認)",
+    pwTooShort: "パスワードは6文字以上にしてください。",
+    pwMismatch: "2つのパスワードが一致しません。",
+    savePw: "新しいパスワードを保存",
+    resetLinkExpired: "このリンクは期限切れか使用済みです。ログイン画面の「パスワードを忘れた場合」を押してコードを受け取ってください。",
     feedbackChecking: "確認中...",
     feedbackAlreadySubmitted: "フィードバックはすでに1回送信済みです。ありがとうございました！(GAKU招待生徒は何回でも送信できます。)",
     feedbackSuccess: "ありがとうございました — フィードバックを送信しました。",
@@ -11061,6 +11301,22 @@ const UI_TRANSLATIONS = {
     feedbackSubtitle: "Neyi iyileştirmemizi istediğinizi veya uygulamayla ilgili sizi rahatsız eden bir şeyi bize bildirin. Her mesajı okuyoruz.",
     feedbackWarning: "İftira, hakaret içeren dil veya ayrımcı ifadeler yazmanız durumunda hesabınız derhal askıya alınacaktır. Dava açılsa dahi hiçbir sorumluluk kabul etmiyoruz.",
     supportEmailNote: "Giriş yapamıyor musunuz veya uygulamada sorun mu yaşıyorsunuz? Bize e-posta gönderin:",
+    forgotPassword: "Şifrenizi mi unuttunuz?",
+    forgotTitle: "Şifreyi sıfırla",
+    forgotDesc: "E-postanızı girin. Size bir kod göndereceğiz.",
+    sendResetCode: "Kod gönder",
+    resetCodeSent: "{email} için bir hesap varsa kod gönderdik. Spam klasörünü de kontrol edin.",
+    resetCodePlaceholder: "E-postadaki kod",
+    verifyResetCode: "Devam",
+    resetCodeInvalid: "Kod yanlış veya süresi dolmuş. En yeni e-postaya bakın ya da yeni kod isteyin.",
+    resendResetCode: "Yeni kod gönder (1 dakika bekleyin)",
+    setPwTitle: "Yeni şifre belirleyin",
+    newPwPlaceholder: "Yeni şifre",
+    confirmPwPlaceholder: "Yeni şifreyi onaylayın",
+    pwTooShort: "Şifre en az 6 karakter olmalıdır.",
+    pwMismatch: "İki şifre eşleşmiyor.",
+    savePw: "Yeni şifreyi kaydet",
+    resetLinkExpired: "Bu bağlantının süresi dolmuş veya kullanılmış. Giriş ekranında “Şifrenizi mi unuttunuz?” seçeneğine dokunup kod alın.",
     feedbackChecking: "Kontrol ediliyor...",
     feedbackAlreadySubmitted: "Tek seferlik geri bildiriminizi zaten gönderdiniz. Teşekkürler! (GAKU tarafından davet edilen öğrenciler istedikleri kadar gönderebilir.)",
     feedbackSuccess: "Teşekkürler — geri bildiriminiz gönderildi.",
@@ -11711,6 +11967,22 @@ const UI_TRANSLATIONS = {
     feedbackSubtitle: "एपमा के सुधार गरिदिए हुन्थ्यो वा के कुराले तपाईंलाई अप्ठ्यारो पारिरहेको छ भनी हामीलाई बताउनुहोस्। हामी हरेक सन्देश पढ्छौं।",
     feedbackWarning: "यदि तपाईंले मानहानि, अपमानजनक भाषा वा भेदभावपूर्ण शब्द लेख्नुभयो भने तपाईंको खाता तुरुन्तै निलम्बन गरिनेछ। मुद्दा परे पनि हामी कुनै जिम्मेवारी लिने छैनौं।",
     supportEmailNote: "लगइन गर्न सकिएन वा एपमा समस्या छ? हामीलाई इमेल गर्नुहोस्:",
+    forgotPassword: "पासवर्ड बिर्सनुभयो?",
+    forgotTitle: "पासवर्ड रिसेट गर्नुहोस्",
+    forgotDesc: "आफ्नो इमेल लेख्नुहोस्। हामी तपाईंलाई कोड पठाउनेछौं।",
+    sendResetCode: "कोड पठाउनुहोस्",
+    resetCodeSent: "{email} को खाता छ भने हामीले त्यसमा कोड पठाएका छौं। स्प्याम फोल्डर पनि हेर्नुहोस्।",
+    resetCodePlaceholder: "इमेलमा आएको कोड",
+    verifyResetCode: "जारी राख्नुहोस्",
+    resetCodeInvalid: "कोड गलत छ वा म्याद सकिएको छ। सबैभन्दा नयाँ इमेल हेर्नुहोस् वा नयाँ कोड माग्नुहोस्।",
+    resendResetCode: "नयाँ कोड पठाउनुहोस् (१ मिनेट पर्खनुहोस्)",
+    setPwTitle: "नयाँ पासवर्ड राख्नुहोस्",
+    newPwPlaceholder: "नयाँ पासवर्ड",
+    confirmPwPlaceholder: "नयाँ पासवर्ड पुष्टि गर्नुहोस्",
+    pwTooShort: "पासवर्ड कम्तीमा ६ अक्षरको हुनुपर्छ।",
+    pwMismatch: "दुई पासवर्ड मिलेनन्।",
+    savePw: "नयाँ पासवर्ड सेभ गर्नुहोस्",
+    resetLinkExpired: "यो लिङ्कको म्याद सकिएको वा प्रयोग भइसकेको छ। लगइन स्क्रिनमा “पासवर्ड बिर्सनुभयो?” थिचेर कोड लिनुहोस्।",
     feedbackChecking: "जाँच गर्दै...",
     feedbackAlreadySubmitted: "तपाईंले आफ्नो एक पटकको प्रतिक्रिया पहिले नै पठाइसक्नुभएको छ। धन्यवाद! (GAKU ले निमन्त्रणा गरेका विद्यार्थीहरूले जति पटक चाहे पनि पठाउन सक्छन्।)",
     feedbackSuccess: "धन्यवाद — तपाईंको प्रतिक्रिया पठाइयो।",
@@ -12361,6 +12633,22 @@ const UI_TRANSLATIONS = {
     feedbackSubtitle: "Sabihin sa amin kung ano ang gusto mong pagbutihin o anumang bagay na nakakaabala sa iyo tungkol sa app. Binabasa namin ang bawat mensahe.",
     feedbackWarning: "Kung magsulat ka ng paninirang-puri, mapanlait na wika, o mga diskriminasyong termino, agad na sususpindihin ang iyong account. Wala kaming pananagutan kahit magkaroon ng legal na aksyon.",
     supportEmailNote: "Hindi makapag-log in o may problema sa app? Mag-email sa amin:",
+    forgotPassword: "Nakalimutan ang password?",
+    forgotTitle: "I-reset ang password",
+    forgotDesc: "Ilagay ang email mo. Magpapadala kami ng code.",
+    sendResetCode: "Ipadala ang code",
+    resetCodeSent: "Kung may account para sa {email}, nagpadala kami ng code doon. Tingnan din ang spam folder.",
+    resetCodePlaceholder: "Code mula sa email",
+    verifyResetCode: "Magpatuloy",
+    resetCodeInvalid: "Mali o expired na ang code. Tingnan ang pinakabagong email o humingi ng bagong code.",
+    resendResetCode: "Magpadala ng bagong code (maghintay ng 1 minuto)",
+    setPwTitle: "Gumawa ng bagong password",
+    newPwPlaceholder: "Bagong password",
+    confirmPwPlaceholder: "Kumpirmahin ang bagong password",
+    pwTooShort: "Dapat may hindi bababa sa 6 na character ang password.",
+    pwMismatch: "Hindi magkapareho ang dalawang password.",
+    savePw: "I-save ang bagong password",
+    resetLinkExpired: "Expired o nagamit na ang link na ito. Sa log in screen, i-tap ang “Nakalimutan ang password?” para makakuha ng code.",
     feedbackChecking: "Sinusuri...",
     feedbackAlreadySubmitted: "Naisumite mo na ang iyong isang beses na puna. Salamat! (Ang mga estudyanteng inimbitahan ng GAKU ay maaaring magsumite nang paulit-ulit.)",
     feedbackSuccess: "Salamat — naipadala na ang iyong puna.",
@@ -21712,7 +22000,7 @@ function PolicyGate({ T, name, email, plan, userId, onAgreed, onCancel }) {
 // Shown when a student opens a Supabase password-recovery link (sent from the Supabase
 // dashboard "Send password recovery"). Lets them set a new password, then continues to GAKU Master.
 const RECOVERY_FROM_URL = (() => { try { return /type=recovery/.test(window.location.hash); } catch { return false; } })();
-function SetNewPasswordScreen({ hasSession, onDone }) {
+function SetNewPasswordScreen({ hasSession, onDone, T }) {
   const [pw, setPw] = useState("");
   const [pw2, setPw2] = useState("");
   const [err, setErr] = useState("");
@@ -21720,8 +22008,8 @@ function SetNewPasswordScreen({ hasSession, onDone }) {
   const submit = async (e) => {
     e.preventDefault();
     setErr("");
-    if (pw.length < 6) { setErr("Password must be at least 6 characters."); return; }
-    if (pw !== pw2) { setErr("The two passwords do not match."); return; }
+    if (pw.length < 6) { setErr(T?.pwTooShort || "Password must be at least 6 characters."); return; }
+    if (pw !== pw2) { setErr(T?.pwMismatch || "The two passwords do not match."); return; }
     setBusy(true);
     try {
       const { error } = await supabase.auth.updateUser({ password: pw });
@@ -21736,19 +22024,19 @@ function SetNewPasswordScreen({ hasSession, onDone }) {
   return (
     <div style={{ minHeight:"100vh", background:"linear-gradient(160deg,#0a0f1e 0%,#0f172a 60%,#0a0f1e 100%)", display:"flex", alignItems:"center", justifyContent:"center", padding:24 }}>
       <form onSubmit={submit} style={{ width:"100%", maxWidth:380, background:"rgba(255,255,255,0.03)", border:"1.5px solid rgba(255,255,255,0.1)", borderRadius:20, padding:28 }}>
-        <h2 style={{ color:"#f1f5f9", fontSize:fz(20), fontWeight:900, margin:"0 0 18px", textAlign:"center" }}>Set a new password</h2>
+        <h2 style={{ color:"#f1f5f9", fontSize:fz(20), fontWeight:900, margin:"0 0 18px", textAlign:"center" }}>{T?.setPwTitle || "Set a new password"}</h2>
         {hasSession ? (
           <>
-            <input type="password" required minLength={6} placeholder="New password" value={pw} onChange={e=>setPw(e.target.value)} style={box} />
-            <input type="password" required minLength={6} placeholder="Confirm new password" value={pw2} onChange={e=>setPw2(e.target.value)} style={box} />
+            <input type="password" required minLength={6} placeholder={T?.newPwPlaceholder || "New password"} value={pw} onChange={e=>setPw(e.target.value)} style={box} />
+            <input type="password" required minLength={6} placeholder={T?.confirmPwPlaceholder || "Confirm new password"} value={pw2} onChange={e=>setPw2(e.target.value)} style={box} />
             {err && <p style={{ color:"#f87171", fontSize:fz(12), margin:"0 0 10px" }}>{err}</p>}
             <button type="submit" disabled={busy} style={{ width:"100%", padding:"12px", background:"linear-gradient(135deg,#7c3aed,#a855f7)", border:"none", borderRadius:10, color:"#fff", fontSize:fz(14), fontWeight:800, cursor:"pointer", opacity:busy?0.6:1 }}>
-              {busy ? "…" : "Save new password"}
+              {busy ? "…" : (T?.savePw || "Save new password")}
             </button>
           </>
         ) : (
           <>
-            <p style={{ color:"#f87171", fontSize:fz(13), margin:"0 0 14px", textAlign:"center" }}>This reset link has expired or was already used. Please ask your teacher to send a new one.</p>
+            <p style={{ color:"#f87171", fontSize:fz(13), margin:"0 0 14px", textAlign:"center" }}>{T?.resetLinkExpired || "This reset link has expired or was already used. Go to the Log In screen and tap “Forgot password?” to get a code."}</p>
             <button type="button" onClick={onDone} style={{ width:"100%", padding:"12px", background:"linear-gradient(135deg,#7c3aed,#a855f7)", border:"none", borderRadius:10, color:"#fff", fontSize:fz(14), fontWeight:800, cursor:"pointer" }}>Go to GAKU Master</button>
           </>
         )}
@@ -21758,7 +22046,7 @@ function SetNewPasswordScreen({ hasSession, onDone }) {
 }
 
 function AuthScreen({ onAuthed, T, prefillEmail, initialMode, quickStartStep, linkError, pendingForm }) {
-  const [mode, setMode] = useState(initialMode || "login"); // login | signup
+  const [mode, setMode] = useState(initialMode || "login"); // login | signup | forgot | code
   const [rawEmail, setRawEmail] = useState(prefillEmail || "");
   const [password, setPassword] = useState("");
   const [inviteCode, setInviteCode] = useState("");
@@ -21768,6 +22056,7 @@ function AuthScreen({ onAuthed, T, prefillEmail, initialMode, quickStartStep, li
   // being unconfirmed), which swaps the form for a "check your email" panel with a resend button.
   const [confirmEmail, setConfirmEmail] = useState("");
   const [confirmNote, setConfirmNote] = useState("");
+  const [resetCode, setResetCode] = useState("");
   const fillEmail = (str, email) => String(str).split("{email}").join(email);
 
   if (!supabase) {
@@ -21867,6 +22156,61 @@ function AuthScreen({ onAuthed, T, prefillEmail, initialMode, quickStartStep, li
     }
   };
 
+  // Forgot password: step 1 emails a one-time code, step 2 redeems it. A correct code signs the
+  // student in and fires PASSWORD_RECOVERY, which opens SetNewPasswordScreen.
+  const sendResetCode = async (e) => {
+    if (e) e.preventDefault();
+    const email = rawEmail.trim().toLowerCase();
+    if (!email) return;
+    setErr(""); setBusy(true);
+    try {
+      const r = await fetch("/api/signup", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ action:"forgot_password", email }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || !d.ok) throw new Error(d.error || "Could not send the email. Please try again.");
+      setResetCode(""); setMode("code");
+    } catch (e2) { setErr(e2.message || "Something went wrong."); }
+    setBusy(false);
+  };
+  const submitResetCode = async (e) => {
+    e.preventDefault();
+    setErr(""); setBusy(true);
+    try {
+      const { error } = await supabase.auth.verifyOtp({ email: rawEmail.trim().toLowerCase(), token: resetCode.replace(/\s/g, ""), type: "recovery" });
+      if (error) { setErr(T?.resetCodeInvalid || "That code is wrong or has expired. Check the newest email, or send a new code."); setBusy(false); }
+    } catch (e2) { setErr(e2.message || "Something went wrong."); setBusy(false); }
+  };
+
+  if (mode === "forgot" || mode === "code") {
+    const input = { width:"100%", boxSizing:"border-box", padding:"11px 14px", marginBottom:10, background:"#0f172a", border:"1.5px solid rgba(255,255,255,0.1)", borderRadius:10, color:"#f1f5f9", fontSize:fz(14) };
+    const link = { display:"block", width:"100%", marginTop:14, background:"none", border:"none", color:"#94a3b8", fontSize:fz(12), cursor:"pointer" };
+    return (
+      <div style={{ minHeight:"100vh", background:"linear-gradient(160deg,#0a0f1e 0%,#0f172a 60%,#0a0f1e 100%)", display:"flex", alignItems:"center", justifyContent:"center", padding:24 }}>
+        <form onSubmit={mode === "forgot" ? sendResetCode : submitResetCode} style={{ width:"100%", maxWidth:380, background:"rgba(255,255,255,0.03)", border:"1.5px solid rgba(255,255,255,0.1)", borderRadius:20, padding:28 }}>
+          <h2 style={{ color:"#f1f5f9", fontSize:fz(20), fontWeight:900, margin:"0 0 12px", textAlign:"center" }}>{T?.forgotTitle || "Reset your password"}</h2>
+          <p style={{ color:"#cbd5e1", fontSize:fz(13), lineHeight:1.7, margin:"0 0 14px", textAlign:"center", wordBreak:"break-word" }}>
+            {mode === "forgot"
+              ? (T?.forgotDesc || "Enter your email. We will send you a code.")
+              : fillEmail(T?.resetCodeSent || "If an account exists for {email}, we sent a code to it. Check your spam folder too.", rawEmail.trim().toLowerCase())}
+          </p>
+          {mode === "forgot" ? (
+            <input key="email" type="email" required autoComplete="email" placeholder={T?.emailPlaceholder || "Email"} value={rawEmail} onChange={e=>setRawEmail(e.target.value)} style={input} />
+          ) : (
+            <input key="code" type="text" required inputMode="numeric" autoComplete="one-time-code" maxLength={12} placeholder={T?.resetCodePlaceholder || "Code from the email"} value={resetCode} onChange={e=>setResetCode(e.target.value)} style={{ ...input, textAlign:"center", letterSpacing:3 }} />
+          )}
+          {err && <p style={{ color:"#f87171", fontSize:fz(12), margin:"0 0 10px" }}>{err}</p>}
+          <button type="submit" disabled={busy} style={{ width:"100%", padding:"12px", background:"linear-gradient(135deg,#7c3aed,#a855f7)", border:"none", borderRadius:10, color:"#fff", fontSize:fz(14), fontWeight:800, cursor:"pointer", opacity:busy?0.6:1 }}>
+            {busy ? "…" : mode === "forgot" ? (T?.sendResetCode || "Send code") : (T?.verifyResetCode || "Continue")}
+          </button>
+          {mode === "code" && (
+            <button type="button" onClick={()=>{ setErr(""); setMode("forgot"); }} style={link}>{T?.resendResetCode || "Send a new code (wait 1 minute)"}</button>
+          )}
+          <button type="button" onClick={()=>{ setErr(""); setMode("login"); }} style={link}>{T?.confirmEmailBack || "← Back to log in"}</button>
+          <SupportEmailLine T={T} />
+        </form>
+      </div>
+    );
+  }
+
   if (confirmEmail) {
     return (
       <div style={{ minHeight:"100vh", background:"linear-gradient(160deg,#0a0f1e 0%,#0f172a 60%,#0a0f1e 100%)", display:"flex", alignItems:"center", justifyContent:"center", padding:24 }}>
@@ -21937,6 +22281,11 @@ function AuthScreen({ onAuthed, T, prefillEmail, initialMode, quickStartStep, li
         <button type="submit" disabled={busy} style={{ width:"100%", padding:"12px", background:"linear-gradient(135deg,#7c3aed,#a855f7)", border:"none", borderRadius:10, color:"#fff", fontSize:fz(14), fontWeight:800, cursor:"pointer", opacity:busy?0.6:1 }}>
           {busy ? "…" : (mode === "login" ? (T?.loginButton || "Log In") : (T?.signupButton || "Sign Up"))}
         </button>
+        {mode === "login" && (
+          <button type="button" onClick={()=>{ setMode("forgot"); setErr(""); }} style={{ display:"block", width:"100%", marginTop:14, background:"none", border:"none", color:"#a78bfa", fontSize:fz(13), fontWeight:700, textDecoration:"underline", cursor:"pointer" }}>
+            {T?.forgotPassword || "Forgot password?"}
+          </button>
+        )}
         <button type="button" onClick={()=>{setMode(m=>m==="login"?"signup":"login"); setErr("");}} style={{ display:"block", width:"100%", marginTop:14, background:"none", border:"none", color:"#94a3b8", fontSize:fz(12), cursor:"pointer" }}>
           {mode === "login" ? (T?.needAccount || "Need an account? Sign up") : (T?.haveAccount || "Already have an account? Log in")}
         </button>
@@ -22749,7 +23098,7 @@ export default function GakuApp({ onBack, initialJlpt, initialName, initialEmail
     );
   }
   if (recoveryMode) {
-    return <SetNewPasswordScreen hasSession={!!authUser} onDone={() => setRecoveryMode(false)} />;
+    return <SetNewPasswordScreen T={T} hasSession={!!authUser} onDone={() => setRecoveryMode(false)} />;
   }
   // Set synchronously (not only via the effect below) so that any child
   // component reading scoped storage during THIS render pass — e.g. a vocab
