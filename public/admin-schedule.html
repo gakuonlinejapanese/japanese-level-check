@@ -43,6 +43,12 @@
   .slot.booked { background:#dcfce7; color:var(--green); }
   .slot.booked.trial { background:#dbeafe; color:#2563eb; }
   .slot.blocked { background:#fee2e2; color:var(--red); }
+  /* Official Students 名簿：情報は横幅いっぱい、ボタンは下 */
+  .off-name { font-size:14px; font-weight:700; overflow-wrap:anywhere; }
+  .off-absence { display:inline-block; margin-top:4px; padding:2px 8px; border-radius:6px; font-size:12px; font-weight:700; }
+  .off-info { font-size:12px; color:#64748b; margin-top:4px; overflow-wrap:anywhere; }
+  .off-actions { display:grid; grid-template-columns:repeat(2,max-content); gap:8px; margin-top:10px; }
+  .off-actions .opt-btn { padding:8px 14px; border-radius:8px; }
   .gate { max-width:360px; margin:80px auto; text-align:center; }
   /* スマホ幅では横にはみ出さないように折り返す */
   @media (max-width:600px) {
@@ -751,16 +757,21 @@ async function loadOfficialStudents() {
         ? `${ab.confirmed}ヶ月`
         : `${ab.confirmed}ヶ月(予定込み ${ab.projected}ヶ月)`;
       const flag = reached ? " ⚠️ 5ヶ月以上" : near ? " ⚠️ 予定で5ヶ月以上" : "";
-      absenceLabel = `<div style="margin-top:4px;"><span title="${detail}" style="display:inline-block;padding:2px 8px;border-radius:10px;font-size:12px;color:${color};background:${bg};">📊 累積休学: ${main}${ab.overridden ? "(手動)" : ""}${flag}</span> <span style="font-size:11px;color:#888;">${detail}</span></div>`;
+      absenceLabel = `<div><span class="off-absence" style="color:${color};background:${bg};">📊 累積休学: ${main}${ab.overridden ? "(手動)" : ""}${flag}</span></div>
+        <div class="off-info">${detail}</div>`;
     }
-    return `<div class="req-card" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-      <span><strong>${s.name}</strong> — ${s.email}${s.notes ? " — " + s.notes : ""} — 💬${s.whatsapp ? s.whatsapp : "WhatsApp未登録"} — 📍${locationLabel}${s.timezone ? " (" + s.timezone + ")" : ""}${absenceLabel}</span>
-      <span style="flex-shrink:0;display:flex;gap:4px;">
+    return `<div class="req-card">
+      <div class="off-name">${s.name} (${s.email})</div>
+      ${absenceLabel}
+      <div class="off-info">📍 ${locationLabel}${s.timezone ? " (" + s.timezone + ")" : ""}</div>
+      <div class="off-info">💬 ${s.whatsapp ? s.whatsapp : "WhatsApp未登録"}</div>
+      ${s.notes ? `<div class="off-info">📝 ${s.notes}</div>` : ""}
+      <div class="off-actions">
         <button class="opt-btn avail" onclick="editOfficialStudentAbsenceMonths('${s.id}')">📊 月数</button>
         <button class="opt-btn avail" onclick="editOfficialStudentName('${s.id}','${s.name.replace(/'/g, "\\'")}')">✏️ 名前</button>
         <button class="opt-btn avail" onclick="editOfficialStudentLocation('${s.id}')">📍 住まい</button>
         <button class="opt-btn avail" onclick="editOfficialStudentWhatsapp('${s.id}')">💬 WhatsApp</button>
-      </span>
+      </div>
     </div>`;
   }).join("") || "<p>まだ登録されていません。</p>";
 
