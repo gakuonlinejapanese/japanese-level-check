@@ -60,10 +60,18 @@
 <div id="gate" class="gate">
   <h2>管理者パスワード</h2>
   <input type="password" id="gate-secret" placeholder="ADMIN_SECRET" style="width:100%;padding:10px;margin-top:10px;" />
+  <label style="display:flex;align-items:center;justify-content:center;gap:6px;margin-top:10px;font-size:13px;">
+    <input type="checkbox" id="gate-remember" /> この端末に保存して、次回から入力を省略する
+  </label>
+  <p style="font-size:11px;color:#64748b;margin:4px 0 0;">自分の端末でだけチェックしてください。</p>
   <button class="btn confirm" style="margin-top:10px;width:100%;" onclick="enterAdmin()">入る</button>
 </div>
 
 <div id="app" style="display:none;">
+<div id="saved-secret-bar" style="display:none;text-align:right;padding:8px 12px 0;font-size:12px;color:#64748b;">
+  🔑 この端末はパスワードを保存しています
+  <button class="btn" style="margin-left:6px;padding:5px 10px;font-size:12px;" onclick="forgetSavedSecret()">保存を消してログアウト</button>
+</div>
 <header><h1>GAKU 先生用スケジュール管理</h1></header>
 <div class="wrap">
 
@@ -202,6 +210,20 @@
 
 <script>
 let SECRET = "";
+
+// ---------- この端末へのパスワード保存 ----------
+const SECRET_STORAGE_KEY = "gaku_admin_secret";
+let rememberRequested = false; // サーバーで正しいと確認できてから保存する
+let authFailed = false;
+function readSavedSecret() { try { return localStorage.getItem(SECRET_STORAGE_KEY) || ""; } catch (e) { return ""; } }
+function removeSavedSecret() { try { localStorage.removeItem(SECRET_STORAGE_KEY); } catch (e) {} }
+function showSavedSecretBar() { document.getElementById("saved-secret-bar").style.display = readSavedSecret() ? "" : "none"; }
+function forgetSavedSecret() {
+  if (!confirm("この端末に保存したパスワードを消してログアウトしますか？\n次回はパスワードの入力が必要になります。")) return;
+  rememberRequested = false;
+  removeSavedSecret();
+  location.reload();
+}
 const HOURS = ["08:00","09:00","10:00","11:00","12:00","13:00","14:00","15:00","16:00","17:00","18:00","19:00","20:00","21:00","22:00"];
 let availabilityMap = {};
 (function populateBulkBlockTimeSelects() {
@@ -290,6 +312,8 @@ const PLAN_LINKS = {
 function enterAdmin() {
   SECRET = document.getElementById("gate-secret").value.trim();
   if (!SECRET) return;
+  rememberRequested = document.getElementById("gate-remember").checked;
+  showSavedSecretBar();
   document.getElementById("gate").style.display = "none";
   document.getElementById("app").style.display = "block";
   // アプリ化に必要（キャッシュはしないService Worker）
@@ -309,7 +333,17 @@ async function api(action, extra = {}) {
     method: "POST", headers: {"Content-Type":"application/json"},
     body: JSON.stringify({ secret: SECRET, action, ...extra })
   });
-  if (resp.status === 401) { alert("パスワードが違います"); location.reload(); }
+  // 保存済みのパスワードが違う場合（変更後など）は消して、入力画面に戻す
+  if (resp.status === 401) {
+    // 複数の読み込みが同時に失敗しても、警告と再読み込みは1回だけ
+    if (!authFailed) { authFailed = true; rememberRequested = false; removeSavedSecret(); alert("パスワードが違います"); location.reload(); }
+    return new Promise(() => {});
+  }
+  if (resp.ok && rememberRequested) {
+    rememberRequested = false;
+    try { localStorage.setItem(SECRET_STORAGE_KEY, SECRET); } catch (e) { alert("この端末にはパスワードを保存できませんでした。"); }
+    showSavedSecretBar();
+  }
   return resp.json();
 }
 
@@ -1006,6 +1040,14 @@ async function addOfficialStudent() {
   otherSel.style.display = "none"; otherSel.innerHTML = "";
   loadOfficialStudents();
 }
+
+// 保存済みなら、入力画面を飛ばしてそのまま開く（全ての定義が終わった後に実行）
+(function autoLogin() {
+  const saved = readSavedSecret();
+  if (!saved) return;
+  document.getElementById("gate-secret").value = saved;
+  enterAdmin();
+})();
 </script>
 </body>
 </html>
