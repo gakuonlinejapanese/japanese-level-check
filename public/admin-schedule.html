@@ -110,7 +110,7 @@
 
   <section id="reschedule-section">
     <h2>🔁 予約の日時変更（Free Trial・Official Student共通）</h2>
-    <p style="font-size:12px;color:#64748b;margin:0 0 8px;">今後の確定済み予約すべてが対象です。「検索」か「全て表示」を押すと予約が表示されます。新しい日付・時間を選んで「変更」を押してください。Zoomリンクはそのまま引き継がれます。</p>
+    <p style="font-size:12px;color:#64748b;margin:0 0 8px;">今後の確定済み予約すべてが対象です。「検索」か「全て表示」を押すと予約が表示されます。新しい日付・時間を選んで「変更」を押してください。Zoomリンクはそのまま引き継がれます。予約を取り消すときは「キャンセル」を押してください（「生徒にメール通知」のチェックを外すとメールは送りません）。</p>
     <div class="row" style="margin:0 0 10px;">
       <input type="text" id="rs-search" placeholder="生徒の名前かメールアドレス" style="flex:1;min-width:220px;"
         onkeydown="if (event.key === 'Enter' && !event.isComposing) searchRescheduleList()" />
@@ -725,6 +725,7 @@ const RS_SOURCE_LABEL = { trial_lesson: "🆓 Free Trial", official: "⭐ Offici
 let rsMode = null;
 let rsQuery = "";
 let rsRequestSeq = 0;
+let rsSlots = {}; // 表示中の予約（キャンセル確認の文面に使う）
 
 // 大文字小文字・全角半角の違いは無視して検索する
 const rsNormalize = (v) => String(v || "").normalize("NFKC").toLowerCase().trim();
@@ -777,6 +778,7 @@ async function loadRescheduleList() {
   }
 
   const countLine = `<p style="font-size:12px;color:#64748b;margin:0 0 8px;">${booked.length}件の予約</p>`;
+  rsSlots = Object.fromEntries(booked.map(s => [s.id, s]));
   el.innerHTML = countLine + booked.map(s => {
     const src = RS_SOURCE_LABEL[s.source] || "";
     const name = s.student_name || s.label || "(名前なし)";
@@ -787,6 +789,7 @@ async function loadRescheduleList() {
       <input type="time" id="rs-time-${s.id}" step="1800" value="${s.start_time.slice(0,5)}" />
       <label style="font-size:12px;display:flex;align-items:center;gap:4px;"><input type="checkbox" id="rs-notify-${s.id}" checked /> 生徒にメール通知</label>
       <button class="btn confirm" onclick="rescheduleBooking('${s.id}')">変更</button>
+      <button class="btn reject" id="rs-cancel-${s.id}" onclick="cancelBooking('${s.id}')">キャンセル</button>
     </div>`;
   }).join("");
 }
@@ -803,6 +806,25 @@ async function rescheduleBooking(id) {
   loadRescheduleList();
   loadAvailabilityGrid();
   loadTrialLessonList();
+}
+
+async function cancelBooking(id) {
+  const s = rsSlots[id];
+  if (!s) return;
+  const notifyStudent = document.getElementById("rs-notify-" + id).checked;
+  const name = s.student_name || s.label || "(名前なし)";
+  // 日付欄を書き換えていても、キャンセルするのは「現在」の日時
+  if (!confirm(`${name} さんの予約 ${s.lesson_date} ${s.start_time.slice(0,5)} (JST) をキャンセルしますか？\n${notifyStudent ? "生徒にキャンセル通知メールが送られます。" : "生徒へのメールは送りません。"}`)) return;
+  const btn = document.getElementById("rs-cancel-" + id);
+  btn.disabled = true;
+  const r = await api("cancel-booking", { id, notifyStudent });
+  if (r.error) { btn.disabled = false; return alert(r.error); }
+  alert("予約をキャンセルしました。" + (r.emailed ? "\n生徒に通知メールを送りました。" : "") + (r.emailNote ? "\n" + r.emailNote : "") + (r.recordNote ? "\n" + r.recordNote : ""));
+  loadRescheduleList();
+  loadAvailabilityGrid();
+  loadTrialLessonList();
+  loadCancellationRequests();
+  loadOfficialStudents();
 }
 
 async function loadTrialLessonList() {
