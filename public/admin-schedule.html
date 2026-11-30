@@ -140,9 +140,9 @@
 
   <section id="reschedule-section">
     <h2>🔁 予約の日時変更（Free Trial・Official Student共通）</h2>
-    <p style="font-size:12px;color:#64748b;margin:0 0 8px;">今後の確定済み予約すべてが対象です。「検索」か「全て表示」を押すと予約が表示されます。新しい日付・時間を選んで「変更」を押してください。Zoomリンクはそのまま引き継がれます。予約を取り消すときは「キャンセル」を押してください（「生徒にメール通知」のチェックを外すとメールは送りません）。</p>
+    <p style="font-size:12px;color:#64748b;margin:0 0 8px;">今後の確定済み予約すべてが対象です。「検索」か「全て表示」を押すと予約が表示されます。検索は名前・メールアドレスのほか、日付（日本時間。12月1日、12/1、12•1、December 1st など）でもできます。新しい日付・時間を選んで「変更」を押してください。Zoomリンクはそのまま引き継がれます。予約を取り消すときは「キャンセル」を押してください（「生徒にメール通知」のチェックを外すとメールは送りません）。</p>
     <div class="row" style="margin:0 0 10px;">
-      <input type="text" id="rs-search" placeholder="生徒の名前かメールアドレス" style="flex:1;min-width:220px;"
+      <input type="text" id="rs-search" placeholder="名前・メール・日付（例: 12/1）" style="flex:1;min-width:220px;"
         onkeydown="if (event.key === 'Enter' && !event.isComposing) searchRescheduleList()" />
       <button class="btn confirm" onclick="searchRescheduleList()">🔍 検索</button>
       <button class="btn" onclick="showAllRescheduleList()">📄 全て表示</button>
@@ -793,9 +793,48 @@ let rsSlots = {}; // 表示中の予約（キャンセル確認の文面に使�
 // 大文字小文字・全角半角の違いは無視して検索する
 const rsNormalize = (v) => String(v || "").normalize("NFKC").toLowerCase().trim();
 
+// 検索欄の文字が日付なら { year, month, day } を返す（日付でなければ null）
+// 例: 12月1日 / 12/1 / 12•1 / December 1th / Dec 1 / 1 December / 2026-12-01
+const RS_MONTHS = ["january","february","march","april","may","june","july","august","september","october","november","december"];
+function rsParseDate(v) {
+  // NFKCで全角の数字・記号は半角になる
+  const t = rsNormalize(v);
+  const ord = "(?:\\s*(?:st|nd|rd|th))?";
+  const sep = "\\s*[\\/.\\-•・·∙‧●]\\s*";
+  const monthNo = (w) => {
+    if (w === "sept") return 9;
+    const i = RS_MONTHS.findIndex(name => w.length >= 3 && name.startsWith(w));
+    return i + 1;
+  };
+  let m, year = null, month, day;
+  if ((m = t.match(/^(?:(\d{4})\s*年\s*)?(\d{1,2})\s*月\s*(\d{1,2})\s*日?$/))) {
+    [year, month, day] = [m[1], m[2], m[3]];
+  } else if ((m = t.match(new RegExp("^(\\d{4})" + sep + "(\\d{1,2})" + sep + "(\\d{1,2})$")))) {
+    [year, month, day] = [m[1], m[2], m[3]];
+  } else if ((m = t.match(new RegExp("^(\\d{1,2})" + sep + "(\\d{1,2})(?:" + sep + "(\\d{4}|\\d{2}))?$")))) {
+    [month, day, year] = [m[1], m[2], m[3]];
+  } else if ((m = t.match(new RegExp("^([a-z]+)(?:\\.\\s*|\\s+)(\\d{1,2})" + ord + "(?:[\\s,]+(\\d{4}))?$")))) {
+    [month, day, year] = [monthNo(m[1]), m[2], m[3]];
+  } else if ((m = t.match(new RegExp("^(\\d{1,2})" + ord + "\\s*(?:of\\s+)?([a-z]+)\\.?(?:[\\s,]+(\\d{4}))?$")))) {
+    [day, month, year] = [m[1], monthNo(m[2]), m[3]];
+  } else {
+    return null;
+  }
+  month = Number(month); day = Number(day);
+  year = year ? Number(year.length === 2 ? "20" + year : year) : null;
+  if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+  return { year, month, day };
+}
+
+// 日付で検索するときは、予約日（日本時間）と照らし合わせる。年を省略したら月日だけで判定
+function rsMatchesDate(lessonDate, d) {
+  const [y, mo, da] = lessonDate.split("-").map(Number);
+  return mo === d.month && da === d.day && (!d.year || y === d.year);
+}
+
 function searchRescheduleList() {
   const query = document.getElementById("rs-search").value.trim();
-  if (!query) return alert("生徒の名前かメールアドレスを入力してください");
+  if (!query) return alert("生徒の名前・メールアドレス・日付のどれかを入力してください");
   rsMode = "search";
   rsQuery = query;
   document.getElementById("reschedule-list").innerHTML = "<p>読み込み中…</p>";
@@ -830,8 +869,11 @@ async function loadRescheduleList() {
   const data = await api("list-availability", { fromDate: todayStr });
   if (seq !== rsRequestSeq) return; // 後から押したボタンの結果を優先する
   const q = rsMode === "search" ? rsNormalize(rsQuery) : "";
+  const date = q ? rsParseDate(q) : null;
   const booked = (data.slots || []).filter(s => s.status === "booked")
-    .filter(s => !q || [s.student_name, s.student_email, s.label].some(v => rsNormalize(v).includes(q)))
+    .filter(s => !q || (date
+      ? rsMatchesDate(s.lesson_date, date)
+      : [s.student_name, s.student_email, s.label].some(v => rsNormalize(v).includes(q))))
     .sort((a, b) => (a.lesson_date + a.start_time).localeCompare(b.lesson_date + b.start_time));
 
   if (booked.length === 0) {
