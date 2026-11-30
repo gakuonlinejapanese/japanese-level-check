@@ -9,6 +9,7 @@ import { reportClientCrash } from "./crashReport";
 import { isAndroidNative, nativeSpeak, nativeStop } from "./nativeTts";
 import { fz, TEXT_SIZES, getSavedTextSize, applyTextSize } from "./textSize";
 import { JOB_INTERVIEW_CATEGORIES, JOB_TEXT, isJobGoal, needsJobSpeakingSkill, jobVideosForWeek } from "./jobInterview";
+import { jobTitleTranslation } from "./jobTitles";
 
 // True inside the iOS/Android store apps (Capacitor shell). Also forceable with ?store=1 for previews.
 // Store builds never show prices, purchase buttons, or links to outside purchase/lesson pages.
@@ -19368,6 +19369,13 @@ const QUICK_JLPT_OPTIONS = [
   ["Advanced", "levelAdvanced", "~N2"],
   ["Mastery", "levelMastery", "~N1"],
 ];
+// The video title in the student's UI language, shown under the Japanese original.
+function JobTitleTranslation({ lang, n }) {
+  const text = jobTitleTranslation(lang || "English", n);
+  if (!text) return null;
+  return <span style={{ display:"block", marginTop:4, color:"#94a3b8", fontSize:fz(11), fontWeight:400, lineHeight:1.5 }}>{text}</span>;
+}
+
 function JobNote({ text }) {
   return (
     <div role="note" style={{ marginTop:10, background:"rgba(245,158,11,0.1)", border:`1px solid ${C.amber}`, borderRadius:10, padding:"11px 14px" }}>
@@ -21670,6 +21678,7 @@ function Dashboard({ form, onEdit, onLevelUp, onSetWeek, onLogout, onDeleteAccou
                             </div>
                             <div style={{ flex:1, minWidth:0 }}>
                               <p style={{ color:done?"#64748b":"#cbd5e1", fontSize:fz(13), margin:0, lineHeight:1.6, textDecoration:done?"line-through":"none" }}>💼 {T.jobSchedLabel}: {v.title}</p>
+                              <JobTitleTranslation lang={form.preferredLang} n={v.n} />
                               <a href={v.url} target="_blank" rel="noopener noreferrer" onClick={e=>e.stopPropagation()}
                                  style={{ display:"inline-block", marginTop:8, fontSize:fz(11), color:C.teal, textDecoration:"none", border:"1px solid rgba(6,182,212,0.3)", borderRadius:8, padding:"3px 8px", background:"rgba(6,182,212,0.06)" }}>
                                 🔗 YouTube
@@ -21742,6 +21751,7 @@ function Dashboard({ form, onEdit, onLevelUp, onSetWeek, onLogout, onDeleteAccou
                       {cat.videos.map(v => (
                         <a key={v.n} href={v.url} target="_blank" rel="noopener noreferrer" style={{ display:"block", background:"rgba(6,182,212,0.04)", borderRadius:10, border:`1px solid rgba(6,182,212,0.15)`, padding:"11px 14px", color:C.teal, fontSize:fz(12), fontWeight:600, lineHeight:1.6, textDecoration:"none" }}>
                           {v.n}. {v.title} →
+                          <JobTitleTranslation lang={form.preferredLang} n={v.n} />
                         </a>
                       ))}
                     </div>
