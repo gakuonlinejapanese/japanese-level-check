@@ -8,6 +8,7 @@ import HanziWriter from "hanzi-writer";
 import { reportClientCrash } from "./crashReport";
 import { isAndroidNative, nativeSpeak, nativeStop } from "./nativeTts";
 import { fz, TEXT_SIZES, getSavedTextSize, applyTextSize } from "./textSize";
+import { JOB_INTERVIEW_CATEGORIES, JOB_TEXT, isJobGoal, needsJobSpeakingSkill, jobVideosForWeek } from "./jobInterview";
 
 // True inside the iOS/Android store apps (Capacitor shell). Also forceable with ?store=1 for previews.
 // Store builds never show prices, purchase buttons, or links to outside purchase/lesson pages.
@@ -13027,6 +13028,8 @@ const UI_TRANSLATIONS = {
 };
 
 // Get translation for current language, fall back to English
+Object.keys(JOB_TEXT).forEach(lang => { if (UI_TRANSLATIONS[lang]) Object.assign(UI_TRANSLATIONS[lang], JOB_TEXT[lang]); });
+
 function getT(lang) {
   return UI_TRANSLATIONS[lang] || UI_TRANSLATIONS["English"];
 }
@@ -18298,6 +18301,13 @@ function applyChecks(schedule, snap) {
   Object.keys(schedule || {}).forEach(d => { o[d] = (schedule[d] || []).map((t, i) => ({ ...t, done: !!(snap && snap[d] && snap[d][i]) })); });
   return o;
 }
+// Check marks for the weekly interview videos (job-goal students), kept per week and separately from
+// the saved study guide, which these videos never modify.
+const JOB_CHECKS_KEY = "gaku_job_video_checks";
+function loadJobChecks() {
+  try { const v = JSON.parse(localStorage.getItem(scopedKey(JOB_CHECKS_KEY)) || "{}"); return v && typeof v === "object" ? v : {}; } catch { return {}; }
+}
+function saveJobChecks(map) { try { localStorage.setItem(scopedKey(JOB_CHECKS_KEY), JSON.stringify(map)); } catch {} }
 function setStudyGuideSchedule(schedule) {
   const saved = loadSavedStudyGuide();
   saveStudyGuide({ schedule, weekTheme: (saved && saved.weekTheme) || "" });
@@ -19358,6 +19368,14 @@ const QUICK_JLPT_OPTIONS = [
   ["Advanced", "levelAdvanced", "~N2"],
   ["Mastery", "levelMastery", "~N1"],
 ];
+function JobNote({ text }) {
+  return (
+    <div role="note" style={{ marginTop:10, background:"rgba(245,158,11,0.1)", border:`1px solid ${C.amber}`, borderRadius:10, padding:"11px 14px" }}>
+      <p style={{ color:C.amber, fontSize:fz(12), fontWeight:700, margin:0, lineHeight:1.6 }}>⚠️ {text}</p>
+    </div>
+  );
+}
+
 function QuickStartForm({ onSubmit, initialJlpt, initialForm, onLoginClick }) {
   // No preferredLang choice has happened yet at this point in onboarding (that question
   // lives in CompleteProfileScreen, step 2), so guess a starting UI language from the
@@ -19432,6 +19450,7 @@ function QuickStartForm({ onSubmit, initialJlpt, initialForm, onLoginClick }) {
             {isOther && (
               <input value={customGoal} onChange={e=>setCustomGoal(e.target.value)} placeholder={T.customGoalPlaceholder} style={{ ...S.input, marginTop:10 }} />
             )}
+            {isJobGoal(goal) && <JobNote text={T.jobN2Note} />}
           </>
         )}
         {current.key === "jlpt" && (
@@ -19543,6 +19562,7 @@ function CompleteProfileScreen({ initialForm, onFinish, onSkip }) {
             ))}
           </div>
         )}
+        {current.key === "skills" && needsJobSpeakingSkill(initialForm?.goal, skills) && <JobNote text={T.jobSkillsWarning} />}
         {err && <p style={{ color:C.red, fontSize:fz(12), margin:"12px 0 0" }}>{err}</p>}
         <div style={{ display:"flex", gap:10, marginTop:22 }}>
           {step > 0 && (
@@ -19709,6 +19729,7 @@ function FormScreen({ onSubmit, onBack, onCancel, initialJlpt, initialForm, onLo
                 <input value={form.customGoal} onChange={e=>set("customGoal",e.target.value)} placeholder={T.customGoalPlaceholder} style={S.input}/>
               </div>
             )}
+            {isJobGoal(form.goal) && <JobNote text={T.jobN2Note} />}
           </div>
 
           <div>
@@ -19771,6 +19792,7 @@ function FormScreen({ onSubmit, onBack, onCancel, initialJlpt, initialForm, onLo
                 </button>
               ))}
             </div>
+            {needsJobSpeakingSkill(form.goal, form.skills) && <JobNote text={T.jobSkillsWarning} />}
             {(form.skills.includes("onlyHiragana") || form.skills.includes("onlyKatakana") || form.jlpt === "Beginner") && (
               <div style={{ marginTop:10, background:"rgba(6,182,212,0.06)", border:`1px solid rgba(6,182,212,0.2)`, borderRadius:10, padding:"12px 14px" }}>
                 <p style={{ color:C.teal, fontSize:fz(12), fontWeight:700, margin:"0 0 4px" }}>{T.kanaResourcesTitle}</p>
@@ -21167,6 +21189,18 @@ function Dashboard({ form, onEdit, onLevelUp, onSetWeek, onLogout, onDeleteAccou
     if (saveStudyGuideTaskDone(day, idx, nextDone) && userId) syncMigrationBridge(userId);
   }, [schedule, userId]);
 
+  const [jobChecks, setJobChecks] = useState(loadJobChecks);
+  useEffect(() => { setJobChecks(loadJobChecks()); }, [form, userId]);
+  const toggleJobVideo = (url) => {
+    const map = loadJobChecks();
+    const done = !map[currentWeek]?.[url];
+    if (done) logLearningEvent("task", true);
+    const next = { ...map, [currentWeek]: { ...map[currentWeek], [url]: done } };
+    saveJobChecks(next);
+    setJobChecks(next);
+    if (userId) syncMigrationBridge(userId);
+  };
+
   // The furthest week the student has reached = their "in progress" week. They can move between
   // Week 1 and that week at any time; every week keeps its own check marks.
   const reachedWeek = Math.max(form.maxWeekReached || 0, currentWeek);
@@ -21176,6 +21210,12 @@ function Dashboard({ form, onEdit, onLevelUp, onSetWeek, onLogout, onDeleteAccou
     map[currentWeek] = snapshotChecks(schedule);
     if (fresh) delete map[n];
     saveWeekChecks(map);
+    if (fresh) {
+      const job = loadJobChecks();
+      delete job[n];
+      saveJobChecks(job);
+      setJobChecks(job);
+    }
     const next = applyChecks(schedule, map[n]);
     setSchedule(next);
     setStudyGuideSchedule(next);
@@ -21197,6 +21237,8 @@ function Dashboard({ form, onEdit, onLevelUp, onSetWeek, onLogout, onDeleteAccou
   // (e.g. against a work calendar).
   const WEEKDAY_JA = ["月曜日(げつようび)","火曜日(かようび)","水曜日(すいようび)","木曜日(もくようび)","金曜日(きんようび)","土曜日(どようび)","日曜日(にちようび)"];
   const isTranslating = T._loading;
+  const jobGoal = isJobGoal(form.goal, form.displayGoal);
+  const jobWeekVideos = jobGoal ? jobVideosForWeek(schedule, WEEKDAY_EN, currentWeek) : {};
 
   // A feature is shown when the student kept it (or never chose); the tutorial always shows everything.
   const featureShown = (id) => tutorialActive || visibleFeatures === null || visibleFeatures.includes(id);
@@ -21618,6 +21660,24 @@ function Dashboard({ form, onEdit, onLevelUp, onSetWeek, onLogout, onDeleteAccou
                           </div>
                         </div>
                       ))}
+                      {jobWeekVideos[day] && (() => {
+                        const v = jobWeekVideos[day];
+                        const done = !!jobChecks[currentWeek]?.[v.url];
+                        return (
+                          <div onClick={()=>toggleJobVideo(v.url)} style={{ display:"flex", gap:10, padding:"10px 12px", borderRadius:10, background:done?"rgba(34,197,94,0.06)":C.card, border:`1px solid ${done?"rgba(34,197,94,0.2)":"rgba(245,158,11,0.35)"}`, marginBottom:6, cursor:"pointer", alignItems:"flex-start" }}>
+                            <div style={{ width:20, height:20, borderRadius:6, border:`2px solid ${done?C.green:C.border}`, background:done?C.green:"transparent", display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0, marginTop:1 }}>
+                              {done && <span style={{ color:"#fff", fontSize:fz(11), fontWeight:900 }}>✓</span>}
+                            </div>
+                            <div style={{ flex:1, minWidth:0 }}>
+                              <p style={{ color:done?"#64748b":"#cbd5e1", fontSize:fz(13), margin:0, lineHeight:1.6, textDecoration:done?"line-through":"none" }}>💼 {T.jobSchedLabel}: {v.title}</p>
+                              <a href={v.url} target="_blank" rel="noopener noreferrer" onClick={e=>e.stopPropagation()}
+                                 style={{ display:"inline-block", marginTop:8, fontSize:fz(11), color:C.teal, textDecoration:"none", border:"1px solid rgba(6,182,212,0.3)", borderRadius:8, padding:"3px 8px", background:"rgba(6,182,212,0.06)" }}>
+                                🔗 YouTube
+                              </a>
+                            </div>
+                          </div>
+                        );
+                      })()}
                     </div>
                   );
                 })
@@ -21669,6 +21729,26 @@ function Dashboard({ form, onEdit, onLevelUp, onSetWeek, onLogout, onDeleteAccou
             const showTravelResources = isTravelGoal(form.goal, form.displayGoal);
             return (
             <div>
+            {jobGoal && (
+              <div style={{ ...S.card, marginBottom:16, borderLeft:`3px solid ${C.amber}` }}>
+                <p style={{ color:C.amber, fontSize:fz(12), fontWeight:700, letterSpacing:1, marginBottom:4 }}>{T.jobVideosTitle}</p>
+                <p style={{ color:"#ffffff", fontSize:fz(12), marginBottom:4 }}>{T.jobVideosDesc}</p>
+                <JobNote text={T.jobN2Note} />
+                {needsJobSpeakingSkill(form.goal, form.skills) && <JobNote text={T.jobSkillsWarning} />}
+                {JOB_INTERVIEW_CATEGORIES.map(cat => (
+                  <div key={cat.titleKey} style={{ marginTop:16 }}>
+                    <p style={{ color:"#f1f5f9", fontSize:fz(13), fontWeight:700, margin:"0 0 8px" }}>{T[cat.titleKey]}</p>
+                    <div style={{ display:"flex", flexDirection:"column", gap:8 }}>
+                      {cat.videos.map(v => (
+                        <a key={v.n} href={v.url} target="_blank" rel="noopener noreferrer" style={{ display:"block", background:"rgba(6,182,212,0.04)", borderRadius:10, border:`1px solid rgba(6,182,212,0.15)`, padding:"11px 14px", color:C.teal, fontSize:fz(12), fontWeight:600, lineHeight:1.6, textDecoration:"none" }}>
+                          {v.n}. {v.title} →
+                        </a>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
             {showTravelResources && (
               <div style={{ ...S.card, marginBottom:16, borderLeft:`3px solid ${C.teal}` }}>
                 <p style={{ color:C.teal, fontSize:fz(12), fontWeight:700, letterSpacing:1, marginBottom:4 }}>{T.travelResourcesTitle}</p>
