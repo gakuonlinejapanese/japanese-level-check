@@ -4,6 +4,13 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>GAKU 先生用スケジュール管理</title>
+<!-- スマホのホーム画面に「予約管理」アプリとして追加するための設定 -->
+<link rel="manifest" href="/admin-manifest.json" />
+<link rel="apple-touch-icon" href="/admin-icon-180.png" />
+<meta name="theme-color" content="#1e293b" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="予約管理" />
 <style>
   :root { --ink:#1e293b; --green:#16a34a; --red:#dc2626; --amber:#d97706; }
   * { box-sizing:border-box; }
@@ -37,6 +44,15 @@
   .slot.booked.trial { background:#dbeafe; color:#2563eb; }
   .slot.blocked { background:#fee2e2; color:var(--red); }
   .gate { max-width:360px; margin:80px auto; text-align:center; }
+  /* スマホ幅では横にはみ出さないように折り返す */
+  @media (max-width:600px) {
+    .wrap { padding:12px; }
+    section { padding:14px; }
+    select, input { max-width:100%; font-size:16px; }
+    .opt-row, .req-head { flex-wrap:wrap; }
+    .req-card { overflow-wrap:anywhere; }
+    .gate { padding:0 16px; }
+  }
 </style>
 </head>
 <body>
@@ -276,6 +292,8 @@ function enterAdmin() {
   if (!SECRET) return;
   document.getElementById("gate").style.display = "none";
   document.getElementById("app").style.display = "block";
+  // アプリ化に必要（キャッシュはしないService Worker）
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
   loadWaitlist();
   loadSuspendedStudents();
   loadBackups();
