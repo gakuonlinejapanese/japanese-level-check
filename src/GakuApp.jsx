@@ -23390,7 +23390,8 @@ export default function GakuApp({ onBack, initialJlpt, initialName, initialEmail
               // before the reminder step. Mobile / already-installed accounts skip it.
               const ua = typeof navigator !== "undefined" ? navigator.userAgent : "";
               const canUseReaderExtNow = /Chrome\/|Edg\//.test(ua) && !/Mobile|Android|iPhone|iPad|OPR\//.test(ua);
-              setOnboardingStep(canUseReaderExtNow && readerInstalled !== true ? "readerstep" : "remind");
+              // The iOS app also skips the calendar reminder step (its .ics download isn't usable inside the app).
+              setOnboardingStep(IS_IOS_APP ? nextStepAfterOnboarding : canUseReaderExtNow && readerInstalled !== true ? "readerstep" : "remind");
             }} style={{ ...S.btn, width:"100%", background:`linear-gradient(135deg,${C.purple},#9333ea)`, color:"#fff" }}>
               🎉 {T.firstWinDoneBtn}
             </button>
