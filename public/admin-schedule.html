@@ -110,8 +110,15 @@
 
   <section id="reschedule-section">
     <h2>🔁 予約の日時変更（Free Trial・Official Student共通）</h2>
-    <p style="font-size:12px;color:#64748b;margin:0 0 8px;">今後の確定済み予約すべてが対象です。新しい日付・時間を選んで「変更」を押してください。Zoomリンクはそのまま引き継がれます。</p>
-    <div id="reschedule-list"><p>読み込み中…</p></div>
+    <p style="font-size:12px;color:#64748b;margin:0 0 8px;">今後の確定済み予約すべてが対象です。「検索」か「全て表示」を押すと予約が表示されます。新しい日付・時間を選んで「変更」を押してください。Zoomリンクはそのまま引き継がれます。</p>
+    <div class="row" style="margin:0 0 10px;">
+      <input type="text" id="rs-search" placeholder="生徒の名前かメールアドレス" style="flex:1;min-width:220px;"
+        onkeydown="if (event.key === 'Enter' && !event.isComposing) searchRescheduleList()" />
+      <button class="btn confirm" onclick="searchRescheduleList()">🔍 検索</button>
+      <button class="btn" onclick="showAllRescheduleList()">📄 全て表示</button>
+      <button class="btn reject" id="rs-close" style="display:none;" onclick="closeRescheduleList()">✖ 閉じる</button>
+    </div>
+    <div id="reschedule-list"></div>
   </section>
 
   <section>
@@ -137,6 +144,7 @@
       <input type="text" id="off-name" placeholder="名前" />
       <input type="email" id="off-email" placeholder="メール" />
       <input type="text" id="off-notes" placeholder="メモ（固定スケジュール等）" />
+      <input type="tel" id="off-whatsapp" placeholder="WhatsApp番号（例: +14155551234）" />
       <select id="off-country"></select>
       <select id="off-state" style="display:none;"></select>
       <select id="off-timezone-other" style="display:none;"></select>
@@ -551,7 +559,7 @@ async function toggleSlot(date, time, status) {
       row.style.outline = "2px solid #2563eb";
       setTimeout(() => { row.style.outline = ""; }, 2500);
     } else {
-      alert("予約済みの枠です。「予約の日時変更」欄から日時を変更できます。");
+      alert(`予約済みの枠です${slot && slot.student_name ? "（" + slot.student_name + "）" : ""}。\n日時を変更するには「予約の日時変更」欄で「検索」か「全て表示」を押してください。`);
     }
     return;
   }
@@ -615,15 +623,45 @@ async function loadZoomDaySlots() {
     return;
   }
 
-  el.innerHTML = zoomDaySlots.map(s => {
+  el.innerHTML = zoomDaySlots.map((s, i) => {
     const already = s.zoom_link ? ` <span style="color:${'var(--green)'};font-size:11px;">✓登録済み</span>` : "";
     const trialTag = s.source === "trial_lesson" ? ` <span style="color:#2563eb;font-size:11px;">🆓 Free Trial</span>` : "";
     const nameTag = s.student_name ? ` <strong>${s.student_name}</strong>` : "";
-    return `<label style="display:flex;align-items:center;gap:8px;font-size:13px;padding:4px 0;">
-      <input type="checkbox" class="zoom-slot-cb" value="${s.id}" />
-      ${s.start_time.slice(0,5)}${nameTag}${s.label ? " — " + s.label : ""}${trialTag}${already}
-    </label>`;
+    // Zoom登録済みの予約だけ、今すぐ送るボタンを出す(メールは自動送信と同じ経路。WhatsAppは番号登録済みの生徒のみ)
+    const sendBtns = s.zoom_link
+      ? `<span style="flex-shrink:0;display:flex;gap:4px;">
+          <button class="opt-btn avail" onclick="sendNoticeNow(${i})">📧 今すぐメール送信</button>
+          ${s.student_whatsapp ? `<button class="opt-btn avail" onclick="openWhatsappNotice(${i})">💬 WhatsAppで送る</button>` : ""}
+        </span>`
+      : "";
+    return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 0;">
+      <label style="display:flex;align-items:center;gap:8px;font-size:13px;">
+        <input type="checkbox" class="zoom-slot-cb" value="${s.id}" />
+        <span>${s.start_time.slice(0,5)}${nameTag}${s.label ? " — " + s.label : ""}${trialTag}${already}</span>
+      </label>
+      ${sendBtns}
+    </div>`;
   }).join("");
+}
+
+// Zoomリンク入りの案内メールを、開始時刻に関係なく今すぐ1通送る(結果と、Brevoのログで検索できるIDを表示)
+async function sendNoticeNow(i) {
+  const s = zoomDaySlots[i];
+  if (!s) return;
+  if (!confirm(`${s.student_name || s.label || "この予約"} (${s.start_time.slice(0,5)} JST) に、Zoomリンク入りのメールを今すぐ送ります。よろしいですか？`)) return;
+  const r = await api("send-notice-now", { id: s.id });
+  if (r.error) return alert("メール送信に失敗しました:\n" + r.error + (r.to ? "\n送信先: " + r.to : ""));
+  alert(`メールを送信しました(送信先: ${r.to})。\n\nBrevoは受け付けましたが、相手の受信箱に入ったかどうかはBrevoの「Transactional → Logs」で上記アドレスを検索して確認できます。${r.emailMessageId ? "\nメッセージID: " + r.emailMessageId : ""}`);
+  loadZoomDaySlots();
+}
+
+// WhatsAppの「送信画面」を開く(メッセージは入力済み。Seitoが送信ボタンを押すと送られる)。自動送信ではありません。
+function openWhatsappNotice(i) {
+  const s = zoomDaySlots[i];
+  if (!s || !s.student_whatsapp || !s.zoom_link) return;
+  const digits = String(s.student_whatsapp).replace(/\D/g, "");
+  const msg = `Hi ${s.student_name || ""}, here is the Zoom link for your GAKU lesson at ${s.lesson_date} ${s.start_time.slice(0,5)} (Japan Standard Time):\n${s.zoom_link}`;
+  window.open(`https://wa.me/${digits}?text=${encodeURIComponent(msg)}`, "_blank");
 }
 
 async function applyZoomLink() {
@@ -664,11 +702,12 @@ async function loadOfficialStudents() {
       absenceLabel = `<div style="margin-top:4px;"><span title="${detail}" style="display:inline-block;padding:2px 8px;border-radius:10px;font-size:12px;color:${color};background:${bg};">📊 累積休学: ${main}${ab.overridden ? "(手動)" : ""}${flag}</span> <span style="font-size:11px;color:#888;">${detail}</span></div>`;
     }
     return `<div class="req-card" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-      <span><strong>${s.name}</strong> — ${s.email}${s.notes ? " — " + s.notes : ""} — 📍${locationLabel}${s.timezone ? " (" + s.timezone + ")" : ""}${absenceLabel}</span>
+      <span><strong>${s.name}</strong> — ${s.email}${s.notes ? " — " + s.notes : ""} — 💬${s.whatsapp ? s.whatsapp : "WhatsApp未登録"} — 📍${locationLabel}${s.timezone ? " (" + s.timezone + ")" : ""}${absenceLabel}</span>
       <span style="flex-shrink:0;display:flex;gap:4px;">
         <button class="opt-btn avail" onclick="editOfficialStudentAbsenceMonths('${s.id}')">📊 月数</button>
         <button class="opt-btn avail" onclick="editOfficialStudentName('${s.id}','${s.name.replace(/'/g, "\\'")}')">✏️ 名前</button>
         <button class="opt-btn avail" onclick="editOfficialStudentLocation('${s.id}')">📍 住まい</button>
+        <button class="opt-btn avail" onclick="editOfficialStudentWhatsapp('${s.id}')">💬 WhatsApp</button>
       </span>
     </div>`;
   }).join("") || "<p>まだ登録されていません。</p>";
@@ -682,16 +721,63 @@ async function loadOfficialStudents() {
 // ---------- 予約の日時変更（予約の種類を問わない） ----------
 const RS_SOURCE_LABEL = { trial_lesson: "🆓 Free Trial", official: "⭐ Official", waitlist: "📝 Waitlist" };
 
+// null = まだ表示しない（「検索」「全て表示」のどちらかが押されるまで）
+let rsMode = null;
+let rsQuery = "";
+let rsRequestSeq = 0;
+
+// 大文字小文字・全角半角の違いは無視して検索する
+const rsNormalize = (v) => String(v || "").normalize("NFKC").toLowerCase().trim();
+
+function searchRescheduleList() {
+  const query = document.getElementById("rs-search").value.trim();
+  if (!query) return alert("生徒の名前かメールアドレスを入力してください");
+  rsMode = "search";
+  rsQuery = query;
+  document.getElementById("reschedule-list").innerHTML = "<p>読み込み中…</p>";
+  loadRescheduleList();
+}
+
+function showAllRescheduleList() {
+  rsMode = "all";
+  rsQuery = "";
+  document.getElementById("rs-search").value = "";
+  document.getElementById("reschedule-list").innerHTML = "<p>読み込み中…</p>";
+  loadRescheduleList();
+}
+
+// 一覧を閉じて、最初の非表示の状態に戻す
+function closeRescheduleList() {
+  rsMode = null;
+  rsQuery = "";
+  rsRequestSeq++; // 読み込み中の結果があとから表示されないようにする
+  document.getElementById("rs-search").value = "";
+  document.getElementById("reschedule-list").innerHTML = "";
+  document.getElementById("rs-close").style.display = "none";
+}
+
+// 予約の変更・追加の後にも呼ばれる。今の表示状態（非表示／検索中／全て表示）を保つ
 async function loadRescheduleList() {
+  if (!rsMode) return;
+  document.getElementById("rs-close").style.display = "";
+  const seq = ++rsRequestSeq;
   const el = document.getElementById("reschedule-list");
   const todayStr = new Date().toISOString().slice(0, 10);
   const data = await api("list-availability", { fromDate: todayStr });
+  if (seq !== rsRequestSeq) return; // 後から押したボタンの結果を優先する
+  const q = rsMode === "search" ? rsNormalize(rsQuery) : "";
   const booked = (data.slots || []).filter(s => s.status === "booked")
+    .filter(s => !q || [s.student_name, s.student_email, s.label].some(v => rsNormalize(v).includes(q)))
     .sort((a, b) => (a.lesson_date + a.start_time).localeCompare(b.lesson_date + b.start_time));
 
-  if (booked.length === 0) { el.innerHTML = "<p>今後の確定済み予約はありません。</p>"; return; }
+  if (booked.length === 0) {
+    el.innerHTML = "<p></p>";
+    el.firstChild.textContent = q ? `「${rsQuery}」に一致する今後の予約はありません。` : "今後の確定済み予約はありません。";
+    return;
+  }
 
-  el.innerHTML = booked.map(s => {
+  const countLine = `<p style="font-size:12px;color:#64748b;margin:0 0 8px;">${booked.length}件の予約</p>`;
+  el.innerHTML = countLine + booked.map(s => {
     const src = RS_SOURCE_LABEL[s.source] || "";
     const name = s.student_name || s.label || "(名前なし)";
     return `<div class="req-card" id="rs-row-${s.id}" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
@@ -747,8 +833,12 @@ async function createOfficialBooking() {
   const label = document.getElementById("booking-label").value.trim();
   if (!officialStudentId) return alert("生徒を選択してください（Official Studentsに未登録なら先に登録してください）");
   if (!date || !time) return alert("日付と時間を入力してください");
-  await api("add-official-booking", { date, time: time + ":00", durationMinutes, officialStudentId, label });
-  alert("予約を作成しました。続けてZoomリンクを登録できます。");
+  const r = await api("add-official-booking", { date, time: time + ":00", durationMinutes, officialStudentId, label });
+  if (r.error) return alert("予約の作成に失敗しました:\n" + r.error);
+  const mailNote = r.emailed
+    ? "確認メールを送信しました(Brevoが受け付けました)。"
+    : "⚠️ 確認メールは送信できませんでした: " + (r.emailError || "不明なエラー");
+  alert("予約を作成しました。続けてZoomリンクを登録できます。\n\n" + mailNote);
   document.getElementById("booking-label").value = "";
   loadAvailabilityGrid();
   loadRescheduleList();
@@ -780,6 +870,25 @@ async function editOfficialStudentName(id, currentName) {
   if (!trimmed) return alert("名前を入力してください");
   if (trimmed === currentName) return;
   await api("update-official-student", { id, name: trimmed });
+  loadOfficialStudents();
+}
+
+function normalizeWhatsapp(raw) {
+  // 空欄=未登録。入力は「+国番号 番号」形式に整える(スペース・ハイフン・括弧は除去)
+  const cleaned = String(raw || "").replace(/[\s\-().]/g, "");
+  if (!cleaned) return { value: null };
+  if (!/^\+\d{7,15}$/.test(cleaned)) return { error: "国番号つきで入力してください(例: +14155551234)" };
+  return { value: cleaned };
+}
+
+async function editOfficialStudentWhatsapp(id) {
+  const student = (await api("list-official-students")).students.find(s => s.id === id);
+  if (!student) return;
+  const input = prompt(`WhatsApp番号を国番号つきで入力してください(例: +14155551234)\n空欄にすると登録を削除します。\n\n現在: ${student.whatsapp || "未登録"}`, student.whatsapp || "");
+  if (input === null) return; // キャンセル
+  const parsed = normalizeWhatsapp(input);
+  if (parsed.error) return alert(parsed.error);
+  await api("update-official-student", { id, name: student.name, whatsapp: parsed.value });
   loadOfficialStudents();
 }
 
@@ -828,6 +937,8 @@ async function addOfficialStudent() {
   const stateSel = document.getElementById("off-state");
   const otherSel = document.getElementById("off-timezone-other");
   if (!name || !email) return alert("名前とメールを入力してください");
+  const waParsed = normalizeWhatsapp(document.getElementById("off-whatsapp").value);
+  if (waParsed.error) return alert(waParsed.error);
 
   let timezone = null, state = null;
   const entry = COUNTRY_TZ[country];
@@ -845,7 +956,8 @@ async function addOfficialStudent() {
     }
   }
 
-  await api("add-official-student", { name, email, notes, country: country || null, state, timezone });
+  await api("add-official-student", { name, email, notes, country: country || null, state, timezone, whatsapp: waParsed.value });
+  document.getElementById("off-whatsapp").value = "";
   document.getElementById("off-name").value = "";
   document.getElementById("off-email").value = "";
   document.getElementById("off-notes").value = "";

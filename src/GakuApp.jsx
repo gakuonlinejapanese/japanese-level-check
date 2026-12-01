@@ -1,9 +1,13 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import StorePlans from './StorePlans';
+import HELP_I18N from "./helpTranslations";
+import { guideLabels, localizeGuide } from "./guideTranslations";
+import { isAndroidApp, reminderCopy, scheduleDailyReminders, cancelDailyReminders } from "./dailyReminders";
 import { supabase, getDeviceId, getDeviceLabel, getSignupSource } from "./supabaseClient";
 import HanziWriter from "hanzi-writer";
 import { reportClientCrash } from "./crashReport";
 import { isAndroidNative, nativeSpeak, nativeStop } from "./nativeTts";
+import { fz, TEXT_SIZES, getSavedTextSize, applyTextSize } from "./textSize";
 
 // True inside the iOS/Android store apps (Capacitor shell). Also forceable with ?store=1 for previews.
 // Store builds never show prices, purchase buttons, or links to outside purchase/lesson pages.
@@ -59,10 +63,10 @@ const C = {
 const S = {
   page: { minHeight:"100vh", background:C.bg, fontFamily:"'Noto Sans JP',sans-serif", color:"#f1f5f9" },
   card: { background:C.card, border:`1px solid ${C.border}`, borderRadius:16, padding:"20px 22px" },
-  select: { width:"100%", padding:"12px 14px", background:"#0f172a", border:`1.5px solid ${C.border}`, borderRadius:10, color:"#f1f5f9", fontSize:14, outline:"none", boxSizing:"border-box" },
-  btn: { padding:"13px 20px", border:"none", borderRadius:10, fontSize:14, fontWeight:700, cursor:"pointer" },
-  label: { display:"block", color:"#64748b", fontSize:11, fontWeight:700, marginBottom:5, letterSpacing:1 },
-  input: { width:"100%", padding:"12px 14px", background:"#0f172a", border:"1.5px solid rgba(255,255,255,0.08)", borderRadius:10, color:"#f1f5f9", fontSize:14, outline:"none", boxSizing:"border-box" },
+  select: { width:"100%", padding:"12px 14px", background:"#0f172a", border:`1.5px solid ${C.border}`, borderRadius:10, color:"#f1f5f9", fontSize:fz(14), outline:"none", boxSizing:"border-box" },
+  btn: { padding:"13px 20px", border:"none", borderRadius:10, fontSize:fz(14), fontWeight:700, cursor:"pointer" },
+  label: { display:"block", color:"#64748b", fontSize:fz(11), fontWeight:700, marginBottom:5, letterSpacing:1 },
+  input: { width:"100%", padding:"12px 14px", background:"#0f172a", border:"1.5px solid rgba(255,255,255,0.08)", borderRadius:10, color:"#f1f5f9", fontSize:fz(14), outline:"none", boxSizing:"border-box" },
 };
 
 // ─── CLT RESOURCES ─────────────────────────────────────────────────────────────
@@ -166,13 +170,12 @@ function findTaskResourceLink(taskText, taskMode) {
 
 // Maps schedule-task keywords to the in-app tab (and resources sub-tab, if any) that already
 // covers that kind of practice, so a task like "単語復習" can link straight into GAKU's own
-// Vocabulary/Subtitles/Create-From-Content/Conversation-Practice screens.
+// Vocabulary/Create-From-Content/Conversation-Practice screens.
 const TASK_APP_NAV = [
   // Any task that mentions writing/typing (e.g. "Write your name", "Writing practice", 書く, 作文) jumps to Writing.
   { test: /GAKU Writing|\bwrit(e|ing|ten)\b|\btyp(e|ing)\b|copying down|ライティング|書き写し|書き取り|書く|書き|書いて|作文|タイピング|入力練習/i, tab: "resources", resourceSubTab: "writing", labelKey: "navGoWriting", alwaysShow: true },
   { test: /発音|pronunciation/i, tab: "resources", resourceSubTab: "pronunciation", labelKey: "navGoPronunciation" },
   { test: /会話|conversation|speak/i, tab: "resources", resourceSubTab: "conversation", labelKey: "navGoConversation" },
-  { test: /字幕|subtitle/i, tab: "subtitles", labelKey: "navGoSubtitles" },
   { test: /音読|要約|shadowing|シャドーイング|read aloud|summarize/i, tab: "resources", resourceSubTab: "content", labelKey: "navGoContent" },
   { test: /単語|vocab|anki|flashcard/i, tab: "vocabulary", labelKey: "navGoVocabulary" },
 ];
@@ -399,11 +402,11 @@ class ScreenErrorBoundary extends React.Component {
     return (
       <div style={{ minHeight:"100vh", background:"#0a0f1e", display:"flex", alignItems:"center", justifyContent:"center", padding:24 }}>
         <div style={{ maxWidth:380, width:"100%", textAlign:"center", color:"#e2e8f0", background:"#111827", border:"1px solid #1e293b", borderRadius:16, padding:"28px 22px" }}>
-          <p style={{ fontSize:30, margin:"0 0 8px" }}>⚠️</p>
-          <p style={{ fontSize:15, fontWeight:700, margin:"0 0 8px" }}>Something went wrong on this screen.</p>
-          <p style={{ fontSize:12, color:"#94a3b8", margin:"0 0 18px", lineHeight:1.6 }}>Your study data is safe. Please go back and try again.</p>
-          <button onClick={() => { this.setState({ failed:false }); if (this.props.onReset) this.props.onReset(); }} style={{ width:"100%", padding:"11px 14px", borderRadius:10, border:"none", background:"linear-gradient(135deg,#7c3aed,#9333ea)", color:"#fff", fontSize:13, fontWeight:700, cursor:"pointer", marginBottom:8 }}>Back to my plan</button>
-          <button onClick={() => window.location.reload()} style={{ width:"100%", padding:"10px 14px", borderRadius:10, border:"1px solid #334155", background:"transparent", color:"#94a3b8", fontSize:12, cursor:"pointer" }}>Reload</button>
+          <p style={{ fontSize:fz(30), margin:"0 0 8px" }}>⚠️</p>
+          <p style={{ fontSize:fz(15), fontWeight:700, margin:"0 0 8px" }}>Something went wrong on this screen.</p>
+          <p style={{ fontSize:fz(12), color:"#94a3b8", margin:"0 0 18px", lineHeight:1.6 }}>Your study data is safe. Please go back and try again.</p>
+          <button onClick={() => { this.setState({ failed:false }); if (this.props.onReset) this.props.onReset(); }} style={{ width:"100%", padding:"11px 14px", borderRadius:10, border:"none", background:"linear-gradient(135deg,#7c3aed,#9333ea)", color:"#fff", fontSize:fz(13), fontWeight:700, cursor:"pointer", marginBottom:8 }}>Back to my plan</button>
+          <button onClick={() => window.location.reload()} style={{ width:"100%", padding:"10px 14px", borderRadius:10, border:"1px solid #334155", background:"transparent", color:"#94a3b8", fontSize:fz(12), cursor:"pointer" }}>Reload</button>
         </div>
       </div>
     );
@@ -1111,7 +1114,7 @@ const UI_TRANSLATIONS = {
     // Tutorial feature
     tutorialBtn: "🎓 Tutorial",
     tutorialWelcomeTitle: "Welcome to GAKU Master! 👋",
-    tutorialWelcomeDesc: "Let's take a quick tour of the 5 main features together. It only takes about a minute — tap through with me!",
+    tutorialWelcomeDesc: "Let's take a quick tour of the 4 main features together. It only takes about a minute — tap through with me!",
     tutorialStartBtn: "Start Tour",
     tutorialSkipBtn: "Skip",
     tutorialStepOf: "Step {current} of {total}",
@@ -1119,7 +1122,6 @@ const UI_TRANSLATIONS = {
     tutorialNextBtn: "Next →",
     tutorialScheduleDesc: "This is your personalized weekly study plan. Try checking off one task below — then watch your progress bar fill up.",
     tutorialVocabularyDesc: "Try it now: search for a word (e.g. 食べる) and save it to your own deck. You can review saved words anytime with flashcards.",
-    tutorialSubtitlesDesc: "Paste a video link below and turn its subtitles or audio into your own listening and vocabulary practice.",
     tutorialResourcesDesc: "Browse the resources picked for your level below, or paste some content to build your own practice set.",
     tutorialMilestonesDesc: "This is your roadmap to your Japanese goal. Take a look at what's coming next on your journey.",
     tutModesTitle: "Study modes & coach",
@@ -1183,6 +1185,19 @@ const UI_TRANSLATIONS = {
     writeErrNotJa: "Please write your answer in Japanese.",
     writeErrFail: "Couldn't check your answer. Please try again.",
     tutorialWritingDesc: "Try it now: pick “Copying down”, paste a Japanese sentence and write each character stroke by stroke — GAKU checks the stroke order. Or pick “Questions”, paste a writing question, type your answer, and GAKU tells you if it fits (with a model answer if not).",
+    readTitle: "Reading",
+    readDesc: "Choose your level and open a reading site. On a computer, GAKU Reader shows you the meaning of words you don't know.",
+    readYourLevel: "Your level",
+    readTagQuiz: "Questions",
+    readTagStory: "Stories",
+    readTagArticle: "Articles",
+    readDescTadoku: "Free story books sorted by level. Choose level {lv}.",
+    readDescJNihongo: "Short passages with furigana and comprehension questions.",
+    readDescWatanoc: "A free web magazine about Japan, written in easy Japanese.",
+    readDescMatchaEasy: "Travel and culture articles in easy Japanese, with furigana.",
+    readDescMatchaJp: "Travel and culture articles in natural Japanese.",
+    readDescAozora: "Free classic Japanese stories and essays. Challenging and rich.",
+    tutorialReadingDesc: "Choose your level, then open one reading site and read one short text.",
     copyDesc: "Paste a Japanese sentence and copy it one character at a time. Write each stroke with your finger or mouse — GAKU checks the stroke order and shape and shows you the correct way to write it.",
     copyLabel: "Text to copy",
     copyPlaceholder: "Paste Japanese text here (up to 30 characters are practiced at a time)…",
@@ -1207,7 +1222,7 @@ const UI_TRANSLATIONS = {
     copyWeak: "Practice these again",
     copyNewText: "New text",
     tutorialCompleteTitle: "All done! 🎉",
-    tutorialCompleteDesc: "You've seen all 5 main features of GAKU Master. You can replay this tour anytime from the 🎓 Tutorial button.",
+    tutorialCompleteDesc: "You've seen all 4 main features of GAKU Master.",
     tutorialCompleteBtn: "Start Studying",
     tutorialReaderCta: "📬 Get the GAKU Reader from your email!",
     featurePickerTitle: "Choose the features you want",
@@ -1247,7 +1262,7 @@ const UI_TRANSLATIONS = {
     ivWarnOk: "OK, I'm serious",
     ivWarnBack: "Choose another mode",
     ivGuideTitle: "How to read your Intensive Mode data",
-    ivGuideItems: "🔥 Today's quota — Shows how many of today's 8 study actions you have finished. When you reach 8, the locked tabs open.||⏱ Flip speed / Words seen today — Flip speed is how long you typically take (median of the last 2 weeks) to turn a vocabulary card over. Under 5 seconds is good; 6 seconds or more means words are slow to come back. Words seen today counts the cards you looked at today.||🗣 Pronunciation Practice — The share of your recent pronunciation attempts that were correct. Below 70% means it needs more practice.||✍️ Writing Practice — The share of characters and written answers you got right without a mistake in the last 2 weeks.||✏️ Stroke accuracy — Of all the strokes you wrote, the share that had the correct order and shape.||🎤 Speaking — The share of your spoken answers that had no grammar or word mistakes.||📋 Word by word / Character by character — Open these lists to see the speed of each word and the accuracy of each character. Yellow marks a weak point (6 seconds or slower, or under 70%). ×2 means you tried it twice.||🎯 Coach advice — From your last 2 weeks it suggests today's focus: your most frequent mistake type (particles, verb forms, word choice, word order, spelling), a word you keep getting wrong, or characters to write again. Tap “Let's go” to practice right away.||ℹ️ Good to know — A dash (–) means there is not enough data yet. Your records are kept on this device. You can read this guide again anytime with the “How to read this” button in the coach.",
+    ivGuideItems: "🔥 Today's quota — Shows how many of today's 8 study actions you have finished. When you reach 8, the locked tabs open.||⏱ Flip speed / Words seen today — Flip speed is how long you typically take (median of the last 2 weeks) to turn a vocabulary card over. Under 5 seconds is good; 6 seconds or more means words are slow to come back. Words seen today counts the cards you looked at today.||🗣 Listening & Pronunciation — The share of your recent pronunciation attempts that were correct. Below 70% means it needs more practice.||✍️ Writing Practice — The share of characters and written answers you got right without a mistake in the last 2 weeks.||✏️ Stroke accuracy — Of all the strokes you wrote, the share that had the correct order and shape.||🎤 Speaking — The share of your spoken answers that had no grammar or word mistakes.||📋 Word by word / Character by character — Open these lists to see the speed of each word and the accuracy of each character. Yellow marks a weak point (6 seconds or slower, or under 70%). ×2 means you tried it twice.||🎯 Coach advice — From your last 2 weeks it suggests today's focus: your most frequent mistake type (particles, verb forms, word choice, word order, spelling), a word you keep getting wrong, or characters to write again. Tap “Let's go” to practice right away.||ℹ️ Good to know — A dash (–) means there is not enough data yet. Your records are kept on this device. You can read this guide again anytime with the “How to read this” button in the coach.",
     ivGuideOk: "Got it, start studying",
     ivGuideBtn: "ℹ️ How to read this",
     coachEnjoyAsk: "Would you like to work on this today?",
@@ -1259,6 +1274,10 @@ const UI_TRANSLATIONS = {
     pcTitle: "Progress check",
     pcIntro: "A 3-minute starting check (12 questions). Take it again in a few days to see how much you've grown.",
     pcStart: "Start the check",
+    pcHide: "Hide",
+    pcShowAgain: "Show the progress check again",
+    msHideTab: "Hide this tab",
+    msHideNote: "You can show it again anytime in {c}.",
     pcRetake: "Take it again",
     pcRetakeWait: "You can retake it in {n} day(s).",
     pcQ: "Question {n} / {total}",
@@ -1285,11 +1304,12 @@ const UI_TRANSLATIONS = {
     trialEndedTitle: "Your 3-day Intensive trial has ended. Which mode now?",
     modeGuideTitle: "How the study modes work",
     modeGuideIntensive: "🔥 Intensive mode: finish today's quota of 8 actions (checking a task, answering a check, practicing, saving words, etc.).",
-    modeGuideLock: "🔒 Until the quota is done, Subtitles, Milestones and JLPT are locked. Tap a locked tab and you'll come back to your Schedule. When you reach 8, everything unlocks.",
+    modeGuideLock: "🔒 Until the quota is done, Milestones and JLPT are locked. Tap a locked tab and you'll come back to your Schedule. When you reach 8, everything unlocks.",
     modeGuideEnjoyable: "😊 Enjoyable mode: no quota, no warnings. You only see a gentle suggestion like \"You're usually good at X, and Y seems a little hard. How about Y today?\" (after you have 3+ records).",
     modeGuideEscape: "The Feedback tab and the Mode button are never locked. Want it easier? Switch to Enjoyable mode anytime from the Mode button.",
     modeGuideOk: "Got it",
     featureCustomizeBtn: "Customize",
+    menuBtn: "Menu",
     feedbackTitle: "💬 Feedback & Opinion",
     feedbackSubtitle: "Tell us what you'd like improved or anything that's bothering you about the app. We read every message.",
     feedbackWarning: "If you post slander, abusive language, or discriminatory terms, your account will be suspended immediately. We accept no responsibility even if legal action results.",
@@ -1302,11 +1322,9 @@ const UI_TRANSLATIONS = {
     feedbackError: "Something went wrong sending your feedback. Please try again.",
     feedbackSubmitting: "Sending...",
     feedbackSubmit: "Submit Feedback",
-    tabSubtitles: "🎬 Subtitles",
     // In-app navigation shortcuts shown under schedule tasks (link straight to the matching tab)
-    navGoConversation: "💬 Go to Conversation Practice",
-    navGoPronunciation: "🗣️ Go to Pronunciation Practice",
-    navGoSubtitles: "📺 Go to Subtitles",
+    navGoConversation: "💬 Go to Listening & Conversation",
+    navGoPronunciation: "🗣️ Go to Listening & Pronunciation",
     navGoContent: "✨ Go to Create From Content",
     navGoVocabulary: "📚 Go to Vocabulary",
     savedSetFound: "You have a saved study set from before.",
@@ -1366,6 +1384,7 @@ const UI_TRANSLATIONS = {
     whatWouldYouLike: "What would you like?",
     customizedLesson: "📋 Customized lesson for today",
     howToUse: "❓ How to use this app",
+    howToSection: "How to use this section",
     back: "← Back",
     howAreYouFeeling: "How are you feeling today?",
     mood: "MOOD", moodPlaceholder: "Select...",
@@ -1481,13 +1500,6 @@ const UI_TRANSLATIONS = {
     readerCardLater: "Not now",
     // How to use
     howToTitle: "How to use this app",
-    howToSchedule: "Your weekly study plan, broken into daily tasks. Tap a task to mark it done and track your weekly progress.",
-    howToPractice: "AI-generated exercises built from Japanese text you paste (articles, subtitles, captions) — covers vocabulary, kanji, grammar, reading, listening, conversation, and pronunciation. Tap 'Show answer' to check yourself.",
-    howToVocab: "Search any topic to get level-appropriate words with example sentences, a visual association, and a CLT usage tip. Save words you want to remember.",
-    howToResources: "Free (and some paid) tools matched to your selected skills — open them directly from here.",
-    howToMilestones: "Your roadmap toward your goal. Tap each milestone as you complete it.",
-    howToEditProfile: "Update your goals, level, schedule, or skills any time — your existing answers are kept so you only change what's needed.",
-    howToHelp: "Get a personalized plan for today based on your mood, time and energy — or come back here anytime for this guide.",
       vocabBuilderTitle: "📚 VOCABULARY BUILDER",
     vocabBuilderDesc: "Enter a topic to see related words from the Japanese dictionary (English or 日本語 OK)",
     vocabSearchPlaceholder: "e.g. food, travel, emotions...",
@@ -1584,7 +1596,7 @@ const UI_TRANSLATIONS = {
     contentErrEmpty: "Paste some Japanese text (or a video's subtitles/description) first.",
     contentErrNoAct: "Couldn't generate activities from that content. Try pasting more text.",
     contentErrGeneric: "Could not analyze this content right now. Please try again.",
-    convTitle: "Conversation Practice",
+    convTitle: "Listening & Conversation",
     convDesc: "Paste a video's subtitles or transcript (e.g. YouTube's own \"Show transcript\" panel). GAKU will find real conversational exchanges and let you predict — and speak — the next line before revealing the model answer.",
     convPasteLabel: "Paste subtitles / transcript here",
     convGenerating: "Building conversation practice...",
@@ -1607,7 +1619,7 @@ const UI_TRANSLATIONS = {
     convListenStop: "Stop listening",
     convListening: "Listening…",
     convListenUnsupported: "Live listening isn't supported in this browser — try Chrome on desktop or Android.",
-    pronTitle: "Pronunciation Practice",
+    pronTitle: "Listening & Pronunciation",
     pronListenDesc: "Play a YouTube or any video with the sound on near your mic. GAKU listens, writes down what it hears line by line, and helps you understand it with furigana, romaji and translation.",
     storeSuspendedTitle: "GAKU Master is temporarily suspended",
     storeTrialEndedTitle: "Your free trial has ended",
@@ -1633,7 +1645,7 @@ const UI_TRANSLATIONS = {
     storeAccess1: "Full access to all GAKU Master features for 1 month",
     storeAccess3: "Full access to all GAKU Master features for 3 months",
     storeAccess6: "Full access to all GAKU Master features for 6 months",
-    storeIncludesList: "Personalized weekly study plan\nConversation Practice\nCreate From Content\nVocabulary Builder with readings and example sentences\nPronunciation Practice and Writing Practice\nFurigana, romaji, and translation help",
+    storeIncludesList: "Personalized weekly study plan\nListening & Conversation\nCreate From Content\nVocabulary Builder with readings and example sentences\nListening & Pronunciation\nWriting Practice\nFurigana, romaji, and translation help",
     storeMonthly: "Monthly",
     store3Months: "3 months",
     store6Months: "6 months",
@@ -1676,21 +1688,10 @@ const UI_TRANSLATIONS = {
     speed08: "🐢 0.8x",
     speed05: "🐌 0.5x",
     translateBtn: "Translate",
-    subtitlesTitle: "Subtitles → Vocabulary",
-    subtitlesDesc: "Paste subtitles or a transcript from a video you're already watching (e.g. YouTube's own \"Show transcript\" panel). Double-click a word or drag to select a phrase, then look it up and save it straight to your Vocabulary Builder.",
     subtitlesSourceLabel: "Video title / source (optional — used as the folder name)",
     subtitlesSourcePlaceholder: "e.g. NHK news 7/2",
-    subtitlesPasteLabel: "Paste subtitles / transcript here",
     subtitlesPastePlaceholder: "Paste plain text or an .srt file's contents — timestamps and cue numbers are removed automatically.",
-    subtitlesLoadBtn: "Load transcript",
-    subtitlesCopyrightNote: "🔒 Text you paste here is saved only in this browser's local storage, so you can resume later — it's never sent to a server. Only the specific words/phrases you choose to save are added to your Vocabulary Builder.",
-    subtitlesDefaultFolder: "Subtitles",
     subtitlesLoadNew: "↺ Load a different transcript",
-    subtitlesSavedCount: "Saved this session:",
-    subtitlesLookupSaveBtn: "🔍 Look up & save",
-    subtitlesTooLong: "That selection is too long — please select a shorter word or phrase (under ~60 characters).",
-    subtitlesSavedTo: "saved to",
-    subtitlesLookupError: "Lookup failed. Please try again.",
     resAnkiPronDesc: "Build phonetic recognition with audio flashcards. CLT: hear and repeat.",
     resMisaPronDesc: "Practical example sentences and pronunciation drills. CLT-focused.",
     resOnomappuPronDesc: "Japanese-only explanations. Comprehensible Input — CLT compatibility very high.",
@@ -1787,7 +1788,7 @@ const UI_TRANSLATIONS = {
     // Tutorial feature
     tutorialBtn: "🎓 Tutoriel",
     tutorialWelcomeTitle: "Bienvenue sur GAKU Master ! 👋",
-    tutorialWelcomeDesc: "Faisons ensemble un rapide tour des 5 fonctionnalités principales. Cela ne prend qu'une minute — suivez le guide !",
+    tutorialWelcomeDesc: "Faisons ensemble un rapide tour des 4 fonctionnalités principales. Cela ne prend qu'une minute — suivez le guide !",
     tutorialStartBtn: "Commencer la visite",
     tutorialSkipBtn: "Passer",
     tutorialStepOf: "Étape {current} sur {total}",
@@ -1795,7 +1796,6 @@ const UI_TRANSLATIONS = {
     tutorialNextBtn: "Suivant →",
     tutorialScheduleDesc: "Voici votre planning d'étude hebdomadaire personnalisé. Essayez de cocher une tâche ci-dessous — puis regardez votre barre de progression avancer.",
     tutorialVocabularyDesc: "Essayez maintenant : recherchez un mot (par ex. 食べる) et enregistrez-le dans votre propre deck. Vous pourrez réviser les mots enregistrés à tout moment avec des flashcards.",
-    tutorialSubtitlesDesc: "Collez un lien de vidéo ci-dessous et transformez ses sous-titres ou son audio en exercice d'écoute et de vocabulaire personnalisé.",
     tutorialResourcesDesc: "Parcourez les ressources sélectionnées pour votre niveau ci-dessous, ou collez du contenu pour créer votre propre exercice.",
     tutorialMilestonesDesc: "Voici votre feuille de route vers votre objectif en japonais. Jetez un œil à ce qui vous attend ensuite.",
     tutModesTitle: "Modes d'étude et coach",
@@ -1859,6 +1859,19 @@ const UI_TRANSLATIONS = {
     writeErrNotJa: "Veuillez écrire votre réponse en japonais.",
     writeErrFail: "Impossible de vérifier votre réponse. Veuillez réessayer.",
     tutorialWritingDesc: "Essayez maintenant : choisissez « Copie », collez une phrase japonaise et écrivez chaque caractère trait par trait — GAKU vérifie l'ordre des traits. Ou choisissez « Questions », collez une question d'écriture, tapez votre réponse, et GAKU vous dit si elle convient (avec une réponse modèle sinon).",
+    readTitle: "Lecture",
+    readDesc: "Choisissez votre niveau et ouvrez un site de lecture. Sur ordinateur, GAKU Reader vous donne le sens des mots inconnus.",
+    readYourLevel: "Votre niveau",
+    readTagQuiz: "Questions",
+    readTagStory: "Histoires",
+    readTagArticle: "Articles",
+    readDescTadoku: "Livres d'histoires gratuits classés par niveau. Choisissez le niveau {lv}.",
+    readDescJNihongo: "Textes courts avec furigana et questions de compréhension.",
+    readDescWatanoc: "Un webzine gratuit sur le Japon, en japonais facile.",
+    readDescMatchaEasy: "Articles sur le voyage et la culture en japonais facile, avec furigana.",
+    readDescMatchaJp: "Articles sur le voyage et la culture en japonais naturel.",
+    readDescAozora: "Romans et essais japonais classiques gratuits. Exigeant et riche.",
+    tutorialReadingDesc: "Choisissez votre niveau, ouvrez un site de lecture et lisez un texte court.",
     copyDesc: "Collez une phrase japonaise et recopiez-la caractère par caractère. Tracez chaque trait avec le doigt ou la souris — GAKU vérifie l'ordre et la forme des traits et vous montre la bonne façon de l'écrire.",
     copyLabel: "Texte à copier",
     copyPlaceholder: "Collez le texte japonais ici (30 caractères maximum par séance)…",
@@ -1883,7 +1896,7 @@ const UI_TRANSLATIONS = {
     copyWeak: "À retravailler",
     copyNewText: "Nouveau texte",
     tutorialCompleteTitle: "Terminé ! 🎉",
-    tutorialCompleteDesc: "Vous avez découvert les 5 fonctionnalités principales de GAKU Master. Vous pouvez revoir cette visite à tout moment via le bouton 🎓 Tutoriel.",
+    tutorialCompleteDesc: "Vous avez découvert les 4 fonctionnalités principales de GAKU Master.",
     tutorialCompleteBtn: "Commencer à étudier",
     tutorialReaderCta: "📬 Recevez GAKU Reader par e-mail !",
     featurePickerTitle: "Choisissez les fonctionnalités que vous voulez",
@@ -1923,7 +1936,7 @@ const UI_TRANSLATIONS = {
     ivWarnOk: "OK, je suis motivé(e)",
     ivWarnBack: "Choisir un autre mode",
     ivGuideTitle: "Comment lire vos données du mode Intensive",
-    ivGuideItems: "🔥 Quota du jour — Indique combien de vos 8 actions d'étude du jour sont terminées. À 8, les onglets verrouillés s'ouvrent.||⏱ Vitesse de retournement / Mots vus aujourd'hui — La vitesse de retournement est le temps habituel (médiane des 2 dernières semaines) pour retourner une carte de vocabulaire. Moins de 5 secondes, c'est bien ; 6 secondes ou plus signifie que les mots reviennent lentement. « Mots vus aujourd'hui » compte les cartes regardées aujourd'hui.||🗣 Pronunciation Practice — La part de vos essais de prononciation récents qui étaient corrects. Sous 70 %, il faut s'entraîner davantage.||✍️ Writing Practice — La part des caractères et réponses écrites réussis sans erreur ces 2 dernières semaines.||✏️ Précision des traits — Parmi tous les traits écrits, la part avec le bon ordre et la bonne forme.||🎤 Speaking — La part de vos réponses orales sans erreur de grammaire ni de vocabulaire.||📋 Mot par mot / Caractère par caractère — Ouvrez ces listes pour voir la vitesse de chaque mot et la précision de chaque caractère. Le jaune signale un point faible (6 secondes ou plus, ou moins de 70 %). ×2 signifie deux essais.||🎯 Conseil du coach — D'après vos 2 dernières semaines, il propose le focus du jour : votre type d'erreur le plus fréquent (particules, formes verbales, choix des mots, ordre des mots, orthographe), un mot que vous ratez souvent, ou des caractères à réécrire. Touchez « Allons-y » pour pratiquer tout de suite.||ℹ️ Bon à savoir — Un tiret (–) signifie qu'il n'y a pas encore assez de données. Vos données restent sur cet appareil. Vous pouvez relire ce guide à tout moment avec le bouton « Comment lire ceci » du coach.",
+    ivGuideItems: "🔥 Quota du jour — Indique combien de vos 8 actions d'étude du jour sont terminées. À 8, les onglets verrouillés s'ouvrent.||⏱ Vitesse de retournement / Mots vus aujourd'hui — La vitesse de retournement est le temps habituel (médiane des 2 dernières semaines) pour retourner une carte de vocabulaire. Moins de 5 secondes, c'est bien ; 6 secondes ou plus signifie que les mots reviennent lentement. « Mots vus aujourd'hui » compte les cartes regardées aujourd'hui.||🗣 Écoute et prononciation — La part de vos essais de prononciation récents qui étaient corrects. Sous 70 %, il faut s'entraîner davantage.||✍️ Writing Practice — La part des caractères et réponses écrites réussis sans erreur ces 2 dernières semaines.||✏️ Précision des traits — Parmi tous les traits écrits, la part avec le bon ordre et la bonne forme.||🎤 Speaking — La part de vos réponses orales sans erreur de grammaire ni de vocabulaire.||📋 Mot par mot / Caractère par caractère — Ouvrez ces listes pour voir la vitesse de chaque mot et la précision de chaque caractère. Le jaune signale un point faible (6 secondes ou plus, ou moins de 70 %). ×2 signifie deux essais.||🎯 Conseil du coach — D'après vos 2 dernières semaines, il propose le focus du jour : votre type d'erreur le plus fréquent (particules, formes verbales, choix des mots, ordre des mots, orthographe), un mot que vous ratez souvent, ou des caractères à réécrire. Touchez « Allons-y » pour pratiquer tout de suite.||ℹ️ Bon à savoir — Un tiret (–) signifie qu'il n'y a pas encore assez de données. Vos données restent sur cet appareil. Vous pouvez relire ce guide à tout moment avec le bouton « Comment lire ceci » du coach.",
     ivGuideOk: "Compris, je commence",
     ivGuideBtn: "ℹ️ Comment lire ceci",
     coachEnjoyAsk: "Voulez-vous travailler ça aujourd'hui ?",
@@ -1935,6 +1948,10 @@ const UI_TRANSLATIONS = {
     pcTitle: "Bilan de progression",
     pcIntro: "Un test de départ de 3 minutes (12 questions). Refaites-le dans quelques jours pour voir vos progrès.",
     pcStart: "Commencer le test",
+    pcHide: "Masquer",
+    pcShowAgain: "Réafficher le test de progression",
+    msHideTab: "Masquer cet onglet",
+    msHideNote: "Vous pouvez le réafficher à tout moment dans {c}.",
     pcRetake: "Refaire le test",
     pcRetakeWait: "Vous pourrez le refaire dans {n} jour(s).",
     pcQ: "Question {n} / {total}",
@@ -1961,11 +1978,12 @@ const UI_TRANSLATIONS = {
     trialEndedTitle: "Votre essai de 3 jours du mode Intensive est terminé. Quel mode choisir maintenant ?",
     modeGuideTitle: "Comment fonctionnent les modes",
     modeGuideIntensive: "🔥 Mode Intensive : terminez le quota du jour de 8 actions (cocher une tâche, répondre à une vérification, s'entraîner, enregistrer des mots, etc.).",
-    modeGuideLock: "🔒 Tant que le quota n'est pas atteint, Sous-titres, Milestones et JLPT sont verrouillés. Touchez un onglet verrouillé pour revenir au Planning. À 8 actions, tout se débloque.",
+    modeGuideLock: "🔒 Tant que le quota n'est pas atteint, Milestones et JLPT sont verrouillés. Touchez un onglet verrouillé pour revenir au Planning. À 8 actions, tout se débloque.",
     modeGuideEnjoyable: "😊 Mode Enjoyable : ni quota ni avertissement. Seulement une suggestion douce, par ex. « Vous réussissez bien X, et Y semble un peu difficile. Et si on travaillait Y aujourd'hui ? » (à partir de 3 résultats enregistrés).",
     modeGuideEscape: "L'onglet Feedback et le bouton Mode ne sont jamais verrouillés. Envie de plus léger ? Passez en mode Enjoyable à tout moment avec le bouton Mode.",
     modeGuideOk: "Compris",
     featureCustomizeBtn: "Personnaliser",
+    menuBtn: "Menu",
     feedbackTitle: "💬 Retour & Avis",
     feedbackSubtitle: "Dites-nous ce que vous aimeriez voir amélioré ou ce qui vous dérange dans l'application. Nous lisons chaque message.",
     feedbackWarning: "En cas de diffamation, propos injurieux ou termes discriminatoires, votre compte sera immédiatement suspendu. Nous déclinons toute responsabilité, même en cas de poursuites judiciaires.",
@@ -1978,10 +1996,8 @@ const UI_TRANSLATIONS = {
     feedbackError: "Une erreur s'est produite lors de l'envoi de votre retour. Veuillez réessayer.",
     feedbackSubmitting: "Envoi...",
     feedbackSubmit: "Envoyer le retour",
-    tabSubtitles: "🎬 Sous-titres",
-    navGoConversation: "💬 Aller à la pratique de conversation",
-    navGoPronunciation: "🗣️ Aller à la pratique de prononciation",
-    navGoSubtitles: "📺 Aller aux sous-titres",
+    navGoConversation: "💬 Aller à : Écoute et conversation",
+    navGoPronunciation: "🗣️ Aller à : Écoute et prononciation",
     navGoContent: "✨ Aller à partir du contenu",
     navGoVocabulary: "📚 Aller au vocabulaire",
     savedSetFound: "Vous avez un ensemble d'étude enregistré précédemment.",
@@ -2033,6 +2049,7 @@ const UI_TRANSLATIONS = {
     whatWouldYouLike: "Que souhaitez-vous ?",
     customizedLesson: "📋 Leçon personnalisée pour aujourd'hui",
     howToUse: "❓ Comment utiliser cette application",
+    howToSection: "Comment utiliser cette section",
     back: "← Retour",
     howAreYouFeeling: "Comment vous sentez-vous aujourd'hui ?",
     mood: "HUMEUR", moodPlaceholder: "Sélectionner...",
@@ -2163,13 +2180,6 @@ const UI_TRANSLATIONS = {
     readerCardCta: "Ajouter à Chrome (gratuit)",
     readerCardLater: "Plus tard",
     howToTitle: "Comment utiliser cette application",
-    howToSchedule: "Votre plan d'étude hebdomadaire, divisé en tâches quotidiennes. Appuyez sur une tâche pour la marquer comme faite.",
-    howToPractice: "Exercices générés par l'IA à partir du texte japonais que vous collez (articles, sous-titres, légendes) — vocabulaire, kanji, grammaire, lecture, écoute, conversation et prononciation. Appuyez sur « Voir la réponse » pour vous corriger.",
-    howToVocab: "Recherchez n'importe quel sujet pour obtenir des mots adaptés à votre niveau avec des phrases d'exemple. Sauvegardez les mots à retenir.",
-    howToResources: "Outils gratuits (et certains payants) correspondant à vos compétences sélectionnées.",
-    howToMilestones: "Votre feuille de route vers votre objectif. Cochez chaque étape franchie.",
-    howToEditProfile: "Mettez à jour vos objectifs, niveau, planning ou compétences à tout moment.",
-    howToHelp: "Obtenez un plan personnalisé pour aujourd'hui selon votre humeur, votre temps et votre énergie.",
       vocabBuilderTitle: "📚 CRÉATEUR DE VOCABULAIRE",
     vocabBuilderDesc: "Entrez un sujet pour voir les mots associés du dictionnaire japonais (English ou 日本語 OK)",
     vocabSearchPlaceholder: "ex. nourriture, voyage, émotions...",
@@ -2214,7 +2224,7 @@ const UI_TRANSLATIONS = {
     contentErrEmpty: "Collez d'abord du texte japonais (ou les sous-titres/la description d'une vidéo).",
     contentErrNoAct: "Impossible de générer des activités à partir de ce contenu. Essayez de coller plus de texte.",
     contentErrGeneric: "Impossible d'analyser ce contenu pour le moment. Veuillez réessayer.",
-    convTitle: "Pratique de conversation",
+    convTitle: "Écoute et conversation",
     convDesc: "Collez les sous-titres ou la transcription d'une vidéo (par ex. le panneau « Afficher la transcription » de YouTube). GAKU trouvera de vrais échanges conversationnels et vous laissera prédire — et dire à voix haute — la réplique suivante avant de révéler la réponse modèle.",
     convPasteLabel: "Collez les sous-titres / la transcription ici",
     convGenerating: "Création de la pratique de conversation...",
@@ -2224,7 +2234,7 @@ const UI_TRANSLATIONS = {
     convRevealBtn: "Afficher la réponse modèle",
     convModelAnswer: "Réponse modèle",
     convAltResponses: "Autres façons de le dire",
-    pronTitle: "Pratique de prononciation",
+    pronTitle: "Écoute et prononciation",
     pronListenDesc: "Lancez YouTube ou n'importe quelle vidéo avec le son près de votre micro. GAKU écoute, note ce qu'il entend ligne par ligne et vous aide à comprendre avec les furigana, le romaji et la traduction.",
     storeSuspendedTitle: "GAKU Master est temporairement suspendu",
     storeInviteHint: "Si vous avez un code d'invitation, saisissez-le ci-dessous pour continuer.",
@@ -2249,7 +2259,7 @@ const UI_TRANSLATIONS = {
     storeAccess1: "Accès complet à toutes les fonctionnalités de GAKU Master pendant 1 mois",
     storeAccess3: "Accès complet à toutes les fonctionnalités de GAKU Master pendant 3 mois",
     storeAccess6: "Accès complet à toutes les fonctionnalités de GAKU Master pendant 6 mois",
-    storeIncludesList: "Programme d'étude hebdomadaire personnalisé\nPratique de la conversation\nCréation d'exercices à partir de vos contenus\nConstructeur de vocabulaire avec lectures et phrases d'exemple\nPratique de la prononciation et de l'écriture\nAide : furigana, rōmaji et traduction",
+    storeIncludesList: "Programme d'étude hebdomadaire personnalisé\nÉcoute et conversation\nCréation d'exercices à partir de vos contenus\nConstructeur de vocabulaire avec lectures et phrases d'exemple\nÉcoute et prononciation\nPratique d'écriture\nAide : furigana, rōmaji et traduction",
     storeMonthly: "Mensuel",
     store3Months: "3 mois",
     store6Months: "6 mois",
@@ -2292,21 +2302,10 @@ const UI_TRANSLATIONS = {
     speed08: "🐢 0,8x",
     speed05: "🐌 0,5x",
     translateBtn: "Traduire",
-    subtitlesTitle: "Sous-titres → Vocabulaire",
-    subtitlesDesc: "Collez des sous-titres ou une transcription d'une vidéo que vous regardez (par ex. le panneau \"Afficher la transcription\" de YouTube). Double-cliquez sur un mot ou faites glisser pour sélectionner une phrase, puis recherchez-la et enregistrez-la directement dans votre Générateur de vocabulaire.",
     subtitlesSourceLabel: "Titre / source de la vidéo (facultatif — utilisé comme nom de dossier)",
     subtitlesSourcePlaceholder: "ex. NHK news 7/2",
-    subtitlesPasteLabel: "Collez les sous-titres / la transcription ici",
     subtitlesPastePlaceholder: "Collez du texte brut ou le contenu d'un fichier .srt — les horodatages et numéros de repère sont supprimés automatiquement.",
-    subtitlesLoadBtn: "Charger la transcription",
-    subtitlesCopyrightNote: "🔒 Le texte que vous collez ici est enregistré uniquement dans le stockage local de ce navigateur, afin que vous puissiez reprendre plus tard — il n'est jamais envoyé à un serveur. Seuls les mots/phrases que vous choisissez d'enregistrer sont ajoutés à votre Générateur de vocabulaire.",
-    subtitlesDefaultFolder: "Sous-titres",
     subtitlesLoadNew: "↺ Charger une autre transcription",
-    subtitlesSavedCount: "Enregistrés cette session :",
-    subtitlesLookupSaveBtn: "🔍 Rechercher et enregistrer",
-    subtitlesTooLong: "Cette sélection est trop longue — veuillez choisir un mot ou une phrase plus courte (moins de ~60 caractères).",
-    subtitlesSavedTo: "enregistré dans",
-    subtitlesLookupError: "Échec de la recherche. Veuillez réessayer.",
     resAnkiPronDesc: "Développez la reconnaissance phonétique avec des cartes audio. CLT : écouter et répéter.",
     resMisaPronDesc: "Phrases d'exemple pratiques et exercices de prononciation. Axé sur la CLT.",
     resOnomappuPronDesc: "Explications entièrement en japonais. Input compréhensible — compatibilité CLT très élevée.",
@@ -2447,7 +2446,7 @@ const UI_TRANSLATIONS = {
     // Tutorial feature
     tutorialBtn: "🎓 Tutorial",
     tutorialWelcomeTitle: "¡Bienvenido a GAKU Master! 👋",
-    tutorialWelcomeDesc: "Hagamos juntos un recorrido rápido por las 5 funciones principales. Solo toma un minuto — ¡sígueme!",
+    tutorialWelcomeDesc: "Hagamos juntos un recorrido rápido por las 4 funciones principales. Solo toma un minuto — ¡sígueme!",
     tutorialStartBtn: "Comenzar el recorrido",
     tutorialSkipBtn: "Omitir",
     tutorialStepOf: "Paso {current} de {total}",
@@ -2455,7 +2454,6 @@ const UI_TRANSLATIONS = {
     tutorialNextBtn: "Siguiente →",
     tutorialScheduleDesc: "Este es tu plan de estudio semanal personalizado. Marca una tarea de abajo y observa cómo avanza tu barra de progreso.",
     tutorialVocabularyDesc: "Pruébalo ahora: busca una palabra (por ejemplo, 食べる) y guárdala en tu propio mazo. Podrás repasar las palabras guardadas cuando quieras con tarjetas de memoria.",
-    tutorialSubtitlesDesc: "Pega el enlace de un video abajo y convierte sus subtítulos o audio en tu propia práctica de escucha y vocabulario.",
     tutorialResourcesDesc: "Explora los recursos elegidos para tu nivel abajo, o pega contenido para crear tu propio ejercicio.",
     tutorialMilestonesDesc: "Esta es tu hoja de ruta hacia tu objetivo en japonés. Echa un vistazo a lo que viene a continuación.",
     tutModesTitle: "Modos de estudio y entrenador",
@@ -2519,6 +2517,19 @@ const UI_TRANSLATIONS = {
     writeErrNotJa: "Por favor, escribe tu respuesta en japonés.",
     writeErrFail: "No se pudo revisar tu respuesta. Inténtalo de nuevo.",
     tutorialWritingDesc: "Pruébalo ahora: elige «Copiar», pega una frase en japonés y escribe cada carácter trazo a trazo — GAKU comprueba el orden de los trazos. O elige «Preguntas», pega una pregunta de escritura, escribe tu respuesta y GAKU te dice si se ajusta (con una respuesta modelo si no).",
+    readTitle: "Lectura",
+    readDesc: "Elige tu nivel y abre un sitio de lectura. En la computadora, GAKU Reader te muestra el significado de las palabras que no conoces.",
+    readYourLevel: "Tu nivel",
+    readTagQuiz: "Preguntas",
+    readTagStory: "Cuentos",
+    readTagArticle: "Artículos",
+    readDescTadoku: "Libros de cuentos gratuitos por nivel. Elige el nivel {lv}.",
+    readDescJNihongo: "Textos cortos con furigana y preguntas de comprensión.",
+    readDescWatanoc: "Una revista web gratuita sobre Japón en japonés fácil.",
+    readDescMatchaEasy: "Artículos de viajes y cultura en japonés fácil, con furigana.",
+    readDescMatchaJp: "Artículos de viajes y cultura en japonés natural.",
+    readDescAozora: "Cuentos y ensayos clásicos japoneses gratuitos. Exigente y enriquecedor.",
+    tutorialReadingDesc: "Elige tu nivel, abre un sitio de lectura y lee un texto corto.",
     copyDesc: "Pega una frase en japonés y cópiala carácter por carácter. Escribe cada trazo con el dedo o el ratón — GAKU comprueba el orden y la forma de los trazos y te muestra la manera correcta de escribirlo.",
     copyLabel: "Texto para copiar",
     copyPlaceholder: "Pega aquí el texto en japonés (se practican hasta 30 caracteres cada vez)…",
@@ -2543,7 +2554,7 @@ const UI_TRANSLATIONS = {
     copyWeak: "Practica estos de nuevo",
     copyNewText: "Texto nuevo",
     tutorialCompleteTitle: "¡Listo! 🎉",
-    tutorialCompleteDesc: "Has visto las 5 funciones principales de GAKU Master. Puedes repetir este recorrido cuando quieras desde el botón 🎓 Tutorial.",
+    tutorialCompleteDesc: "Has visto las 4 funciones principales de GAKU Master.",
     tutorialCompleteBtn: "Empezar a estudiar",
     tutorialReaderCta: "📬 ¡Recibe GAKU Reader por correo!",
     featurePickerTitle: "Elige las funciones que quieres",
@@ -2583,7 +2594,7 @@ const UI_TRANSLATIONS = {
     ivWarnOk: "OK, voy en serio",
     ivWarnBack: "Elegir otro modo",
     ivGuideTitle: "Cómo leer tus datos del modo Intensive",
-    ivGuideItems: "🔥 Cuota de hoy — Muestra cuántas de las 8 acciones de estudio de hoy has completado. Al llegar a 8, se abren las pestañas bloqueadas.||⏱ Velocidad de giro / Palabras vistas hoy — La velocidad de giro es el tiempo habitual (mediana de las últimas 2 semanas) que tardas en dar la vuelta a una tarjeta de vocabulario. Menos de 5 segundos es bueno; 6 o más significa que las palabras tardan en venirte. «Palabras vistas hoy» cuenta las tarjetas que miraste hoy.||🗣 Pronunciation Practice — El porcentaje de tus intentos recientes de pronunciación que fueron correctos. Por debajo del 70 % hay que practicar más.||✍️ Writing Practice — El porcentaje de caracteres y respuestas escritas acertados sin errores en las últimas 2 semanas.||✏️ Precisión de trazos — De todos los trazos que escribiste, el porcentaje con el orden y la forma correctos.||🎤 Speaking — El porcentaje de tus respuestas habladas sin errores de gramática ni de palabras.||📋 Palabra por palabra / Carácter por carácter — Abre estas listas para ver la velocidad de cada palabra y la precisión de cada carácter. El amarillo marca un punto débil (6 segundos o más, o menos del 70 %). ×2 significa dos intentos.||🎯 Consejo del coach — Según tus últimas 2 semanas, sugiere el enfoque de hoy: tu tipo de error más frecuente (partículas, formas verbales, elección de palabras, orden de palabras, ortografía), una palabra que sigues fallando o caracteres para volver a escribir. Toca «Vamos» para practicar ya.||ℹ️ Conviene saber — Un guion (–) significa que aún no hay datos suficientes. Tus registros se guardan en este dispositivo. Puedes releer esta guía cuando quieras con el botón «Cómo leer esto» del coach.",
+    ivGuideItems: "🔥 Cuota de hoy — Muestra cuántas de las 8 acciones de estudio de hoy has completado. Al llegar a 8, se abren las pestañas bloqueadas.||⏱ Velocidad de giro / Palabras vistas hoy — La velocidad de giro es el tiempo habitual (mediana de las últimas 2 semanas) que tardas en dar la vuelta a una tarjeta de vocabulario. Menos de 5 segundos es bueno; 6 o más significa que las palabras tardan en venirte. «Palabras vistas hoy» cuenta las tarjetas que miraste hoy.||🗣 Escucha y pronunciación — El porcentaje de tus intentos recientes de pronunciación que fueron correctos. Por debajo del 70 % hay que practicar más.||✍️ Writing Practice — El porcentaje de caracteres y respuestas escritas acertados sin errores en las últimas 2 semanas.||✏️ Precisión de trazos — De todos los trazos que escribiste, el porcentaje con el orden y la forma correctos.||🎤 Speaking — El porcentaje de tus respuestas habladas sin errores de gramática ni de palabras.||📋 Palabra por palabra / Carácter por carácter — Abre estas listas para ver la velocidad de cada palabra y la precisión de cada carácter. El amarillo marca un punto débil (6 segundos o más, o menos del 70 %). ×2 significa dos intentos.||🎯 Consejo del coach — Según tus últimas 2 semanas, sugiere el enfoque de hoy: tu tipo de error más frecuente (partículas, formas verbales, elección de palabras, orden de palabras, ortografía), una palabra que sigues fallando o caracteres para volver a escribir. Toca «Vamos» para practicar ya.||ℹ️ Conviene saber — Un guion (–) significa que aún no hay datos suficientes. Tus registros se guardan en este dispositivo. Puedes releer esta guía cuando quieras con el botón «Cómo leer esto» del coach.",
     ivGuideOk: "Entendido, a estudiar",
     ivGuideBtn: "ℹ️ Cómo leer esto",
     coachEnjoyAsk: "¿Quieres trabajar en esto hoy?",
@@ -2595,6 +2606,10 @@ const UI_TRANSLATIONS = {
     pcTitle: "Control de progreso",
     pcIntro: "Una prueba inicial de 3 minutos (12 preguntas). Repítela en unos días para ver cuánto has avanzado.",
     pcStart: "Empezar la prueba",
+    pcHide: "Ocultar",
+    pcShowAgain: "Mostrar de nuevo la prueba de progreso",
+    msHideTab: "Ocultar esta pestaña",
+    msHideNote: "Puedes mostrarla de nuevo cuando quieras en {c}.",
     pcRetake: "Repetir la prueba",
     pcRetakeWait: "Podrás repetirla en {n} día(s).",
     pcQ: "Pregunta {n} / {total}",
@@ -2621,11 +2636,12 @@ const UI_TRANSLATIONS = {
     trialEndedTitle: "Terminó tu prueba de 3 días del modo Intensive. ¿Qué modo eliges ahora?",
     modeGuideTitle: "Cómo funcionan los modos",
     modeGuideIntensive: "🔥 Modo Intensive: completa la cuota de hoy de 8 acciones (marcar una tarea, responder una comprobación, practicar, guardar palabras, etc.).",
-    modeGuideLock: "🔒 Hasta cumplir la cuota, Subtítulos, Milestones y JLPT están bloqueados. Toca una pestaña bloqueada y volverás al Horario. Al llegar a 8, todo se desbloquea.",
+    modeGuideLock: "🔒 Hasta cumplir la cuota, Milestones y JLPT están bloqueados. Toca una pestaña bloqueada y volverás al Horario. Al llegar a 8, todo se desbloquea.",
     modeGuideEnjoyable: "😊 Modo Enjoyable: sin cuota ni avisos. Solo verás una sugerencia amable como «Sueles ir bien en X, y Y parece un poco difícil. ¿Y si practicas Y hoy?» (cuando tengas 3 o más registros).",
     modeGuideEscape: "La pestaña Feedback y el botón Mode nunca se bloquean. ¿Prefieres algo más suave? Cambia a Enjoyable cuando quieras con el botón Mode.",
     modeGuideOk: "Entendido",
     featureCustomizeBtn: "Personalizar",
+    menuBtn: "Menú",
     feedbackTitle: "💬 Comentarios y Opinión",
     feedbackSubtitle: "Cuéntanos qué te gustaría que mejoráramos o qué te molesta de la app. Leemos todos los mensajes.",
     feedbackWarning: "Si publicas difamación, lenguaje abusivo o términos discriminatorios, tu cuenta será suspendida de inmediato. No asumimos ninguna responsabilidad aunque se inicien acciones legales.",
@@ -2638,10 +2654,8 @@ const UI_TRANSLATIONS = {
     feedbackError: "Ocurrió un error al enviar tu comentario. Por favor, inténtalo de nuevo.",
     feedbackSubmitting: "Enviando...",
     feedbackSubmit: "Enviar Comentario",
-    tabSubtitles: "🎬 Subtítulos",
-    navGoConversation: "💬 Ir a práctica de conversación",
-    navGoPronunciation: "🗣️ Ir a Práctica de pronunciación",
-    navGoSubtitles: "📺 Ir a subtítulos",
+    navGoConversation: "💬 Ir a Escucha y conversación",
+    navGoPronunciation: "🗣️ Ir a Escucha y pronunciación",
     navGoContent: "✨ Ir a partir del contenido",
     navGoVocabulary: "📚 Ir al vocabulario",
     savedSetFound: "Tienes un conjunto de estudio guardado de antes.",
@@ -2693,6 +2707,7 @@ const UI_TRANSLATIONS = {
     whatWouldYouLike: "¿Qué te gustaría?",
     customizedLesson: "📋 Lección personalizada para hoy",
     howToUse: "❓ Cómo usar esta aplicación",
+    howToSection: "Cómo usar esta sección",
     back: "← Atrás",
     howAreYouFeeling: "¿Cómo te sientes hoy?",
     mood: "ESTADO DE ÁNIMO", moodPlaceholder: "Seleccionar...",
@@ -2823,13 +2838,6 @@ const UI_TRANSLATIONS = {
     readerCardCta: "Añadir a Chrome (gratis)",
     readerCardLater: "Ahora no",
     howToTitle: "Cómo usar esta aplicación",
-    howToSchedule: "Tu plan de estudio semanal, dividido en tareas diarias. Toca una tarea para marcarla como completada.",
-    howToPractice: "Ejercicios generados por IA a partir del texto japonés que pegas (artículos, subtítulos, leyendas) — vocabulario, kanji, gramática, lectura, escucha, conversación y pronunciación. Toca 'Ver respuesta' para comprobar.",
-    howToVocab: "Busca cualquier tema para obtener palabras apropiadas para tu nivel con frases de ejemplo. Guarda las palabras que quieras recordar.",
-    howToResources: "Herramientas gratuitas (y algunas de pago) que coinciden con tus habilidades seleccionadas.",
-    howToMilestones: "Tu hoja de ruta hacia tu objetivo. Toca cada hito cuando lo completes.",
-    howToEditProfile: "Actualiza tus objetivos, nivel, horario o habilidades en cualquier momento.",
-    howToHelp: "Obtén un plan personalizado para hoy según tu estado de ánimo, tiempo y energía.",
       vocabBuilderTitle: "📚 CONSTRUCTOR DE VOCABULARIO",
     vocabBuilderDesc: "Introduce un tema para ver palabras relacionadas del diccionario japonés (English o 日本語 OK)",
     vocabSearchPlaceholder: "ej. comida, viajes, emociones...",
@@ -2874,7 +2882,7 @@ const UI_TRANSLATIONS = {
     contentErrEmpty: "Pega primero algo de texto en japonés (o los subtítulos/la descripción de un video).",
     contentErrNoAct: "No se pudieron generar actividades a partir de ese contenido. Intenta pegar más texto.",
     contentErrGeneric: "No se pudo analizar este contenido en este momento. Inténtalo de nuevo.",
-    convTitle: "Práctica de conversación",
+    convTitle: "Escucha y conversación",
     convDesc: "Pega los subtítulos o la transcripción de un video (por ejemplo, el panel «Mostrar transcripción» de YouTube). GAKU encontrará intercambios conversacionales reales y te dejará predecir —y decir en voz alta— la siguiente línea antes de revelar la respuesta modelo.",
     convPasteLabel: "Pega aquí los subtítulos / la transcripción",
     convGenerating: "Creando práctica de conversación...",
@@ -2884,7 +2892,7 @@ const UI_TRANSLATIONS = {
     convRevealBtn: "Mostrar respuesta modelo",
     convModelAnswer: "Respuesta modelo",
     convAltResponses: "Otras formas de decirlo",
-    pronTitle: "Práctica de pronunciación",
+    pronTitle: "Escucha y pronunciación",
     pronListenDesc: "Reproduce YouTube o cualquier video con el sonido cerca de tu micrófono. GAKU escucha, escribe lo que oye línea por línea y te ayuda a entenderlo con furigana, romaji y traducción.",
     storeSuspendedTitle: "GAKU Master está suspendido temporalmente",
     storeInviteHint: "Si tienes un código de invitación, introdúcelo abajo para continuar.",
@@ -2909,7 +2917,7 @@ const UI_TRANSLATIONS = {
     storeAccess1: "Acceso completo a todas las funciones de GAKU Master durante 1 mes",
     storeAccess3: "Acceso completo a todas las funciones de GAKU Master durante 3 meses",
     storeAccess6: "Acceso completo a todas las funciones de GAKU Master durante 6 meses",
-    storeIncludesList: "Plan de estudio semanal personalizado\nPráctica de conversación\nActividades creadas a partir de tu contenido\nCreador de vocabulario con lecturas y frases de ejemplo\nPráctica de pronunciación y escritura\nAyuda con furigana, romaji y traducción",
+    storeIncludesList: "Plan de estudio semanal personalizado\nEscucha y conversación\nActividades creadas a partir de tu contenido\nCreador de vocabulario con lecturas y frases de ejemplo\nEscucha y pronunciación\nPráctica de escritura\nAyuda con furigana, romaji y traducción",
     storeMonthly: "Mensual",
     store3Months: "3 meses",
     store6Months: "6 meses",
@@ -2952,21 +2960,10 @@ const UI_TRANSLATIONS = {
     speed08: "🐢 0.8x",
     speed05: "🐌 0.5x",
     translateBtn: "Traducir",
-    subtitlesTitle: "Subtítulos → Vocabulario",
-    subtitlesDesc: "Pega subtítulos o una transcripción de un video que ya estás viendo (por ejemplo, el panel \"Mostrar transcripción\" de YouTube). Haz doble clic en una palabra o arrastra para seleccionar una frase, luego búscala y guárdala directamente en tu Generador de vocabulario.",
     subtitlesSourceLabel: "Título / fuente del video (opcional — se usa como nombre de la carpeta)",
     subtitlesSourcePlaceholder: "ej. NHK news 7/2",
-    subtitlesPasteLabel: "Pega los subtítulos / la transcripción aquí",
     subtitlesPastePlaceholder: "Pega texto plano o el contenido de un archivo .srt — las marcas de tiempo y números de escena se eliminan automáticamente.",
-    subtitlesLoadBtn: "Cargar transcripción",
-    subtitlesCopyrightNote: "🔒 El texto que pegas aquí se guarda solo en el almacenamiento local de este navegador, para que puedas continuar más tarde — nunca se envía a un servidor. Solo las palabras/frases que elijas guardar se añaden a tu Generador de vocabulario.",
-    subtitlesDefaultFolder: "Subtítulos",
     subtitlesLoadNew: "↺ Cargar otra transcripción",
-    subtitlesSavedCount: "Guardados en esta sesión:",
-    subtitlesLookupSaveBtn: "🔍 Buscar y guardar",
-    subtitlesTooLong: "Esa selección es demasiado larga — elige una palabra o frase más corta (menos de ~60 caracteres).",
-    subtitlesSavedTo: "guardado en",
-    subtitlesLookupError: "Error en la búsqueda. Inténtalo de nuevo.",
     resAnkiPronDesc: "Desarrolla el reconocimiento fonético con tarjetas de audio. CLT: escuchar y repetir.",
     resMisaPronDesc: "Frases de ejemplo prácticas y ejercicios de pronunciación. Enfocado en CLT.",
     resOnomappuPronDesc: "Explicaciones solo en japonés. Input comprensible — compatibilidad CLT muy alta.",
@@ -3107,7 +3104,7 @@ const UI_TRANSLATIONS = {
     // Tutorial feature
     tutorialBtn: "🎓 Tutorial",
     tutorialWelcomeTitle: "Bem-vindo ao GAKU Master! 👋",
-    tutorialWelcomeDesc: "Vamos fazer juntos um tour rápido pelas 5 principais funções. Leva só um minuto — vem comigo!",
+    tutorialWelcomeDesc: "Vamos fazer juntos um tour rápido pelas 4 principais funções. Leva só um minuto — vem comigo!",
     tutorialStartBtn: "Iniciar tour",
     tutorialSkipBtn: "Pular",
     tutorialStepOf: "Passo {current} de {total}",
@@ -3115,7 +3112,6 @@ const UI_TRANSLATIONS = {
     tutorialNextBtn: "Próximo →",
     tutorialScheduleDesc: "Este é o seu plano de estudos semanal personalizado. Marque uma tarefa abaixo e veja sua barra de progresso avançar.",
     tutorialVocabularyDesc: "Experimente agora: pesquise uma palavra (por exemplo, 食べる) e salve-a no seu próprio baralho. Você poderá revisar as palavras salvas a qualquer momento com flashcards.",
-    tutorialSubtitlesDesc: "Cole o link de um vídeo abaixo e transforme as legendas ou o áudio em sua própria prática de escuta e vocabulário.",
     tutorialResourcesDesc: "Explore os recursos selecionados para o seu nível abaixo, ou cole um conteúdo para criar seu próprio exercício.",
     tutorialMilestonesDesc: "Este é o seu roteiro rumo ao seu objetivo em japonês. Dê uma olhada no que vem a seguir.",
     tutModesTitle: "Modos de estudo e treinador",
@@ -3179,6 +3175,19 @@ const UI_TRANSLATIONS = {
     writeErrNotJa: "Por favor, escreva sua resposta em japonês.",
     writeErrFail: "Não foi possível verificar sua resposta. Tente novamente.",
     tutorialWritingDesc: "Experimente agora: escolha “Copiar”, cole uma frase em japonês e escreva cada caractere traço a traço — o GAKU confere a ordem dos traços. Ou escolha “Perguntas”, cole uma pergunta de escrita, digite sua resposta e o GAKU diz se ela combina (com uma resposta modelo se não combinar).",
+    readTitle: "Leitura",
+    readDesc: "Escolha seu nível e abra um site de leitura. No computador, o GAKU Reader mostra o significado das palavras que você não conhece.",
+    readYourLevel: "Seu nível",
+    readTagQuiz: "Perguntas",
+    readTagStory: "Histórias",
+    readTagArticle: "Artigos",
+    readDescTadoku: "Livros de histórias gratuitos por nível. Escolha o nível {lv}.",
+    readDescJNihongo: "Textos curtos com furigana e perguntas de compreensão.",
+    readDescWatanoc: "Uma revista online gratuita sobre o Japão, em japonês fácil.",
+    readDescMatchaEasy: "Artigos de viagem e cultura em japonês fácil, com furigana.",
+    readDescMatchaJp: "Artigos de viagem e cultura em japonês natural.",
+    readDescAozora: "Contos e ensaios clássicos japoneses gratuitos. Desafiador e rico.",
+    tutorialReadingDesc: "Escolha seu nível, abra um site de leitura e leia um texto curto.",
     copyDesc: "Cole uma frase em japonês e copie-a caractere por caractere. Escreva cada traço com o dedo ou o mouse — o GAKU confere a ordem e a forma dos traços e mostra a maneira correta de escrever.",
     copyLabel: "Texto para copiar",
     copyPlaceholder: "Cole o texto em japonês aqui (até 30 caracteres são praticados por vez)…",
@@ -3203,7 +3212,7 @@ const UI_TRANSLATIONS = {
     copyWeak: "Pratique estes de novo",
     copyNewText: "Novo texto",
     tutorialCompleteTitle: "Tudo pronto! 🎉",
-    tutorialCompleteDesc: "Você conheceu as 5 principais funções do GAKU Master. Você pode rever este tour a qualquer momento pelo botão 🎓 Tutorial.",
+    tutorialCompleteDesc: "Você conheceu as 4 principais funções do GAKU Master.",
     tutorialCompleteBtn: "Começar a estudar",
     tutorialReaderCta: "📬 Receba o GAKU Reader pelo e-mail!",
     featurePickerTitle: "Escolha os recursos que você quer",
@@ -3243,7 +3252,7 @@ const UI_TRANSLATIONS = {
     ivWarnOk: "OK, estou falando sério",
     ivWarnBack: "Escolher outro modo",
     ivGuideTitle: "Como ler os dados do modo Intensive",
-    ivGuideItems: "🔥 Meta de hoje — Mostra quantas das 8 ações de estudo de hoje você já concluiu. Ao chegar a 8, as abas bloqueadas se abrem.||⏱ Velocidade de virada / Palavras vistas hoje — A velocidade de virada é o tempo habitual (mediana das últimas 2 semanas) que você leva para virar um cartão de vocabulário. Menos de 5 segundos é bom; 6 ou mais indica que as palavras demoram a voltar. «Palavras vistas hoje» conta os cartões que você viu hoje.||🗣 Pronunciation Practice — A parcela das suas tentativas recentes de pronúncia que estavam corretas. Abaixo de 70% é preciso praticar mais.||✍️ Writing Practice — A parcela de caracteres e respostas escritas certos, sem erros, nas últimas 2 semanas.||✏️ Precisão dos traços — De todos os traços escritos, a parcela com ordem e forma corretas.||🎤 Speaking — A parcela das suas respostas faladas sem erros de gramática ou de palavras.||📋 Palavra por palavra / Caractere por caractere — Abra estas listas para ver a velocidade de cada palavra e a precisão de cada caractere. Amarelo marca um ponto fraco (6 segundos ou mais, ou abaixo de 70%). ×2 significa duas tentativas.||🎯 Conselho do coach — Com base nas últimas 2 semanas, sugere o foco de hoje: seu tipo de erro mais frequente (partículas, formas verbais, escolha de palavras, ordem das palavras, ortografia), uma palavra que você continua errando ou caracteres para escrever de novo. Toque em «Vamos lá» para praticar já.||ℹ️ Bom saber — Um traço (–) significa que ainda não há dados suficientes. Seus registros ficam neste dispositivo. Você pode reler este guia quando quiser com o botão «Como ler isto» do coach.",
+    ivGuideItems: "🔥 Meta de hoje — Mostra quantas das 8 ações de estudo de hoje você já concluiu. Ao chegar a 8, as abas bloqueadas se abrem.||⏱ Velocidade de virada / Palavras vistas hoje — A velocidade de virada é o tempo habitual (mediana das últimas 2 semanas) que você leva para virar um cartão de vocabulário. Menos de 5 segundos é bom; 6 ou mais indica que as palavras demoram a voltar. «Palavras vistas hoje» conta os cartões que você viu hoje.||🗣 Escuta e pronúncia — A parcela das suas tentativas recentes de pronúncia que estavam corretas. Abaixo de 70% é preciso praticar mais.||✍️ Writing Practice — A parcela de caracteres e respostas escritas certos, sem erros, nas últimas 2 semanas.||✏️ Precisão dos traços — De todos os traços escritos, a parcela com ordem e forma corretas.||🎤 Speaking — A parcela das suas respostas faladas sem erros de gramática ou de palavras.||📋 Palavra por palavra / Caractere por caractere — Abra estas listas para ver a velocidade de cada palavra e a precisão de cada caractere. Amarelo marca um ponto fraco (6 segundos ou mais, ou abaixo de 70%). ×2 significa duas tentativas.||🎯 Conselho do coach — Com base nas últimas 2 semanas, sugere o foco de hoje: seu tipo de erro mais frequente (partículas, formas verbais, escolha de palavras, ordem das palavras, ortografia), uma palavra que você continua errando ou caracteres para escrever de novo. Toque em «Vamos lá» para praticar já.||ℹ️ Bom saber — Um traço (–) significa que ainda não há dados suficientes. Seus registros ficam neste dispositivo. Você pode reler este guia quando quiser com o botão «Como ler isto» do coach.",
     ivGuideOk: "Entendi, vamos estudar",
     ivGuideBtn: "ℹ️ Como ler isto",
     coachEnjoyAsk: "Quer trabalhar nisso hoje?",
@@ -3255,6 +3264,10 @@ const UI_TRANSLATIONS = {
     pcTitle: "Verificação de progresso",
     pcIntro: "Um teste inicial de 3 minutos (12 perguntas). Refaça em alguns dias para ver o quanto você evoluiu.",
     pcStart: "Começar o teste",
+    pcHide: "Ocultar",
+    pcShowAgain: "Mostrar novamente o teste de progresso",
+    msHideTab: "Ocultar esta aba",
+    msHideNote: "Você pode mostrá-la novamente a qualquer momento em {c}.",
     pcRetake: "Refazer o teste",
     pcRetakeWait: "Você poderá refazer em {n} dia(s).",
     pcQ: "Pergunta {n} / {total}",
@@ -3281,11 +3294,12 @@ const UI_TRANSLATIONS = {
     trialEndedTitle: "Seu teste de 3 dias do modo Intensive acabou. Qual modo agora?",
     modeGuideTitle: "Como funcionam os modos",
     modeGuideIntensive: "🔥 Modo Intensive: cumpra a meta de hoje de 8 ações (marcar uma tarefa, responder uma verificação, praticar, salvar palavras etc.).",
-    modeGuideLock: "🔒 Até cumprir a meta, Legendas, Milestones e JLPT ficam bloqueados. Toque numa aba bloqueada e você volta ao Cronograma. Ao chegar a 8, tudo é liberado.",
+    modeGuideLock: "🔒 Até cumprir a meta, Milestones e JLPT ficam bloqueados. Toque numa aba bloqueada e você volta ao Cronograma. Ao chegar a 8, tudo é liberado.",
     modeGuideEnjoyable: "😊 Modo Enjoyable: sem meta e sem avisos. Você só vê uma sugestão gentil, como \"Você costuma ir bem em X, e Y parece um pouco difícil. Que tal Y hoje?\" (com 3 ou mais registros).",
     modeGuideEscape: "A aba Feedback e o botão Mode nunca são bloqueados. Quer algo mais leve? Mude para Enjoyable quando quiser pelo botão Mode.",
     modeGuideOk: "Entendi",
     featureCustomizeBtn: "Personalizar",
+    menuBtn: "Menu",
     feedbackTitle: "💬 Feedback e Opinião",
     feedbackSubtitle: "Conte-nos o que você gostaria que melhorássemos ou o que está incomodando você no app. Lemos todas as mensagens.",
     feedbackWarning: "Se você publicar difamação, linguagem abusiva ou termos discriminatórios, sua conta será suspensa imediatamente. Não assumimos nenhuma responsabilidade mesmo que haja ação judicial.",
@@ -3298,10 +3312,8 @@ const UI_TRANSLATIONS = {
     feedbackError: "Algo deu errado ao enviar seu feedback. Por favor, tente novamente.",
     feedbackSubmitting: "Enviando...",
     feedbackSubmit: "Enviar Feedback",
-    tabSubtitles: "🎬 Legendas",
-    navGoConversation: "💬 Ir para prática de conversação",
-    navGoPronunciation: "🗣️ Ir para Prática de pronúncia",
-    navGoSubtitles: "📺 Ir para legendas",
+    navGoConversation: "💬 Ir para Escuta e conversação",
+    navGoPronunciation: "🗣️ Ir para Escuta e pronúncia",
     navGoContent: "✨ Ir a partir do conteúdo",
     navGoVocabulary: "📚 Ir para o vocabulário",
     savedSetFound: "Você tem um conjunto de estudo salvo de antes.",
@@ -3353,6 +3365,7 @@ const UI_TRANSLATIONS = {
     whatWouldYouLike: "O que você gostaria?",
     customizedLesson: "📋 Aula personalizada para hoje",
     howToUse: "❓ Como usar este aplicativo",
+    howToSection: "Como usar esta seção",
     back: "← Voltar",
     howAreYouFeeling: "Como você está se sentindo hoje?",
     mood: "HUMOR", moodPlaceholder: "Selecionar...",
@@ -3483,13 +3496,6 @@ const UI_TRANSLATIONS = {
     readerCardCta: "Adicionar ao Chrome (grátis)",
     readerCardLater: "Agora não",
     howToTitle: "Como usar este aplicativo",
-    howToSchedule: "Seu plano de estudo semanal, dividido em tarefas diárias.",
-    howToPractice: "Exercícios gerados por IA a partir do texto japonês que você cola (artigos, legendas, descrições) — vocabulário, kanji, gramática, leitura, escuta, conversação e pronúncia. Toque em 'Ver resposta' para conferir.",
-    howToVocab: "Pesquise qualquer tema para obter palavras adequadas ao seu nível com frases de exemplo.",
-    howToResources: "Ferramentas gratuitas (e algumas pagas) que correspondem às suas habilidades selecionadas.",
-    howToMilestones: "Seu roteiro para seu objetivo. Toque em cada marco quando o completar.",
-    howToEditProfile: "Atualize seus objetivos, nível, agenda ou habilidades a qualquer momento.",
-    howToHelp: "Obtenha um plano personalizado para hoje com base no seu humor, tempo e energia.",
       vocabBuilderTitle: "📚 CONSTRUTOR DE VOCABULÁRIO",
     vocabBuilderDesc: "Digite um tópico para ver palavras relacionadas do dicionário japonês (English ou 日本語 OK)",
     vocabSearchPlaceholder: "ex. comida, viagem, emoções...",
@@ -3534,7 +3540,7 @@ const UI_TRANSLATIONS = {
     contentErrEmpty: "Cole primeiro algum texto em japonês (ou as legendas/descrição de um vídeo).",
     contentErrNoAct: "Não foi possível gerar atividades a partir desse conteúdo. Tente colar mais texto.",
     contentErrGeneric: "Não foi possível analisar este conteúdo agora. Tente novamente.",
-    convTitle: "Prática de conversação",
+    convTitle: "Escuta e conversação",
     convDesc: "Cole as legendas ou a transcrição de um vídeo (por exemplo, o painel «Mostrar transcrição» do YouTube). O GAKU encontrará trocas conversacionais reais e permitirá que você preveja —e diga em voz alta— a próxima fala antes de revelar a resposta modelo.",
     convPasteLabel: "Cole as legendas / transcrição aqui",
     convGenerating: "Criando prática de conversação...",
@@ -3544,7 +3550,7 @@ const UI_TRANSLATIONS = {
     convRevealBtn: "Mostrar resposta modelo",
     convModelAnswer: "Resposta modelo",
     convAltResponses: "Outras formas de dizer isso",
-    pronTitle: "Prática de pronúncia",
+    pronTitle: "Escuta e pronúncia",
     pronListenDesc: "Reproduza YouTube ou qualquer vídeo com o som perto do seu microfone. O GAKU escuta, anota o que ouve linha por linha e ajuda você a entender com furigana, romaji e tradução.",
     storeSuspendedTitle: "O GAKU Master está temporariamente suspenso",
     storeInviteHint: "Se você tem um código de convite, digite-o abaixo para continuar.",
@@ -3569,7 +3575,7 @@ const UI_TRANSLATIONS = {
     storeAccess1: "Acesso completo a todos os recursos do GAKU Master por 1 mês",
     storeAccess3: "Acesso completo a todos os recursos do GAKU Master por 3 meses",
     storeAccess6: "Acesso completo a todos os recursos do GAKU Master por 6 meses",
-    storeIncludesList: "Plano de estudo semanal personalizado\nPrática de conversação\nAtividades criadas a partir do seu conteúdo\nConstrutor de vocabulário com leituras e frases de exemplo\nPrática de pronúncia e de escrita\nAjuda com furigana, romaji e tradução",
+    storeIncludesList: "Plano de estudo semanal personalizado\nEscuta e conversação\nAtividades criadas a partir do seu conteúdo\nConstrutor de vocabulário com leituras e frases de exemplo\nEscuta e pronúncia\nPrática de escrita\nAjuda com furigana, romaji e tradução",
     storeMonthly: "Mensal",
     store3Months: "3 meses",
     store6Months: "6 meses",
@@ -3612,21 +3618,10 @@ const UI_TRANSLATIONS = {
     speed08: "🐢 0,8x",
     speed05: "🐌 0,5x",
     translateBtn: "Traduzir",
-    subtitlesTitle: "Legendas → Vocabulário",
-    subtitlesDesc: "Cole legendas ou uma transcrição de um vídeo que você já está assistindo (por exemplo, o painel \"Mostrar transcrição\" do YouTube). Clique duas vezes em uma palavra ou arraste para selecionar uma frase, depois pesquise e salve diretamente no seu Criador de Vocabulário.",
     subtitlesSourceLabel: "Título / fonte do vídeo (opcional — usado como nome da pasta)",
     subtitlesSourcePlaceholder: "ex. NHK news 7/2",
-    subtitlesPasteLabel: "Cole as legendas / transcrição aqui",
     subtitlesPastePlaceholder: "Cole texto simples ou o conteúdo de um arquivo .srt — carimbos de data/hora e números de sequência são removidos automaticamente.",
-    subtitlesLoadBtn: "Carregar transcrição",
-    subtitlesCopyrightNote: "🔒 O texto que você cola aqui é salvo apenas no armazenamento local deste navegador, para que você possa continuar depois — nunca é enviado a um servidor. Somente as palavras/frases que você escolher salvar são adicionadas ao seu Criador de Vocabulário.",
-    subtitlesDefaultFolder: "Legendas",
     subtitlesLoadNew: "↺ Carregar outra transcrição",
-    subtitlesSavedCount: "Salvos nesta sessão:",
-    subtitlesLookupSaveBtn: "🔍 Pesquisar e salvar",
-    subtitlesTooLong: "Essa seleção é muito longa — escolha uma palavra ou frase mais curta (menos de ~60 caracteres).",
-    subtitlesSavedTo: "salvo em",
-    subtitlesLookupError: "Falha na pesquisa. Tente novamente.",
     resAnkiPronDesc: "Desenvolva o reconhecimento fonético com flashcards de áudio. CLT: ouvir e repetir.",
     resMisaPronDesc: "Frases de exemplo práticas e exercícios de pronúncia. Focado em CLT.",
     resOnomappuPronDesc: "Explicações somente em japonês. Input compreensível — compatibilidade CLT muito alta.",
@@ -3767,7 +3762,7 @@ const UI_TRANSLATIONS = {
     // Tutorial feature
     tutorialBtn: "🎓 Tutorial",
     tutorialWelcomeTitle: "Willkommen bei GAKU Master! 👋",
-    tutorialWelcomeDesc: "Machen wir gemeinsam eine kurze Tour durch die 5 Hauptfunktionen. Es dauert nur eine Minute — komm mit!",
+    tutorialWelcomeDesc: "Machen wir gemeinsam eine kurze Tour durch die 4 Hauptfunktionen. Es dauert nur eine Minute — komm mit!",
     tutorialStartBtn: "Tour starten",
     tutorialSkipBtn: "Überspringen",
     tutorialStepOf: "Schritt {current} von {total}",
@@ -3775,7 +3770,6 @@ const UI_TRANSLATIONS = {
     tutorialNextBtn: "Weiter →",
     tutorialScheduleDesc: "Das ist dein persönlicher wöchentlicher Lernplan. Hake unten eine Aufgabe ab — und beobachte, wie dein Fortschrittsbalken wächst.",
     tutorialVocabularyDesc: "Probier's gleich aus: Suche nach einem Wort (z. B. 食べる) und speichere es in deinem eigenen Stapel. Gespeicherte Wörter kannst du jederzeit mit Karteikarten wiederholen.",
-    tutorialSubtitlesDesc: "Füge unten einen Video-Link ein und verwandle dessen Untertitel oder Ton in dein eigenes Hör- und Vokabeltraining.",
     tutorialResourcesDesc: "Stöbere unten in den für dein Niveau ausgewählten Ressourcen oder füge einen Text ein, um eine eigene Übung zu erstellen.",
     tutorialMilestonesDesc: "Das ist deine Roadmap zu deinem Japanisch-Ziel. Wirf einen Blick darauf, was als Nächstes kommt.",
     tutModesTitle: "Lernmodi & Coach",
@@ -3839,6 +3833,19 @@ const UI_TRANSLATIONS = {
     writeErrNotJa: "Bitte schreibe deine Antwort auf Japanisch.",
     writeErrFail: "Deine Antwort konnte nicht geprüft werden. Bitte versuche es erneut.",
     tutorialWritingDesc: "Probier's gleich aus: Wähle „Abschreiben“, füge einen japanischen Satz ein und schreibe jedes Zeichen Strich für Strich – GAKU prüft die Strichreihenfolge. Oder wähle „Fragen“, füge eine Schreibaufgabe ein, tippe deine Antwort, und GAKU sagt dir, ob sie passt (mit Musterantwort, falls nicht).",
+    readTitle: "Lesen",
+    readDesc: "Wähle dein Niveau und öffne eine Leseseite. Am Computer zeigt dir GAKU Reader die Bedeutung unbekannter Wörter.",
+    readYourLevel: "Dein Niveau",
+    readTagQuiz: "Mit Fragen",
+    readTagStory: "Geschichten",
+    readTagArticle: "Artikel",
+    readDescTadoku: "Kostenlose Geschichtenbücher nach Niveau. Wähle Stufe {lv}.",
+    readDescJNihongo: "Kurze Texte mit Furigana und Verständnisfragen.",
+    readDescWatanoc: "Ein kostenloses Webmagazin über Japan in einfachem Japanisch.",
+    readDescMatchaEasy: "Artikel über Reisen und Kultur in einfachem Japanisch mit Furigana.",
+    readDescMatchaJp: "Artikel über Reisen und Kultur in natürlichem Japanisch.",
+    readDescAozora: "Kostenlose klassische japanische Erzählungen und Essays. Anspruchsvoll und lohnend.",
+    tutorialReadingDesc: "Wähle dein Niveau, öffne eine Leseseite und lies einen kurzen Text.",
     copyDesc: "Füge einen japanischen Satz ein und schreibe ihn Zeichen für Zeichen ab. Schreibe jeden Strich mit dem Finger oder der Maus – GAKU prüft Reihenfolge und Form der Striche und zeigt dir die richtige Schreibweise.",
     copyLabel: "Text zum Abschreiben",
     copyPlaceholder: "Japanischen Text hier einfügen (pro Durchgang werden bis zu 30 Zeichen geübt) …",
@@ -3863,7 +3870,7 @@ const UI_TRANSLATIONS = {
     copyWeak: "Diese nochmal üben",
     copyNewText: "Neuer Text",
     tutorialCompleteTitle: "Fertig! 🎉",
-    tutorialCompleteDesc: "Du hast alle 5 Hauptfunktionen von GAKU Master kennengelernt. Du kannst diese Tour jederzeit über den 🎓 Tutorial-Button wiederholen.",
+    tutorialCompleteDesc: "Du hast alle 4 Hauptfunktionen von GAKU Master kennengelernt.",
     tutorialCompleteBtn: "Mit dem Lernen beginnen",
     tutorialReaderCta: "📬 Hol dir GAKU Reader per E-Mail!",
     featurePickerTitle: "Wähle die Funktionen, die du willst",
@@ -3903,7 +3910,7 @@ const UI_TRANSLATIONS = {
     ivWarnOk: "OK, es ist mir ernst",
     ivWarnBack: "Anderen Modus wählen",
     ivGuideTitle: "So liest du deine Intensive-Daten",
-    ivGuideItems: "🔥 Tagesziel — Zeigt, wie viele der 8 Lernaktionen von heute du geschafft hast. Bei 8 öffnen sich die gesperrten Tabs.||⏱ Umdrehtempo / Heute gesehene Wörter — Das Umdrehtempo ist die übliche Zeit (Median der letzten 2 Wochen), die du brauchst, um eine Vokabelkarte umzudrehen. Unter 5 Sekunden ist gut; ab 6 Sekunden fallen dir Wörter nur langsam ein. „Heute gesehene Wörter“ zählt die Karten, die du heute angesehen hast.||🗣 Pronunciation Practice — Der Anteil deiner letzten Aussprache-Versuche, die richtig waren. Unter 70 % solltest du mehr üben.||✍️ Writing Practice — Der Anteil der Zeichen und geschriebenen Antworten, die du in den letzten 2 Wochen ohne Fehler geschafft hast.||✏️ Strichgenauigkeit — Der Anteil aller geschriebenen Striche mit richtiger Reihenfolge und Form.||🎤 Speaking — Der Anteil deiner gesprochenen Antworten ohne Grammatik- oder Wortfehler.||📋 Wort für Wort / Zeichen für Zeichen — Öffne diese Listen, um das Tempo jedes Wortes und die Genauigkeit jedes Zeichens zu sehen. Gelb markiert eine Schwäche (ab 6 Sekunden oder unter 70 %). ×2 heißt, du hast es zweimal versucht.||🎯 Coach-Tipp — Aus den letzten 2 Wochen schlägt er den heutigen Schwerpunkt vor: deine häufigste Fehlerart (Partikeln, Verbformen, Wortwahl, Wortstellung, Rechtschreibung), ein Wort, das du oft falsch machst, oder Zeichen zum erneuten Schreiben. Tippe auf „Los geht's“, um sofort zu üben.||ℹ️ Gut zu wissen — Ein Strich (–) bedeutet, dass noch nicht genug Daten vorliegen. Deine Aufzeichnungen bleiben auf diesem Gerät. Mit der Taste „So liest du das“ im Coach kannst du diese Anleitung jederzeit erneut lesen.",
+    ivGuideItems: "🔥 Tagesziel — Zeigt, wie viele der 8 Lernaktionen von heute du geschafft hast. Bei 8 öffnen sich die gesperrten Tabs.||⏱ Umdrehtempo / Heute gesehene Wörter — Das Umdrehtempo ist die übliche Zeit (Median der letzten 2 Wochen), die du brauchst, um eine Vokabelkarte umzudrehen. Unter 5 Sekunden ist gut; ab 6 Sekunden fallen dir Wörter nur langsam ein. „Heute gesehene Wörter“ zählt die Karten, die du heute angesehen hast.||🗣 Hören & Aussprache — Der Anteil deiner letzten Aussprache-Versuche, die richtig waren. Unter 70 % solltest du mehr üben.||✍️ Writing Practice — Der Anteil der Zeichen und geschriebenen Antworten, die du in den letzten 2 Wochen ohne Fehler geschafft hast.||✏️ Strichgenauigkeit — Der Anteil aller geschriebenen Striche mit richtiger Reihenfolge und Form.||🎤 Speaking — Der Anteil deiner gesprochenen Antworten ohne Grammatik- oder Wortfehler.||📋 Wort für Wort / Zeichen für Zeichen — Öffne diese Listen, um das Tempo jedes Wortes und die Genauigkeit jedes Zeichens zu sehen. Gelb markiert eine Schwäche (ab 6 Sekunden oder unter 70 %). ×2 heißt, du hast es zweimal versucht.||🎯 Coach-Tipp — Aus den letzten 2 Wochen schlägt er den heutigen Schwerpunkt vor: deine häufigste Fehlerart (Partikeln, Verbformen, Wortwahl, Wortstellung, Rechtschreibung), ein Wort, das du oft falsch machst, oder Zeichen zum erneuten Schreiben. Tippe auf „Los geht's“, um sofort zu üben.||ℹ️ Gut zu wissen — Ein Strich (–) bedeutet, dass noch nicht genug Daten vorliegen. Deine Aufzeichnungen bleiben auf diesem Gerät. Mit der Taste „So liest du das“ im Coach kannst du diese Anleitung jederzeit erneut lesen.",
     ivGuideOk: "Verstanden, los geht's",
     ivGuideBtn: "ℹ️ So liest du das",
     coachEnjoyAsk: "Möchtest du heute daran arbeiten?",
@@ -3915,6 +3922,10 @@ const UI_TRANSLATIONS = {
     pcTitle: "Fortschrittscheck",
     pcIntro: "Ein 3-minütiger Starttest (12 Fragen). Wiederholen Sie ihn in einigen Tagen, um Ihren Fortschritt zu sehen.",
     pcStart: "Test starten",
+    pcHide: "Ausblenden",
+    pcShowAgain: "Fortschrittstest wieder anzeigen",
+    msHideTab: "Diesen Tab ausblenden",
+    msHideNote: "Du kannst ihn jederzeit unter {c} wieder einblenden.",
     pcRetake: "Test wiederholen",
     pcRetakeWait: "Sie können ihn in {n} Tag(en) wiederholen.",
     pcQ: "Frage {n} / {total}",
@@ -3941,11 +3952,12 @@ const UI_TRANSLATIONS = {
     trialEndedTitle: "Ihre 3-tägige Intensive-Testphase ist vorbei. Welcher Modus jetzt?",
     modeGuideTitle: "So funktionieren die Modi",
     modeGuideIntensive: "🔥 Intensive-Modus: Erreichen Sie das heutige Tagesziel von 8 Aktionen (Aufgabe abhaken, Verständnisfrage beantworten, üben, Wörter speichern usw.).",
-    modeGuideLock: "🔒 Bis das Ziel erreicht ist, sind Untertitel, Milestones und JLPT gesperrt. Tippen Sie auf einen gesperrten Tab, kehren Sie zum Zeitplan zurück. Bei 8 wird alles freigeschaltet.",
+    modeGuideLock: "🔒 Bis das Ziel erreicht ist, sind Milestones und JLPT gesperrt. Tippen Sie auf einen gesperrten Tab, kehren Sie zum Zeitplan zurück. Bei 8 wird alles freigeschaltet.",
     modeGuideEnjoyable: "😊 Enjoyable-Modus: kein Ziel, keine Warnungen. Nur ein sanfter Vorschlag wie „Sie sind meist gut in X, und Y scheint etwas schwer. Wie wäre es heute mit Y?“ (ab 3 Einträgen).",
     modeGuideEscape: "Der Feedback-Tab und die Mode-Taste sind nie gesperrt. Lieber entspannter? Wechseln Sie jederzeit über die Mode-Taste zu Enjoyable.",
     modeGuideOk: "Verstanden",
     featureCustomizeBtn: "Anpassen",
+    menuBtn: "Menü",
     feedbackTitle: "💬 Feedback & Meinung",
     feedbackSubtitle: "Sag uns, was wir verbessern sollen oder was dich an der App stört. Wir lesen jede Nachricht.",
     feedbackWarning: "Bei Verleumdung, beleidigender Sprache oder diskriminierenden Begriffen wird dein Konto sofort gesperrt. Wir übernehmen keine Verantwortung, selbst wenn rechtliche Schritte eingeleitet werden.",
@@ -3958,10 +3970,8 @@ const UI_TRANSLATIONS = {
     feedbackError: "Beim Senden deines Feedbacks ist ein Fehler aufgetreten. Bitte versuche es erneut.",
     feedbackSubmitting: "Wird gesendet...",
     feedbackSubmit: "Feedback senden",
-    tabSubtitles: "🎬 Untertitel",
-    navGoConversation: "💬 Zur Gesprächsübung",
-    navGoPronunciation: "🗣️ Zur Ausspracheübung",
-    navGoSubtitles: "📺 Zu den Untertiteln",
+    navGoConversation: "💬 Zu „Hören & Konversation“",
+    navGoPronunciation: "🗣️ Zu „Hören & Aussprache“",
     navGoContent: "✨ Zur Übung mit Inhalten",
     navGoVocabulary: "📚 Zum Vokabular",
     savedSetFound: "Du hast ein gespeichertes Lernset von vorher.",
@@ -4013,6 +4023,7 @@ const UI_TRANSLATIONS = {
     whatWouldYouLike: "Was möchten Sie?",
     customizedLesson: "📋 Personalisierte Lektion für heute",
     howToUse: "❓ Wie man diese App benutzt",
+    howToSection: "So nutzt du diesen Bereich",
     back: "← Zurück",
     howAreYouFeeling: "Wie fühlen Sie sich heute?",
     mood: "STIMMUNG", moodPlaceholder: "Auswählen...",
@@ -4143,13 +4154,6 @@ const UI_TRANSLATIONS = {
     readerCardCta: "Zu Chrome hinzufügen (kostenlos)",
     readerCardLater: "Später",
     howToTitle: "Wie man diese App benutzt",
-    howToSchedule: "Ihr wöchentlicher Lernplan, aufgeteilt in tägliche Aufgaben.",
-    howToPractice: "KI-generierte Übungen aus dem japanischen Text, den Sie einfügen (Artikel, Untertitel, Bildunterschriften) — Wortschatz, Kanji, Grammatik, Lesen, Hören, Konversation und Aussprache. Tippen Sie auf 'Antwort anzeigen', um sich selbst zu überprüfen.",
-    howToVocab: "Suchen Sie nach beliebigen Themen, um niveaugerechte Wörter mit Beispielsätzen zu erhalten.",
-    howToResources: "Kostenlose (und einige kostenpflichtige) Tools, die Ihren ausgewählten Fähigkeiten entsprechen.",
-    howToMilestones: "Ihr Fahrplan zu Ihrem Ziel. Markieren Sie jeden Meilenstein, wenn Sie ihn erreichen.",
-    howToEditProfile: "Aktualisieren Sie Ihre Ziele, Ihr Niveau, Ihren Zeitplan oder Ihre Fähigkeiten jederzeit.",
-    howToHelp: "Erhalten Sie einen personalisierten Plan für heute basierend auf Ihrer Stimmung, Zeit und Energie.",
       vocabBuilderTitle: "📚 VOKABELTRAINER",
     vocabBuilderDesc: "Geben Sie ein Thema ein, um verwandte Wörter aus dem japanischen Wörterbuch zu sehen (English oder 日本語 OK)",
     vocabSearchPlaceholder: "z. B. Essen, Reisen, Emotionen...",
@@ -4194,7 +4198,7 @@ const UI_TRANSLATIONS = {
     contentErrEmpty: "Füge zuerst japanischen Text ein (oder die Untertitel/Beschreibung eines Videos).",
     contentErrNoAct: "Aus diesem Inhalt konnten keine Übungen erstellt werden. Versuche, mehr Text einzufügen.",
     contentErrGeneric: "Dieser Inhalt konnte gerade nicht analysiert werden. Bitte versuche es erneut.",
-    convTitle: "Gesprächspraxis",
+    convTitle: "Hören & Konversation",
     convDesc: "Füge die Untertitel oder das Transkript eines Videos ein (z. B. das „Transkript anzeigen“-Panel von YouTube). GAKU findet echte Gesprächswechsel und lässt dich die nächste Zeile vorhersagen — und laut sagen — bevor die Musterantwort angezeigt wird.",
     convPasteLabel: "Füge hier Untertitel / Transkript ein",
     convGenerating: "Gesprächspraxis wird erstellt...",
@@ -4204,7 +4208,7 @@ const UI_TRANSLATIONS = {
     convRevealBtn: "Musterantwort anzeigen",
     convModelAnswer: "Musterantwort",
     convAltResponses: "Andere Möglichkeiten, es zu sagen",
-    pronTitle: "Ausspracheübung",
+    pronTitle: "Hören & Aussprache",
     pronListenDesc: "Spiele YouTube oder ein beliebiges Video mit eingeschaltetem Ton in der Nähe deines Mikrofons ab. GAKU hört zu, schreibt Zeile für Zeile mit und hilft dir mit Furigana, Romaji und Übersetzung beim Verstehen.",
     storeSuspendedTitle: "GAKU Master ist vorübergehend gesperrt",
     storeInviteHint: "Wenn du einen Einladungscode hast, gib ihn unten ein, um fortzufahren.",
@@ -4229,7 +4233,7 @@ const UI_TRANSLATIONS = {
     storeAccess1: "Voller Zugriff auf alle Funktionen von GAKU Master für 1 Monat",
     storeAccess3: "Voller Zugriff auf alle Funktionen von GAKU Master für 3 Monate",
     storeAccess6: "Voller Zugriff auf alle Funktionen von GAKU Master für 6 Monate",
-    storeIncludesList: "Persönlicher wöchentlicher Lernplan\nKonversationsübung\nÜbungen aus eigenen Inhalten\nVokabeltrainer mit Lesungen und Beispielsätzen\nAussprache- und Schreibübungen\nHilfe mit Furigana, Romaji und Übersetzung",
+    storeIncludesList: "Persönlicher wöchentlicher Lernplan\nHören & Konversation\nÜbungen aus eigenen Inhalten\nVokabeltrainer mit Lesungen und Beispielsätzen\nHören & Aussprache\nSchreibübung\nHilfe mit Furigana, Romaji und Übersetzung",
     storeMonthly: "Monatlich",
     store3Months: "3 Monate",
     store6Months: "6 Monate",
@@ -4272,21 +4276,10 @@ const UI_TRANSLATIONS = {
     speed08: "🐢 0,8x",
     speed05: "🐌 0,5x",
     translateBtn: "Übersetzen",
-    subtitlesTitle: "Untertitel → Vokabular",
-    subtitlesDesc: "Füge Untertitel oder ein Transkript eines Videos ein, das du bereits ansiehst (z. B. YouTubes eigenes \"Transkript anzeigen\"-Feld). Doppelklicke auf ein Wort oder ziehe, um eine Phrase auszuwählen, schlage sie dann nach und speichere sie direkt in deinem Vokabel-Builder.",
     subtitlesSourceLabel: "Videotitel / Quelle (optional — wird als Ordnername verwendet)",
     subtitlesSourcePlaceholder: "z. B. NHK news 7/2",
-    subtitlesPasteLabel: "Untertitel / Transkript hier einfügen",
     subtitlesPastePlaceholder: "Füge reinen Text oder den Inhalt einer .srt-Datei ein — Zeitstempel und Nummerierungen werden automatisch entfernt.",
-    subtitlesLoadBtn: "Transkript laden",
-    subtitlesCopyrightNote: "🔒 Der hier eingefügte Text wird nur im lokalen Speicher dieses Browsers gespeichert, damit du später fortfahren kannst — er wird nie an einen Server gesendet. Nur die Wörter/Phrasen, die du zum Speichern auswählst, werden zu deinem Vokabel-Builder hinzugefügt.",
-    subtitlesDefaultFolder: "Untertitel",
     subtitlesLoadNew: "↺ Ein anderes Transkript laden",
-    subtitlesSavedCount: "In dieser Sitzung gespeichert:",
-    subtitlesLookupSaveBtn: "🔍 Nachschlagen & speichern",
-    subtitlesTooLong: "Diese Auswahl ist zu lang — bitte wähle ein kürzeres Wort oder eine kürzere Phrase (unter ~60 Zeichen).",
-    subtitlesSavedTo: "gespeichert in",
-    subtitlesLookupError: "Nachschlagen fehlgeschlagen. Bitte versuche es erneut.",
     resAnkiPronDesc: "Baue phonetische Erkennung mit Audio-Karteikarten auf. CLT: hören und wiederholen.",
     resMisaPronDesc: "Praktische Beispielsätze und Ausspracheübungen. CLT-fokussiert.",
     resOnomappuPronDesc: "Erklärungen nur auf Japanisch. Comprehensible Input — sehr hohe CLT-Kompatibilität.",
@@ -4427,7 +4420,7 @@ const UI_TRANSLATIONS = {
     // Tutorial feature
     tutorialBtn: "🎓 Tutorial",
     tutorialWelcomeTitle: "Benvenuto su GAKU Master! 👋",
-    tutorialWelcomeDesc: "Facciamo insieme un rapido tour delle 5 funzioni principali. Basta un minuto — seguimi!",
+    tutorialWelcomeDesc: "Facciamo insieme un rapido tour delle 4 funzioni principali. Basta un minuto — seguimi!",
     tutorialStartBtn: "Inizia il tour",
     tutorialSkipBtn: "Salta",
     tutorialStepOf: "Passaggio {current} di {total}",
@@ -4435,7 +4428,6 @@ const UI_TRANSLATIONS = {
     tutorialNextBtn: "Avanti →",
     tutorialScheduleDesc: "Questo è il tuo piano di studio settimanale personalizzato. Prova a spuntare un'attività qui sotto — poi guarda la tua barra di progresso avanzare.",
     tutorialVocabularyDesc: "Provalo subito: cerca una parola (ad es. 食べる) e salvala nel tuo mazzo personale. Potrai ripassare le parole salvate quando vuoi con le flashcard.",
-    tutorialSubtitlesDesc: "Incolla il link di un video qui sotto e trasforma i suoi sottotitoli o l'audio in un esercizio personale di ascolto e vocabolario.",
     tutorialResourcesDesc: "Sfoglia le risorse selezionate per il tuo livello qui sotto, oppure incolla un contenuto per creare il tuo esercizio.",
     tutorialMilestonesDesc: "Questa è la tua roadmap verso il tuo obiettivo in giapponese. Dai un'occhiata a cosa ti aspetta.",
     tutModesTitle: "Modalità di studio e coach",
@@ -4499,6 +4491,19 @@ const UI_TRANSLATIONS = {
     writeErrNotJa: "Scrivi la tua risposta in giapponese.",
     writeErrFail: "Impossibile controllare la tua risposta. Riprova.",
     tutorialWritingDesc: "Provalo subito: scegli «Copiatura», incolla una frase giapponese e scrivi ogni carattere tratto per tratto — GAKU controlla l'ordine dei tratti. Oppure scegli «Domande», incolla una domanda di scrittura, scrivi la risposta e GAKU ti dice se è in linea (con una risposta modello se non lo è).",
+    readTitle: "Lettura",
+    readDesc: "Scegli il tuo livello e apri un sito di lettura. Al computer, GAKU Reader ti mostra il significato delle parole che non conosci.",
+    readYourLevel: "Il tuo livello",
+    readTagQuiz: "Con domande",
+    readTagStory: "Storie",
+    readTagArticle: "Articoli",
+    readDescTadoku: "Libri di storie gratuiti divisi per livello. Scegli il livello {lv}.",
+    readDescJNihongo: "Brevi testi con furigana e domande di comprensione.",
+    readDescWatanoc: "Una rivista web gratuita sul Giappone, in giapponese facile.",
+    readDescMatchaEasy: "Articoli di viaggi e cultura in giapponese facile, con furigana.",
+    readDescMatchaJp: "Articoli di viaggi e cultura in giapponese naturale.",
+    readDescAozora: "Racconti e saggi classici giapponesi gratuiti. Impegnativo e ricco.",
+    tutorialReadingDesc: "Scegli il tuo livello, apri un sito di lettura e leggi un testo breve.",
     copyDesc: "Incolla una frase giapponese e copiala un carattere alla volta. Scrivi ogni tratto con il dito o con il mouse — GAKU controlla ordine e forma dei tratti e ti mostra il modo corretto di scriverlo.",
     copyLabel: "Testo da copiare",
     copyPlaceholder: "Incolla qui il testo giapponese (si esercitano fino a 30 caratteri alla volta)…",
@@ -4523,7 +4528,7 @@ const UI_TRANSLATIONS = {
     copyWeak: "Esercitati di nuovo su questi",
     copyNewText: "Nuovo testo",
     tutorialCompleteTitle: "Fatto! 🎉",
-    tutorialCompleteDesc: "Hai visto tutte le 5 funzioni principali di GAKU Master. Puoi rivedere questo tour in qualsiasi momento dal pulsante 🎓 Tutorial.",
+    tutorialCompleteDesc: "Hai visto tutte le 4 funzioni principali di GAKU Master.",
     tutorialCompleteBtn: "Inizia a studiare",
     tutorialReaderCta: "📬 Ricevi GAKU Reader via e-mail!",
     featurePickerTitle: "Scegli le funzioni che vuoi",
@@ -4563,7 +4568,7 @@ const UI_TRANSLATIONS = {
     ivWarnOk: "OK, faccio sul serio",
     ivWarnBack: "Scegli un'altra modalità",
     ivGuideTitle: "Come leggere i dati della modalità Intensive",
-    ivGuideItems: "🔥 Obiettivo di oggi — Mostra quante delle 8 azioni di studio di oggi hai completato. Arrivato a 8, le schede bloccate si aprono.||⏱ Velocità di giro / Parole viste oggi — La velocità di giro è il tempo abituale (mediana delle ultime 2 settimane) per girare una carta di vocabolario. Sotto i 5 secondi va bene; da 6 secondi in su le parole tornano lentamente. «Parole viste oggi» conta le carte guardate oggi.||🗣 Pronunciation Practice — La quota dei tuoi recenti tentativi di pronuncia che erano corretti. Sotto il 70% serve più pratica.||✍️ Writing Practice — La quota di caratteri e risposte scritte giusti senza errori nelle ultime 2 settimane.||✏️ Precisione dei tratti — Tra tutti i tratti scritti, la quota con ordine e forma corretti.||🎤 Speaking — La quota delle tue risposte parlate senza errori di grammatica o di parole.||📋 Parola per parola / Carattere per carattere — Apri queste liste per vedere la velocità di ogni parola e la precisione di ogni carattere. Il giallo indica un punto debole (6 secondi o più, o sotto il 70%). ×2 significa due tentativi.||🎯 Consiglio del coach — In base alle ultime 2 settimane suggerisce il focus di oggi: il tipo di errore più frequente (particelle, forme verbali, scelta delle parole, ordine delle parole, ortografia), una parola che sbagli spesso o caratteri da riscrivere. Tocca «Andiamo» per esercitarti subito.||ℹ️ Da sapere — Un trattino (–) significa che non ci sono ancora abbastanza dati. I tuoi registri restano su questo dispositivo. Puoi rileggere questa guida quando vuoi con il pulsante «Come leggere questo» del coach.",
+    ivGuideItems: "🔥 Obiettivo di oggi — Mostra quante delle 8 azioni di studio di oggi hai completato. Arrivato a 8, le schede bloccate si aprono.||⏱ Velocità di giro / Parole viste oggi — La velocità di giro è il tempo abituale (mediana delle ultime 2 settimane) per girare una carta di vocabolario. Sotto i 5 secondi va bene; da 6 secondi in su le parole tornano lentamente. «Parole viste oggi» conta le carte guardate oggi.||🗣 Ascolto e pronuncia — La quota dei tuoi recenti tentativi di pronuncia che erano corretti. Sotto il 70% serve più pratica.||✍️ Writing Practice — La quota di caratteri e risposte scritte giusti senza errori nelle ultime 2 settimane.||✏️ Precisione dei tratti — Tra tutti i tratti scritti, la quota con ordine e forma corretti.||🎤 Speaking — La quota delle tue risposte parlate senza errori di grammatica o di parole.||📋 Parola per parola / Carattere per carattere — Apri queste liste per vedere la velocità di ogni parola e la precisione di ogni carattere. Il giallo indica un punto debole (6 secondi o più, o sotto il 70%). ×2 significa due tentativi.||🎯 Consiglio del coach — In base alle ultime 2 settimane suggerisce il focus di oggi: il tipo di errore più frequente (particelle, forme verbali, scelta delle parole, ordine delle parole, ortografia), una parola che sbagli spesso o caratteri da riscrivere. Tocca «Andiamo» per esercitarti subito.||ℹ️ Da sapere — Un trattino (–) significa che non ci sono ancora abbastanza dati. I tuoi registri restano su questo dispositivo. Puoi rileggere questa guida quando vuoi con il pulsante «Come leggere questo» del coach.",
     ivGuideOk: "Capito, iniziamo",
     ivGuideBtn: "ℹ️ Come leggere questo",
     coachEnjoyAsk: "Vuoi lavorarci oggi?",
@@ -4575,6 +4580,10 @@ const UI_TRANSLATIONS = {
     pcTitle: "Verifica dei progressi",
     pcIntro: "Un test iniziale di 3 minuti (12 domande). Ripetilo tra qualche giorno per vedere quanto sei migliorato.",
     pcStart: "Inizia il test",
+    pcHide: "Nascondi",
+    pcShowAgain: "Mostra di nuovo la verifica dei progressi",
+    msHideTab: "Nascondi questa scheda",
+    msHideNote: "Puoi mostrarla di nuovo in qualsiasi momento da {c}.",
     pcRetake: "Ripeti il test",
     pcRetakeWait: "Potrai ripeterlo tra {n} giorno/i.",
     pcQ: "Domanda {n} / {total}",
@@ -4601,11 +4610,12 @@ const UI_TRANSLATIONS = {
     trialEndedTitle: "La tua prova di 3 giorni della modalità Intensive è finita. Quale modalità ora?",
     modeGuideTitle: "Come funzionano le modalità",
     modeGuideIntensive: "🔥 Modalità Intensive: completa l'obiettivo di oggi di 8 azioni (spuntare un compito, rispondere a una verifica, esercitarti, salvare parole, ecc.).",
-    modeGuideLock: "🔒 Finché non raggiungi l'obiettivo, Sottotitoli, Milestones e JLPT sono bloccati. Tocca una scheda bloccata e tornerai al Programma. Arrivato a 8, tutto si sblocca.",
+    modeGuideLock: "🔒 Finché non raggiungi l'obiettivo, Milestones e JLPT sono bloccati. Tocca una scheda bloccata e tornerai al Programma. Arrivato a 8, tutto si sblocca.",
     modeGuideEnjoyable: "😊 Modalità Enjoyable: nessun obiettivo, nessun avviso. Vedi solo un suggerimento gentile come «Di solito vai bene in X, e Y sembra un po' difficile. Che ne dici di Y oggi?» (con 3 o più registrazioni).",
     modeGuideEscape: "La scheda Feedback e il pulsante Mode non sono mai bloccati. Vuoi qualcosa di più leggero? Passa a Enjoyable quando vuoi dal pulsante Mode.",
     modeGuideOk: "Capito",
     featureCustomizeBtn: "Personalizza",
+    menuBtn: "Menu",
     feedbackTitle: "💬 Feedback e Opinioni",
     feedbackSubtitle: "Dicci cosa vorresti che migliorassimo o cosa ti disturba dell'app. Leggiamo ogni messaggio.",
     feedbackWarning: "In caso di diffamazione, linguaggio offensivo o termini discriminatori, il tuo account verrà sospeso immediatamente. Non ci assumiamo alcuna responsabilità anche in caso di azioni legali.",
@@ -4618,10 +4628,8 @@ const UI_TRANSLATIONS = {
     feedbackError: "Si è verificato un errore durante l'invio del tuo feedback. Riprova.",
     feedbackSubmitting: "Invio in corso...",
     feedbackSubmit: "Invia Feedback",
-    tabSubtitles: "🎬 Sottotitoli",
-    navGoConversation: "💬 Vai alla pratica di conversazione",
-    navGoPronunciation: "🗣️ Vai a Pratica di pronuncia",
-    navGoSubtitles: "📺 Vai ai sottotitoli",
+    navGoConversation: "💬 Vai a Ascolto e conversazione",
+    navGoPronunciation: "🗣️ Vai a Ascolto e pronuncia",
     navGoContent: "✨ Vai alla pratica dai contenuti",
     navGoVocabulary: "📚 Vai al vocabolario",
     savedSetFound: "Hai un set di studio salvato da prima.",
@@ -4673,6 +4681,7 @@ const UI_TRANSLATIONS = {
     whatWouldYouLike: "Cosa vorresti?",
     customizedLesson: "📋 Lezione personalizzata per oggi",
     howToUse: "❓ Come usare questa app",
+    howToSection: "Come usare questa sezione",
     back: "← Indietro",
     howAreYouFeeling: "Come ti senti oggi?",
     mood: "UMORE", moodPlaceholder: "Seleziona...",
@@ -4803,13 +4812,6 @@ const UI_TRANSLATIONS = {
     readerCardCta: "Aggiungi a Chrome (gratis)",
     readerCardLater: "Non ora",
     howToTitle: "Come usare questa app",
-    howToSchedule: "Il tuo piano di studio settimanale, suddiviso in attività giornaliere. Tocca un'attività per contrassegnarla come completata.",
-    howToPractice: "Esercizi generati dall'IA a partire dal testo giapponese che incolli (articoli, sottotitoli, didascalie) — vocabolario, kanji, grammatica, lettura, ascolto, conversazione e pronuncia. Tocca 'Mostra risposta' per verificare.",
-    howToVocab: "Cerca qualsiasi argomento per ottenere parole appropriate al tuo livello con frasi di esempio. Salva le parole da ricordare.",
-    howToResources: "Strumenti gratuiti (e alcuni a pagamento) corrispondenti alle tue abilità selezionate.",
-    howToMilestones: "La tua roadmap verso il tuo obiettivo. Tocca ogni pietra miliare quando la completi.",
-    howToEditProfile: "Aggiorna i tuoi obiettivi, livello, programma o abilità in qualsiasi momento.",
-    howToHelp: "Ottieni un piano personalizzato per oggi basato sul tuo umore, tempo ed energia.",
       vocabBuilderTitle: "📚 COSTRUTTORE DI VOCABOLARIO",
     vocabBuilderDesc: "Inserisci un argomento per vedere le parole correlate dal dizionario giapponese (English o 日本語 OK)",
     vocabSearchPlaceholder: "es. cibo, viaggi, emozioni...",
@@ -4854,7 +4856,7 @@ const UI_TRANSLATIONS = {
     contentErrEmpty: "Incolla prima del testo giapponese (o i sottotitoli/la descrizione di un video).",
     contentErrNoAct: "Impossibile generare attività da questo contenuto. Prova a incollare più testo.",
     contentErrGeneric: "Impossibile analizzare questo contenuto al momento. Riprova.",
-    convTitle: "Pratica di conversazione",
+    convTitle: "Ascolto e conversazione",
     convDesc: "Incolla i sottotitoli o la trascrizione di un video (ad es. il pannello «Mostra trascrizione» di YouTube). GAKU troverà scambi conversazionali reali e ti farà prevedere — e dire ad alta voce — la battuta successiva prima di rivelare la risposta modello.",
     convPasteLabel: "Incolla qui i sottotitoli / la trascrizione",
     convGenerating: "Creazione della pratica di conversazione...",
@@ -4864,7 +4866,7 @@ const UI_TRANSLATIONS = {
     convRevealBtn: "Mostra risposta modello",
     convModelAnswer: "Risposta modello",
     convAltResponses: "Altri modi per dirlo",
-    pronTitle: "Pratica di pronuncia",
+    pronTitle: "Ascolto e pronuncia",
     pronListenDesc: "Riproduci YouTube o qualsiasi video con l'audio vicino al microfono. GAKU ascolta, trascrive ciò che sente riga per riga e ti aiuta a capire con furigana, romaji e traduzione.",
     storeSuspendedTitle: "GAKU Master è temporaneamente sospeso",
     storeInviteHint: "Se hai un codice d'invito, inseriscilo qui sotto per continuare.",
@@ -4889,7 +4891,7 @@ const UI_TRANSLATIONS = {
     storeAccess1: "Accesso completo a tutte le funzioni di GAKU Master per 1 mese",
     storeAccess3: "Accesso completo a tutte le funzioni di GAKU Master per 3 mesi",
     storeAccess6: "Accesso completo a tutte le funzioni di GAKU Master per 6 mesi",
-    storeIncludesList: "Piano di studio settimanale personalizzato\nPratica di conversazione\nAttività create dai tuoi contenuti\nCreatore di vocabolario con letture e frasi di esempio\nPratica di pronuncia e di scrittura\nAiuto con furigana, romaji e traduzione",
+    storeIncludesList: "Piano di studio settimanale personalizzato\nAscolto e conversazione\nAttività create dai tuoi contenuti\nCreatore di vocabolario con letture e frasi di esempio\nAscolto e pronuncia\nPratica di scrittura\nAiuto con furigana, romaji e traduzione",
     storeMonthly: "Mensile",
     store3Months: "3 mesi",
     store6Months: "6 mesi",
@@ -4932,21 +4934,10 @@ const UI_TRANSLATIONS = {
     speed08: "🐢 0,8x",
     speed05: "🐌 0,5x",
     translateBtn: "Traduci",
-    subtitlesTitle: "Sottotitoli → Vocabolario",
-    subtitlesDesc: "Incolla sottotitoli o una trascrizione di un video che stai già guardando (ad es. il pannello \"Mostra trascrizione\" di YouTube). Fai doppio clic su una parola o trascina per selezionare una frase, poi cercala e salvala direttamente nel tuo Costruttore di vocabolario.",
     subtitlesSourceLabel: "Titolo / fonte del video (facoltativo — usato come nome della cartella)",
     subtitlesSourcePlaceholder: "es. NHK news 7/2",
-    subtitlesPasteLabel: "Incolla qui i sottotitoli / la trascrizione",
     subtitlesPastePlaceholder: "Incolla testo semplice o il contenuto di un file .srt — timestamp e numeri di sequenza vengono rimossi automaticamente.",
-    subtitlesLoadBtn: "Carica trascrizione",
-    subtitlesCopyrightNote: "🔒 Il testo che incolli qui viene salvato solo nella memoria locale di questo browser, così puoi riprendere più tardi — non viene mai inviato a un server. Solo le parole/frasi che scegli di salvare vengono aggiunte al tuo Costruttore di vocabolario.",
-    subtitlesDefaultFolder: "Sottotitoli",
     subtitlesLoadNew: "↺ Carica un'altra trascrizione",
-    subtitlesSavedCount: "Salvati in questa sessione:",
-    subtitlesLookupSaveBtn: "🔍 Cerca e salva",
-    subtitlesTooLong: "Questa selezione è troppo lunga — scegli una parola o frase più breve (meno di ~60 caratteri).",
-    subtitlesSavedTo: "salvato in",
-    subtitlesLookupError: "Ricerca non riuscita. Riprova.",
     resAnkiPronDesc: "Sviluppa il riconoscimento fonetico con flashcard audio. CLT: ascolta e ripeti.",
     resMisaPronDesc: "Frasi di esempio pratiche ed esercizi di pronuncia. Focalizzato sulla CLT.",
     resOnomappuPronDesc: "Spiegazioni solo in giapponese. Input comprensibile — compatibilità CLT molto alta.",
@@ -5087,7 +5078,7 @@ const UI_TRANSLATIONS = {
     // Tutorial feature
     tutorialBtn: "🎓 教程",
     tutorialWelcomeTitle: "欢迎使用GAKU Master！👋",
-    tutorialWelcomeDesc: "让我们快速浏览一下5个主要功能吧，只需一分钟——跟我点一点！",
+    tutorialWelcomeDesc: "让我们快速浏览一下4个主要功能吧，只需一分钟——跟我点一点！",
     tutorialStartBtn: "开始导览",
     tutorialSkipBtn: "跳过",
     tutorialStepOf: "第 {current} 步，共 {total} 步",
@@ -5095,7 +5086,6 @@ const UI_TRANSLATIONS = {
     tutorialNextBtn: "下一步 →",
     tutorialScheduleDesc: "这是你的个性化每周学习计划。试着勾选下面的一项任务——然后看着进度条不断增长。",
     tutorialVocabularyDesc: "现在就试试：搜索一个单词(比如食べる)并保存到你自己的单词本。保存的单词可以随时用抽认卡复习。",
-    tutorialSubtitlesDesc: "在下面粘贴一个视频链接，把它的字幕或语音变成属于你自己的听力和词汇练习。",
     tutorialResourcesDesc: "浏览下面为你的水平精选的学习资源，或者粘贴一段内容来制作你自己的练习。",
     tutorialMilestonesDesc: "这是通往你日语目标的路线图。看看接下来会遇到什么。",
     tutModesTitle: "学习模式与教练",
@@ -5159,6 +5149,19 @@ const UI_TRANSLATIONS = {
     writeErrNotJa: "请用日语写出你的答案。",
     writeErrFail: "无法检查你的答案，请重试。",
     tutorialWritingDesc: "现在就试试：选择“抄写”，粘贴一句日语，逐笔写出每个字——GAKU会检查笔顺。或者选择“提问”，粘贴一道写作题，输入你的答案，GAKU会告诉你是否符合题目（不符合时会给出参考答案）。",
+    readTitle: "阅读",
+    readDesc: "选择你的级别，打开一个阅读网站。在电脑上，GAKU Reader 可以显示生词的意思。",
+    readYourLevel: "你的级别",
+    readTagQuiz: "附问题",
+    readTagStory: "故事",
+    readTagArticle: "文章",
+    readDescTadoku: "按级别分类的免费故事书。请选择 {lv} 级。",
+    readDescJNihongo: "带假名注音和理解题的短文。",
+    readDescWatanoc: "用简单日语写的、介绍日本的免费网络杂志。",
+    readDescMatchaEasy: "用简单日语写的旅行和文化文章，附假名注音。",
+    readDescMatchaJp: "用自然日语写的旅行和文化文章。",
+    readDescAozora: "免费的日本经典小说和随笔。有难度，内容丰富。",
+    tutorialReadingDesc: "选择你的级别，打开一个阅读网站，读一篇短文。",
     copyDesc: "粘贴一句日语，逐字抄写。用手指或鼠标写出每一笔——GAKU会检查笔顺和笔画形状，并告诉你正确的写法。",
     copyLabel: "要抄写的文字",
     copyPlaceholder: "在此粘贴日语文字（每次练习最多30个字）……",
@@ -5183,7 +5186,7 @@ const UI_TRANSLATIONS = {
     copyWeak: "再练习这些字",
     copyNewText: "新文字",
     tutorialCompleteTitle: "全部完成！🎉",
-    tutorialCompleteDesc: "你已经了解了GAKU Master的全部5个主要功能。随时可以通过🎓教程按钮重新观看导览。",
+    tutorialCompleteDesc: "你已经了解了GAKU Master的全部4个主要功能。",
     tutorialCompleteBtn: "开始学习",
     tutorialReaderCta: "📬 通过邮件领取GAKU Reader！",
     featurePickerTitle: "选择你想要的功能",
@@ -5223,7 +5226,7 @@ const UI_TRANSLATIONS = {
     ivWarnOk: "好的，我是认真的",
     ivWarnBack: "选择其他模式",
     ivGuideTitle: "如何查看 Intensive 模式的数据",
-    ivGuideItems: "🔥 今日目标 — 显示今天 8 个学习动作已完成几个。达到 8 个后，被锁定的标签会打开。||⏱ 翻卡速度 / 今天看过的单词 — 翻卡速度是你翻开一张单词卡通常所需的时间（最近两周的中位数）。5 秒以内为佳；6 秒以上说明单词回想得较慢。“今天看过的单词”统计你今天查看的卡片数量。||🗣 Pronunciation Practice — 你最近的发音尝试中正确的比例。低于 70% 说明需要多练习。||✍️ Writing Practice — 最近两周内，你无错误写对的文字和书面回答所占的比例。||✏️ 笔画准确率 — 在你写过的所有笔画中，笔顺和形状都正确的比例。||🎤 Speaking — 你的口语回答中没有语法或用词错误的比例。||📋 逐词 / 逐字 — 打开这些列表，可以看到每个单词的速度和每个文字的准确率。黄色表示薄弱点（6 秒以上，或低于 70%）。×2 表示你试了两次。||🎯 教练建议 — 根据你最近两周的情况，提出今天的重点：最常犯的错误类型（助词、动词变形、词语选择、语序、拼写）、总是错的单词，或需要重写的文字。点按“Let's go”即可马上练习。||ℹ️ 小提示 — 横线（–）表示数据还不够。你的记录保存在本设备上。随时可以通过教练里的“如何查看”按钮再次阅读本说明。",
+    ivGuideItems: "🔥 今日目标 — 显示今天 8 个学习动作已完成几个。达到 8 个后，被锁定的标签会打开。||⏱ 翻卡速度 / 今天看过的单词 — 翻卡速度是你翻开一张单词卡通常所需的时间（最近两周的中位数）。5 秒以内为佳；6 秒以上说明单词回想得较慢。“今天看过的单词”统计你今天查看的卡片数量。||🗣 听力与发音 — 你最近的发音尝试中正确的比例。低于 70% 说明需要多练习。||✍️ Writing Practice — 最近两周内，你无错误写对的文字和书面回答所占的比例。||✏️ 笔画准确率 — 在你写过的所有笔画中，笔顺和形状都正确的比例。||🎤 Speaking — 你的口语回答中没有语法或用词错误的比例。||📋 逐词 / 逐字 — 打开这些列表，可以看到每个单词的速度和每个文字的准确率。黄色表示薄弱点（6 秒以上，或低于 70%）。×2 表示你试了两次。||🎯 教练建议 — 根据你最近两周的情况，提出今天的重点：最常犯的错误类型（助词、动词变形、词语选择、语序、拼写）、总是错的单词，或需要重写的文字。点按“Let's go”即可马上练习。||ℹ️ 小提示 — 横线（–）表示数据还不够。你的记录保存在本设备上。随时可以通过教练里的“如何查看”按钮再次阅读本说明。",
     ivGuideOk: "明白了，开始学习",
     ivGuideBtn: "ℹ️ 如何查看",
     coachEnjoyAsk: "今天要不要练习这一项？",
@@ -5235,6 +5238,10 @@ const UI_TRANSLATIONS = {
     pcTitle: "进步检测",
     pcIntro: "3分钟的起点测试（12道题）。几天后再做一次，看看你进步了多少。",
     pcStart: "开始测试",
+    pcHide: "隐藏",
+    pcShowAgain: "重新显示进度检测",
+    msHideTab: "隐藏此标签页",
+    msHideNote: "你可以随时在{c}中重新显示。",
     pcRetake: "再测一次",
     pcRetakeWait: "{n}天后可以再测一次。",
     pcQ: "第 {n} / {total} 题",
@@ -5261,11 +5268,12 @@ const UI_TRANSLATIONS = {
     trialEndedTitle: "你的 3 天 Intensive 试用已结束。现在选择哪种模式？",
     modeGuideTitle: "学习模式的说明",
     modeGuideIntensive: "🔥 Intensive 模式：完成今天 8 个动作的目标（勾选任务、回答理解检查、练习、保存单词等）。",
-    modeGuideLock: "🔒 完成目标之前，Subtitles、Milestones 和 JLPT 会被锁定。点击被锁定的标签会回到日程页面。达到 8 个后全部解锁。",
+    modeGuideLock: "🔒 完成目标之前，Milestones 和 JLPT 会被锁定。点击被锁定的标签会回到日程页面。达到 8 个后全部解锁。",
     modeGuideEnjoyable: "😊 Enjoyable 模式：没有目标，也没有警告。只会显示温和的建议，例如“你通常擅长 X，Y 似乎有点难。今天练习 Y 怎么样？”（有 3 条以上记录时）。",
     modeGuideEscape: "Feedback 标签和 Mode 按钮永远不会被锁定。想轻松一点？随时可通过 Mode 按钮切换到 Enjoyable 模式。",
     modeGuideOk: "知道了",
     featureCustomizeBtn: "自定义",
+    menuBtn: "菜单",
     feedbackTitle: "💬 反馈与意见",
     feedbackSubtitle: "告诉我们你希望我们改进什么，或者对这个应用有什么不满意的地方。我们会阅读每一条留言。",
     feedbackWarning: "万一发布诽谤、辱骂或歧视性言论，账号将立即被停用。即使因此产生诉讼，我们也概不负责。",
@@ -5278,10 +5286,8 @@ const UI_TRANSLATIONS = {
     feedbackError: "发送反馈时出现问题，请重试。",
     feedbackSubmitting: "发送中...",
     feedbackSubmit: "提交反馈",
-    tabSubtitles: "🎬 字幕",
-    navGoConversation: "💬 前往对话练习",
-    navGoPronunciation: "🗣️ 前往发音练习",
-    navGoSubtitles: "📺 前往字幕",
+    navGoConversation: "💬 前往听力与会话",
+    navGoPronunciation: "🗣️ 前往听力与发音",
     navGoContent: "✨ 前往内容练习",
     navGoVocabulary: "📚 前往词汇",
     savedSetFound: "你有一个之前保存的学习内容。",
@@ -5333,6 +5339,7 @@ const UI_TRANSLATIONS = {
     whatWouldYouLike: "你想要什么？",
     customizedLesson: "📋 今天的个性化课程",
     howToUse: "❓ 如何使用此应用",
+    howToSection: "本板块使用方法",
     back: "← 返回",
     howAreYouFeeling: "你今天感觉如何？",
     mood: "心情", moodPlaceholder: "选择...",
@@ -5463,13 +5470,6 @@ const UI_TRANSLATIONS = {
     readerCardCta: "添加到 Chrome（免费）",
     readerCardLater: "以后再说",
     howToTitle: "如何使用此应用",
-    howToSchedule: "你的每周学习计划，分为每日任务。点击任务以标记完成并跟踪每周进度。",
-    howToPractice: "根据你粘贴的日语文本（文章、字幕、说明）由AI生成的练习——涵盖词汇、汉字、语法、阅读、听力、会话和发音。点击「显示答案」自我检查。",
-    howToVocab: "搜索任何话题，获取适合你级别的单词、例句和CLT使用技巧。保存你想记住的单词。",
-    howToResources: "与你选择技能匹配的免费（和部分付费）工具，可直接从这里打开。",
-    howToMilestones: "你实现目标的路线图。完成每个里程碑时点击它。",
-    howToEditProfile: "随时更新你的目标、级别、日程或技能。",
-    howToHelp: "根据你今天的心情、时间和精力获取个性化计划。",
       vocabBuilderTitle: "📚 词汇构建器",
     vocabBuilderDesc: "输入一个主题，查看日语词典中的相关单词（English 或 日本語 均可）",
     vocabSearchPlaceholder: "例如：食物、旅行、情感...",
@@ -5514,7 +5514,7 @@ const UI_TRANSLATIONS = {
     contentErrEmpty: "请先粘贴一些日语文本（或视频的字幕/简介）。",
     contentErrNoAct: "无法从该内容生成练习，请尝试粘贴更多文本。",
     contentErrGeneric: "目前无法分析此内容，请重试。",
-    convTitle: "对话练习",
+    convTitle: "听力与会话",
     convDesc: "粘贴视频的字幕或逐字稿（例如 YouTube 自带的“显示逐字稿”面板）。GAKU 会找出真实的对话交换，让你先预测并说出下一句话，然后再揭晓参考答案。",
     convPasteLabel: "在此粘贴字幕/逐字稿",
     convGenerating: "正在生成对话练习...",
@@ -5524,7 +5524,7 @@ const UI_TRANSLATIONS = {
     convRevealBtn: "显示参考答案",
     convModelAnswer: "参考答案",
     convAltResponses: "其他说法",
-    pronTitle: "发音练习",
+    pronTitle: "听力与发音",
     pronListenDesc: "在麦克风附近播放YouTube或任何视频。GAKU会倾听并逐行记录听到的内容,并通过注音假名、罗马字和翻译帮助你理解。",
     storeSuspendedTitle: "GAKU Master 已暂时停用",
     storeInviteHint: "如果您有邀请码,请在下方输入以继续使用。",
@@ -5549,7 +5549,7 @@ const UI_TRANSLATIONS = {
     storeAccess1: "1 个月内可使用 GAKU Master 的全部功能",
     storeAccess3: "3 个月内可使用 GAKU Master 的全部功能",
     storeAccess6: "6 个月内可使用 GAKU Master 的全部功能",
-    storeIncludesList: "个性化每周学习计划\n会话练习\n用你的内容生成练习\n单词本(含读音和例句)\n发音练习和写作练习\n假名注音、罗马字和翻译辅助",
+    storeIncludesList: "个性化每周学习计划\n听力与会话\n用你的内容生成练习\n单词本(含读音和例句)\n听力与发音\n写作练习\n假名注音、罗马字和翻译辅助",
     storeMonthly: "按月",
     store3Months: "3个月",
     store6Months: "6个月",
@@ -5592,21 +5592,10 @@ const UI_TRANSLATIONS = {
     speed08: "🐢 0.8倍速",
     speed05: "🐌 0.5倍速",
     translateBtn: "翻译",
-    subtitlesTitle: "字幕 → 词汇",
-    subtitlesDesc: "粘贴你正在观看的视频的字幕或文字记录（例如YouTube自带的“显示字幕稿”面板）。双击一个词或拖动选择一个短语，然后查询并直接保存到你的词汇构建器。",
     subtitlesSourceLabel: "视频标题/来源（可选——用作文件夹名称）",
     subtitlesSourcePlaceholder: "例如 NHK news 7/2",
-    subtitlesPasteLabel: "在此粘贴字幕/文字记录",
     subtitlesPastePlaceholder: "粘贴纯文本或 .srt 文件内容——时间戳和序号会自动移除。",
-    subtitlesLoadBtn: "加载文字记录",
-    subtitlesCopyrightNote: "🔒 你粘贴的文本仅保存在此浏览器的本地存储中，以便稍后继续——绝不会发送到服务器。只有你选择保存的单词/短语会被添加到你的词汇构建器。",
-    subtitlesDefaultFolder: "字幕",
     subtitlesLoadNew: "↺ 加载其他文字记录",
-    subtitlesSavedCount: "本次已保存：",
-    subtitlesLookupSaveBtn: "🔍 查询并保存",
-    subtitlesTooLong: "所选内容太长——请选择更短的单词或短语（60个字符以内）。",
-    subtitlesSavedTo: "已保存到",
-    subtitlesLookupError: "查询失败，请重试。",
     resAnkiPronDesc: "通过音频卡片建立语音辨识能力。CLT：听并跟读。",
     resMisaPronDesc: "实用例句和发音练习。专注于CLT。",
     resOnomappuPronDesc: "全日语讲解。可理解输入——CLT兼容性非常高。",
@@ -5747,7 +5736,7 @@ const UI_TRANSLATIONS = {
     // Tutorial feature
     tutorialBtn: "🎓 教學",
     tutorialWelcomeTitle: "歡迎使用GAKU Master！👋",
-    tutorialWelcomeDesc: "讓我們快速瀏覽一下5個主要功能吧，只需一分鐘——跟我點一點！",
+    tutorialWelcomeDesc: "讓我們快速瀏覽一下4個主要功能吧，只需一分鐘——跟我點一點！",
     tutorialStartBtn: "開始導覽",
     tutorialSkipBtn: "跳過",
     tutorialStepOf: "第 {current} 步，共 {total} 步",
@@ -5755,7 +5744,6 @@ const UI_TRANSLATIONS = {
     tutorialNextBtn: "下一步 →",
     tutorialScheduleDesc: "這是你的個人化每週學習計畫。試著勾選下面的一項任務——然後看著進度條不斷增長。",
     tutorialVocabularyDesc: "現在就試試：搜尋一個單字(例如食べる)並儲存到你自己的單字本。儲存的單字可以隨時用抽認卡複習。",
-    tutorialSubtitlesDesc: "在下面貼上一個影片連結，把它的字幕或語音變成屬於你自己的聽力和詞彙練習。",
     tutorialResourcesDesc: "瀏覽下面為你的程度精選的學習資源，或貼上一段內容來製作你自己的練習。",
     tutorialMilestonesDesc: "這是通往你日文目標的路線圖。看看接下來會遇到什麼。",
     tutModesTitle: "學習模式與教練",
@@ -5819,6 +5807,19 @@ const UI_TRANSLATIONS = {
     writeErrNotJa: "請用日語寫出你的答案。",
     writeErrFail: "無法檢查你的答案，請重試。",
     tutorialWritingDesc: "現在就試試：選擇「抄寫」，貼上一句日語，逐筆寫出每個字——GAKU會檢查筆順。或者選擇「提問」，貼上一道寫作題，輸入你的答案，GAKU會告訴你是否符合題目（不符合時會給出參考答案）。",
+    readTitle: "閱讀",
+    readDesc: "選擇你的級別，開啟一個閱讀網站。在電腦上，GAKU Reader 可以顯示生詞的意思。",
+    readYourLevel: "你的級別",
+    readTagQuiz: "附問題",
+    readTagStory: "故事",
+    readTagArticle: "文章",
+    readDescTadoku: "依級別分類的免費故事書。請選擇 {lv} 級。",
+    readDescJNihongo: "附假名注音和理解題的短文。",
+    readDescWatanoc: "用簡單日語寫的、介紹日本的免費網路雜誌。",
+    readDescMatchaEasy: "用簡單日語寫的旅行和文化文章，附假名注音。",
+    readDescMatchaJp: "用自然日語寫的旅行和文化文章。",
+    readDescAozora: "免費的日本經典小說和隨筆。有難度，內容豐富。",
+    tutorialReadingDesc: "選擇你的級別，開啟一個閱讀網站，讀一篇短文。",
     copyDesc: "貼上一句日語，逐字抄寫。用手指或滑鼠寫出每一筆——GAKU會檢查筆順和筆畫形狀，並告訴你正確的寫法。",
     copyLabel: "要抄寫的文字",
     copyPlaceholder: "在此貼上日語文字（每次練習最多30個字）……",
@@ -5843,7 +5844,7 @@ const UI_TRANSLATIONS = {
     copyWeak: "再練習這些字",
     copyNewText: "新文字",
     tutorialCompleteTitle: "全部完成！🎉",
-    tutorialCompleteDesc: "你已經了解了GAKU Master的全部5個主要功能。隨時可以透過🎓教學按鈕重新觀看導覽。",
+    tutorialCompleteDesc: "你已經了解了GAKU Master的全部4個主要功能。",
     tutorialCompleteBtn: "開始學習",
     tutorialReaderCta: "📬 透過電子郵件領取GAKU Reader！",
     featurePickerTitle: "選擇你想要的功能",
@@ -5883,7 +5884,7 @@ const UI_TRANSLATIONS = {
     ivWarnOk: "好的，我是認真的",
     ivWarnBack: "選擇其他模式",
     ivGuideTitle: "如何查看 Intensive 模式的資料",
-    ivGuideItems: "🔥 今日目標 — 顯示今天 8 個學習動作已完成幾個。達到 8 個後，被鎖定的分頁會開啟。||⏱ 翻卡速度 / 今天看過的單字 — 翻卡速度是你翻開一張單字卡通常所需的時間（最近兩週的中位數）。5 秒以內為佳；6 秒以上表示單字回想較慢。「今天看過的單字」統計你今天查看的卡片數量。||🗣 Pronunciation Practice — 你最近的發音嘗試中正確的比例。低於 70% 表示需要多練習。||✍️ Writing Practice — 最近兩週內，你無錯誤寫對的文字和書面回答所占的比例。||✏️ 筆畫準確率 — 在你寫過的所有筆畫中，筆順和形狀都正確的比例。||🎤 Speaking — 你的口語回答中沒有文法或用詞錯誤的比例。||📋 逐詞 / 逐字 — 打開這些清單，可以看到每個單字的速度和每個文字的準確率。黃色表示弱點（6 秒以上，或低於 70%）。×2 表示你試了兩次。||🎯 教練建議 — 根據你最近兩週的情況，提出今天的重點：最常犯的錯誤類型（助詞、動詞變化、詞語選擇、語序、拼寫）、一直答錯的單字，或需要重寫的文字。點按「Let's go」即可馬上練習。||ℹ️ 小提醒 — 橫線（–）表示資料還不夠。你的紀錄保存在本裝置上。隨時可以透過教練裡的「如何查看」按鈕再次閱讀本說明。",
+    ivGuideItems: "🔥 今日目標 — 顯示今天 8 個學習動作已完成幾個。達到 8 個後，被鎖定的分頁會開啟。||⏱ 翻卡速度 / 今天看過的單字 — 翻卡速度是你翻開一張單字卡通常所需的時間（最近兩週的中位數）。5 秒以內為佳；6 秒以上表示單字回想較慢。「今天看過的單字」統計你今天查看的卡片數量。||🗣 聽力與發音 — 你最近的發音嘗試中正確的比例。低於 70% 表示需要多練習。||✍️ Writing Practice — 最近兩週內，你無錯誤寫對的文字和書面回答所占的比例。||✏️ 筆畫準確率 — 在你寫過的所有筆畫中，筆順和形狀都正確的比例。||🎤 Speaking — 你的口語回答中沒有文法或用詞錯誤的比例。||📋 逐詞 / 逐字 — 打開這些清單，可以看到每個單字的速度和每個文字的準確率。黃色表示弱點（6 秒以上，或低於 70%）。×2 表示你試了兩次。||🎯 教練建議 — 根據你最近兩週的情況，提出今天的重點：最常犯的錯誤類型（助詞、動詞變化、詞語選擇、語序、拼寫）、一直答錯的單字，或需要重寫的文字。點按「Let's go」即可馬上練習。||ℹ️ 小提醒 — 橫線（–）表示資料還不夠。你的紀錄保存在本裝置上。隨時可以透過教練裡的「如何查看」按鈕再次閱讀本說明。",
     ivGuideOk: "明白了，開始學習",
     ivGuideBtn: "ℹ️ 如何查看",
     coachEnjoyAsk: "今天要不要練習這一項？",
@@ -5895,6 +5896,10 @@ const UI_TRANSLATIONS = {
     pcTitle: "進步檢測",
     pcIntro: "3分鐘的起點測驗（12題）。幾天後再做一次，看看你進步了多少。",
     pcStart: "開始測驗",
+    pcHide: "隱藏",
+    pcShowAgain: "重新顯示進度檢測",
+    msHideTab: "隱藏此分頁",
+    msHideNote: "你可以隨時在{c}中重新顯示。",
     pcRetake: "再測一次",
     pcRetakeWait: "{n}天後可以再測一次。",
     pcQ: "第 {n} / {total} 題",
@@ -5921,11 +5926,12 @@ const UI_TRANSLATIONS = {
     trialEndedTitle: "你的 3 天 Intensive 試用已結束。現在選擇哪種模式？",
     modeGuideTitle: "學習模式的說明",
     modeGuideIntensive: "🔥 Intensive 模式：完成今天 8 個動作的目標（勾選任務、回答理解檢查、練習、儲存單字等）。",
-    modeGuideLock: "🔒 完成目標之前，Subtitles、Milestones 和 JLPT 會被鎖定。點選被鎖定的分頁會回到行程頁面。達到 8 個後全部解鎖。",
+    modeGuideLock: "🔒 完成目標之前，Milestones 和 JLPT 會被鎖定。點選被鎖定的分頁會回到行程頁面。達到 8 個後全部解鎖。",
     modeGuideEnjoyable: "😊 Enjoyable 模式：沒有目標，也沒有警告。只會顯示溫和的建議，例如「你通常擅長 X，Y 似乎有點難。今天練習 Y 如何？」（有 3 筆以上紀錄時）。",
     modeGuideEscape: "Feedback 分頁和 Mode 按鈕永遠不會被鎖定。想輕鬆一點？隨時可透過 Mode 按鈕切換到 Enjoyable 模式。",
     modeGuideOk: "知道了",
     featureCustomizeBtn: "自訂",
+    menuBtn: "選單",
     feedbackTitle: "💬 意見回饋與想法",
     feedbackSubtitle: "告訴我們你希望我們改進什麼，或是對這個應用程式有什麼不滿意的地方。我們會閱讀每一則留言。",
     feedbackWarning: "萬一發布誹謗、辱罵或歧視性言論，帳號將立即被停用。即使因此產生訴訟，我們也概不負責。",
@@ -5938,10 +5944,8 @@ const UI_TRANSLATIONS = {
     feedbackError: "傳送意見回饋時發生問題，請再試一次。",
     feedbackSubmitting: "傳送中...",
     feedbackSubmit: "送出意見回饋",
-    tabSubtitles: "🎬 字幕",
-    navGoConversation: "💬 前往對話練習",
-    navGoPronunciation: "🗣️ 前往發音練習",
-    navGoSubtitles: "📺 前往字幕",
+    navGoConversation: "💬 前往聽力與會話",
+    navGoPronunciation: "🗣️ 前往聽力與發音",
     navGoContent: "✨ 前往內容練習",
     navGoVocabulary: "📚 前往詞彙",
     savedSetFound: "你有一個之前保存的學習內容。",
@@ -5993,6 +5997,7 @@ const UI_TRANSLATIONS = {
     whatWouldYouLike: "你想要什麼？",
     customizedLesson: "📋 今天的個性化課程",
     howToUse: "❓ 如何使用此應用",
+    howToSection: "本區塊使用方法",
     back: "← 返回",
     howAreYouFeeling: "你今天感覺如何？",
     mood: "心情", moodPlaceholder: "選擇...",
@@ -6123,13 +6128,6 @@ const UI_TRANSLATIONS = {
     readerCardCta: "加入 Chrome（免費）",
     readerCardLater: "以後再說",
     howToTitle: "如何使用此應用",
-    howToSchedule: "你的每週學習計劃，分為每日任務。點擊任務以標記完成並跟踪每週進度。",
-    howToPractice: "根據你貼上的日語文本（文章、字幕、說明）由AI生成的練習——涵蓋詞彙、漢字、文法、閱讀、聽力、會話和發音。點擊「顯示答案」自我檢查。",
-    howToVocab: "搜索任何話題，獲取適合你級別的單字、例句和CLT使用技巧。儲存你想記住的單字。",
-    howToResources: "與你選擇技能匹配的免費（和部分付費）工具，可直接從這裡打開。",
-    howToMilestones: "你實現目標的路線圖。完成每個里程碑時點擊它。",
-    howToEditProfile: "隨時更新你的目標、級別、日程或技能。",
-    howToHelp: "根據你今天的心情、時間和精力獲取個性化計劃。",
       vocabBuilderTitle: "📚 詞彙建構器",
     vocabBuilderDesc: "輸入一個主題，查看日語詞典中的相關單字（English 或 日本語 均可）",
     vocabSearchPlaceholder: "例如：食物、旅行、情感...",
@@ -6174,7 +6172,7 @@ const UI_TRANSLATIONS = {
     contentErrEmpty: "請先貼上一些日語文本（或影片的字幕/簡介）。",
     contentErrNoAct: "無法從該內容產生練習，請嘗試貼上更多文本。",
     contentErrGeneric: "目前無法分析此內容，請再試一次。",
-    convTitle: "對話練習",
+    convTitle: "聽力與會話",
     convDesc: "貼上影片的字幕或逐字稿（例如 YouTube 自帶的「顯示逐字稿」面板）。GAKU 會找出真實的對話交換，讓你先預測並說出下一句話，然後再揭曉參考答案。",
     convPasteLabel: "在此貼上字幕/逐字稿",
     convGenerating: "正在產生對話練習...",
@@ -6184,7 +6182,7 @@ const UI_TRANSLATIONS = {
     convRevealBtn: "顯示參考答案",
     convModelAnswer: "參考答案",
     convAltResponses: "其他說法",
-    pronTitle: "發音練習",
+    pronTitle: "聽力與發音",
     pronListenDesc: "在麥克風附近播放YouTube或任何影片。GAKU會聆聽並逐行記錄聽到的內容,並透過注音假名、羅馬字和翻譯幫助你理解。",
     storeSuspendedTitle: "GAKU Master 已暫時停用",
     storeInviteHint: "如果您有邀請碼,請在下方輸入以繼續使用。",
@@ -6209,7 +6207,7 @@ const UI_TRANSLATIONS = {
     storeAccess1: "1 個月內可使用 GAKU Master 的全部功能",
     storeAccess3: "3 個月內可使用 GAKU Master 的全部功能",
     storeAccess6: "6 個月內可使用 GAKU Master 的全部功能",
-    storeIncludesList: "個人化每週學習計畫\n會話練習\n用你的內容製作練習\n單字本(含讀音和例句)\n發音練習和寫作練習\n假名注音、羅馬字和翻譯輔助",
+    storeIncludesList: "個人化每週學習計畫\n聽力與會話\n用你的內容製作練習\n單字本(含讀音和例句)\n聽力與發音\n寫作練習\n假名注音、羅馬字和翻譯輔助",
     storeMonthly: "按月",
     store3Months: "3個月",
     store6Months: "6個月",
@@ -6252,21 +6250,10 @@ const UI_TRANSLATIONS = {
     speed08: "🐢 0.8倍速",
     speed05: "🐌 0.5倍速",
     translateBtn: "翻譯",
-    subtitlesTitle: "字幕 → 詞彙",
-    subtitlesDesc: "貼上你正在觀看的影片的字幕或逐字稿（例如YouTube自帶的「顯示逐字稿」面板）。雙擊一個詞或拖曳選取一個片語，然後查詢並直接儲存到你的詞彙建構器。",
     subtitlesSourceLabel: "影片標題/來源（可選——用作資料夾名稱）",
     subtitlesSourcePlaceholder: "例如 NHK news 7/2",
-    subtitlesPasteLabel: "在此貼上字幕/逐字稿",
     subtitlesPastePlaceholder: "貼上純文字或 .srt 檔案內容——時間戳記與序號會自動移除。",
-    subtitlesLoadBtn: "載入逐字稿",
-    subtitlesCopyrightNote: "🔒 你貼上的文字僅保存在此瀏覽器的本機儲存空間中，以便稍後繼續——絕不會傳送到伺服器。只有你選擇儲存的特定單詞/片語會被加入你的詞彙建構器。",
-    subtitlesDefaultFolder: "字幕",
     subtitlesLoadNew: "↺ 載入其他逐字稿",
-    subtitlesSavedCount: "本次已儲存：",
-    subtitlesLookupSaveBtn: "🔍 查詢並儲存",
-    subtitlesTooLong: "所選內容太長——請選擇較短的單詞或片語（60個字元以內）。",
-    subtitlesSavedTo: "已儲存到",
-    subtitlesLookupError: "查詢失敗，請再試一次。",
     resAnkiPronDesc: "透過音訊卡片建立語音辨識能力。CLT：聆聽並跟讀。",
     resMisaPronDesc: "實用例句和發音練習。專注於CLT。",
     resOnomappuPronDesc: "全日語講解。可理解輸入——CLT相容性非常高。",
@@ -6407,7 +6394,7 @@ const UI_TRANSLATIONS = {
     // Tutorial feature
     tutorialBtn: "🎓 튜토리얼",
     tutorialWelcomeTitle: "GAKU Master에 오신 것을 환영합니다! 👋",
-    tutorialWelcomeDesc: "5가지 주요 기능을 함께 빠르게 둘러볼까요? 1분이면 충분해요 — 저와 함께 눌러보세요!",
+    tutorialWelcomeDesc: "4가지 주요 기능을 함께 빠르게 둘러볼까요? 1분이면 충분해요 — 저와 함께 눌러보세요!",
     tutorialStartBtn: "투어 시작",
     tutorialSkipBtn: "건너뛰기",
     tutorialStepOf: "{total}단계 중 {current}단계",
@@ -6415,7 +6402,6 @@ const UI_TRANSLATIONS = {
     tutorialNextBtn: "다음 →",
     tutorialScheduleDesc: "이것은 당신만의 맞춤 주간 학습 계획입니다. 아래에서 작업 하나에 체크해 보세요 — 그리고 진행률 바가 채워지는 것을 지켜보세요.",
     tutorialVocabularyDesc: "지금 해보세요: 단어를 하나 검색해서(예: 食べる) 나만의 단어장에 저장해 보세요. 저장한 단어는 언제든지 플래시카드로 복습할 수 있어요.",
-    tutorialSubtitlesDesc: "아래에 영상 링크를 붙여넣어 자막이나 음성을 나만의 듣기·어휘 학습 자료로 만들어 보세요.",
     tutorialResourcesDesc: "아래에서 당신의 레벨에 맞춰 엄선된 자료를 둘러보거나, 콘텐츠를 붙여넣어 나만의 연습 문제를 만들어 보세요.",
     tutorialMilestonesDesc: "이것은 당신의 일본어 목표까지의 로드맵입니다. 다음에 무엇이 있는지 살펴보세요.",
     tutModesTitle: "학습 모드 & 코치",
@@ -6479,6 +6465,19 @@ const UI_TRANSLATIONS = {
     writeErrNotJa: "답안을 일본어로 작성해 주세요.",
     writeErrFail: "답안을 확인하지 못했습니다. 다시 시도해 주세요.",
     tutorialWritingDesc: "지금 해보세요: '따라 쓰기'를 고르고 일본어 문장을 붙여넣은 뒤 글자를 한 획씩 쓰세요. GAKU가 획순을 확인합니다. 또는 '질문'을 고르고 쓰기 문제를 붙여넣어 답을 입력하면, GAKU가 문제에 맞는지 알려 주고 맞지 않으면 모범 답안을 보여 줍니다.",
+    readTitle: "읽기",
+    readDesc: "레벨을 고르고 읽기 사이트를 열어 보세요. 컴퓨터에서는 GAKU Reader로 모르는 단어의 뜻을 볼 수 있어요.",
+    readYourLevel: "내 레벨",
+    readTagQuiz: "문제 포함",
+    readTagStory: "이야기",
+    readTagArticle: "기사",
+    readDescTadoku: "레벨별 무료 이야기책입니다. 레벨 {lv}을(를) 고르세요.",
+    readDescJNihongo: "후리가나와 독해 문제가 있는 짧은 글입니다.",
+    readDescWatanoc: "쉬운 일본어로 쓴 일본 관련 무료 웹 매거진입니다.",
+    readDescMatchaEasy: "여행과 문화 기사를 후리가나가 있는 쉬운 일본어로 읽을 수 있어요.",
+    readDescMatchaJp: "여행과 문화 기사를 자연스러운 일본어로 읽을 수 있어요.",
+    readDescAozora: "무료로 읽는 일본 고전 소설과 수필입니다. 어렵지만 내용이 풍부해요.",
+    tutorialReadingDesc: "레벨을 고른 다음 읽기 사이트를 하나 열고 짧은 글을 하나 읽어 보세요.",
     copyDesc: "일본어 문장을 붙여넣고 한 글자씩 따라 쓰세요. 손가락이나 마우스로 한 획씩 쓰면 GAKU가 획순과 모양을 확인하고 올바른 쓰는 법을 알려 줍니다.",
     copyLabel: "따라 쓸 글",
     copyPlaceholder: "여기에 일본어 글을 붙여넣으세요 (한 번에 최대 30자 연습)…",
@@ -6503,7 +6502,7 @@ const UI_TRANSLATIONS = {
     copyWeak: "다시 연습하기",
     copyNewText: "새 글",
     tutorialCompleteTitle: "완료! 🎉",
-    tutorialCompleteDesc: "GAKU Master의 5가지 주요 기능을 모두 살펴보셨습니다. 🎓 튜토리얼 버튼을 통해 언제든 다시 볼 수 있어요.",
+    tutorialCompleteDesc: "GAKU Master의 4가지 주요 기능을 모두 살펴보셨습니다.",
     tutorialCompleteBtn: "학습 시작하기",
     tutorialReaderCta: "📬 이메일에서 GAKU Reader를 받아보세요!",
     featurePickerTitle: "원하는 기능을 선택하세요",
@@ -6543,7 +6542,7 @@ const UI_TRANSLATIONS = {
     ivWarnOk: "네, 진지하게 하겠습니다",
     ivWarnBack: "다른 모드 선택",
     ivGuideTitle: "Intensive 모드 데이터 보는 법",
-    ivGuideItems: "🔥 오늘의 목표 — 오늘의 학습 행동 8개 중 몇 개를 마쳤는지 보여 줍니다. 8개가 되면 잠긴 탭이 열립니다.||⏱ 카드 뒤집기 속도 / 오늘 본 단어 — 카드 뒤집기 속도는 단어 카드를 뒤집는 데 보통 걸리는 시간(최근 2주의 중앙값)입니다. 5초 이내면 좋고, 6초 이상이면 단어가 천천히 떠오른다는 뜻입니다. ‘오늘 본 단어’는 오늘 본 카드 수입니다.||🗣 Pronunciation Practice — 최근 발음 시도 중 맞은 비율입니다. 70% 미만이면 더 연습이 필요합니다.||✍️ Writing Practice — 최근 2주 동안 실수 없이 쓴 글자와 서술형 답변의 비율입니다.||✏️ 획 정확도 — 쓴 모든 획 중 순서와 모양이 맞은 비율입니다.||🎤 Speaking — 말한 답변 중 문법이나 단어 실수가 없었던 비율입니다.||📋 단어별 / 글자별 — 이 목록을 열면 단어마다의 속도와 글자마다의 정확도를 볼 수 있습니다. 노란색은 약점(6초 이상 또는 70% 미만)입니다. ×2는 두 번 시도했다는 뜻입니다.||🎯 코치 조언 — 최근 2주 기록을 바탕으로 오늘의 중점을 제안합니다: 가장 자주 하는 실수 유형(조사, 동사 활용, 단어 선택, 어순, 표기), 계속 틀리는 단어, 다시 써야 할 글자. ‘Let's go’를 누르면 바로 연습할 수 있습니다.||ℹ️ 알아 두세요 — 대시(–)는 아직 데이터가 부족하다는 뜻입니다. 기록은 이 기기에 저장됩니다. 코치의 ‘보는 법’ 버튼으로 이 안내를 언제든 다시 볼 수 있습니다.",
+    ivGuideItems: "🔥 오늘의 목표 — 오늘의 학습 행동 8개 중 몇 개를 마쳤는지 보여 줍니다. 8개가 되면 잠긴 탭이 열립니다.||⏱ 카드 뒤집기 속도 / 오늘 본 단어 — 카드 뒤집기 속도는 단어 카드를 뒤집는 데 보통 걸리는 시간(최근 2주의 중앙값)입니다. 5초 이내면 좋고, 6초 이상이면 단어가 천천히 떠오른다는 뜻입니다. ‘오늘 본 단어’는 오늘 본 카드 수입니다.||🗣 듣기 & 발음 — 최근 발음 시도 중 맞은 비율입니다. 70% 미만이면 더 연습이 필요합니다.||✍️ Writing Practice — 최근 2주 동안 실수 없이 쓴 글자와 서술형 답변의 비율입니다.||✏️ 획 정확도 — 쓴 모든 획 중 순서와 모양이 맞은 비율입니다.||🎤 Speaking — 말한 답변 중 문법이나 단어 실수가 없었던 비율입니다.||📋 단어별 / 글자별 — 이 목록을 열면 단어마다의 속도와 글자마다의 정확도를 볼 수 있습니다. 노란색은 약점(6초 이상 또는 70% 미만)입니다. ×2는 두 번 시도했다는 뜻입니다.||🎯 코치 조언 — 최근 2주 기록을 바탕으로 오늘의 중점을 제안합니다: 가장 자주 하는 실수 유형(조사, 동사 활용, 단어 선택, 어순, 표기), 계속 틀리는 단어, 다시 써야 할 글자. ‘Let's go’를 누르면 바로 연습할 수 있습니다.||ℹ️ 알아 두세요 — 대시(–)는 아직 데이터가 부족하다는 뜻입니다. 기록은 이 기기에 저장됩니다. 코치의 ‘보는 법’ 버튼으로 이 안내를 언제든 다시 볼 수 있습니다.",
     ivGuideOk: "알겠습니다, 시작할게요",
     ivGuideBtn: "ℹ️ 보는 법",
     coachEnjoyAsk: "오늘 이 부분을 연습해 볼까요?",
@@ -6555,6 +6554,10 @@ const UI_TRANSLATIONS = {
     pcTitle: "실력 변화 체크",
     pcIntro: "3분짜리 시작 점검(12문제)입니다. 며칠 뒤 다시 풀어 얼마나 늘었는지 확인해 보세요.",
     pcStart: "점검 시작",
+    pcHide: "숨기기",
+    pcShowAgain: "진도 체크 다시 보기",
+    msHideTab: "이 탭 숨기기",
+    msHideNote: "언제든지 {c}에서 다시 표시할 수 있어요.",
     pcRetake: "다시 풀기",
     pcRetakeWait: "{n}일 후에 다시 풀 수 있어요.",
     pcQ: "{n} / {total}번 문제",
@@ -6581,11 +6584,12 @@ const UI_TRANSLATIONS = {
     trialEndedTitle: "Intensive 모드 3일 체험이 끝났어요. 이제 어떤 모드로 할까요?",
     modeGuideTitle: "학습 모드 안내",
     modeGuideIntensive: "🔥 Intensive 모드: 오늘의 목표 8회 활동(과제 체크, 이해 확인 답하기, 연습, 단어 저장 등)을 끝내세요.",
-    modeGuideLock: "🔒 목표를 달성할 때까지 Subtitles, Milestones, JLPT 탭은 잠깁니다. 잠긴 탭을 누르면 스케줄 화면으로 돌아갑니다. 8회를 채우면 모두 열립니다.",
+    modeGuideLock: "🔒 목표를 달성할 때까지 Milestones, JLPT 탭은 잠깁니다. 잠긴 탭을 누르면 스케줄 화면으로 돌아갑니다. 8회를 채우면 모두 열립니다.",
     modeGuideEnjoyable: "😊 Enjoyable 모드: 목표도 경고도 없습니다. \"보통 X는 잘하지만 Y는 조금 어려워 보여요. 오늘은 Y는 어때요?\" 같은 부드러운 제안만 보입니다(기록이 3회 이상일 때).",
     modeGuideEscape: "Feedback 탭과 Mode 버튼은 절대 잠기지 않습니다. 더 편하게 하고 싶다면 Mode 버튼에서 언제든 Enjoyable 모드로 바꿀 수 있어요.",
     modeGuideOk: "확인",
     featureCustomizeBtn: "맞춤 설정",
+    menuBtn: "메뉴",
     feedbackTitle: "💬 피드백 및 의견",
     feedbackSubtitle: "개선했으면 하는 점이나 앱에서 불편한 점을 알려주세요. 모든 메시지를 읽습니다.",
     feedbackWarning: "만약 명예훼손, 욕설, 차별적 표현을 작성할 경우 계정이 즉시 정지됩니다. 소송이 발생하더라도 일체의 책임을 지지 않습니다.",
@@ -6598,10 +6602,8 @@ const UI_TRANSLATIONS = {
     feedbackError: "피드백 전송 중 문제가 발생했습니다. 다시 시도해 주세요.",
     feedbackSubmitting: "전송 중...",
     feedbackSubmit: "피드백 제출",
-    tabSubtitles: "🎬 자막",
-    navGoConversation: "💬 회화 연습으로 이동",
-    navGoPronunciation: "🗣️ 발음 연습으로 이동",
-    navGoSubtitles: "📺 자막으로 이동",
+    navGoConversation: "💬 듣기 & 회화로 이동",
+    navGoPronunciation: "🗣️ 듣기 & 발음으로 이동",
     navGoContent: "✨ 콘텐츠 학습으로 이동",
     navGoVocabulary: "📚 단어장으로 이동",
     savedSetFound: "이전에 저장된 학습 세트가 있습니다.",
@@ -6653,6 +6655,7 @@ const UI_TRANSLATIONS = {
     whatWouldYouLike: "무엇을 원하세요?",
     customizedLesson: "📋 오늘의 맞춤 레슨",
     howToUse: "❓ 이 앱 사용 방법",
+    howToSection: "이 섹션 사용 방법",
     back: "← 뒤로",
     howAreYouFeeling: "오늘 기분이 어떠세요?",
     mood: "기분", moodPlaceholder: "선택...",
@@ -6783,13 +6786,6 @@ const UI_TRANSLATIONS = {
     readerCardCta: "Chrome에 추가 (무료)",
     readerCardLater: "나중에",
     howToTitle: "이 앱 사용 방법",
-    howToSchedule: "주간 학습 계획, 일별 과제로 나뉩니다. 과제를 눌러 완료 표시하고 주간 진도를 추적하세요.",
-    howToPractice: "붙여넣은 일본어 텍스트(기사, 자막, 캡션)를 기반으로 AI가 생성한 연습문제 — 어휘, 한자, 문법, 독해, 듣기, 회화, 발음을 다룹니다. '답 보기'를 눌러 확인하세요.",
-    howToVocab: "어떤 주제든 검색하여 레벨에 맞는 단어와 예문을 확인하세요. 기억하고 싶은 단어를 저장하세요.",
-    howToResources: "선택한 스킬과 일치하는 무료(및 일부 유료) 도구 — 여기서 바로 열어보세요.",
-    howToMilestones: "목표를 향한 로드맵. 각 마일스톤을 완료할 때 눌러주세요.",
-    howToEditProfile: "목표, 레벨, 일정 또는 스킬을 언제든지 업데이트하세요.",
-    howToHelp: "오늘의 기분, 시간, 에너지를 기반으로 개인화된 계획을 받으세요.",
       vocabBuilderTitle: "📚 어휘 빌더",
     vocabBuilderDesc: "주제를 입력하면 일본어 사전에서 관련 단어를 확인할 수 있습니다 (English 또는 日本語 가능)",
     vocabSearchPlaceholder: "예: 음식, 여행, 감정...",
@@ -6834,7 +6830,7 @@ const UI_TRANSLATIONS = {
     contentErrEmpty: "먼저 일본어 텍스트(또는 영상의 자막/설명)를 붙여넣어 주세요.",
     contentErrNoAct: "이 콘텐츠로는 활동을 생성할 수 없습니다. 더 많은 텍스트를 붙여넣어 보세요.",
     contentErrGeneric: "지금은 이 콘텐츠를 분석할 수 없습니다. 다시 시도해 주세요.",
-    convTitle: "회화 연습",
+    convTitle: "듣기 & 회화",
     convDesc: "영상의 자막이나 대본을 붙여넣으세요(예: YouTube의 “대본 보기” 패널). GAKU가 실제 대화 교환을 찾아내어, 모범 답안을 보여주기 전에 다음 줄을 예측하고 직접 말해볼 수 있게 해줍니다.",
     convPasteLabel: "여기에 자막/대본을 붙여넣으세요",
     convGenerating: "회화 연습 만들는 중...",
@@ -6844,7 +6840,7 @@ const UI_TRANSLATIONS = {
     convRevealBtn: "모범 답안 보기",
     convModelAnswer: "모범 답안",
     convAltResponses: "다른 말하는 방법",
-    pronTitle: "발음 연습",
+    pronTitle: "듣기 & 발음",
     pronListenDesc: "마이크 가까이에서 YouTube 등 아무 영상이나 소리를 켜고 재생하세요. GAKU가 듣고 들리는 내용을 한 줄씩 적어 주며, 후리가나·로마자·번역으로 이해를 도와줍니다.",
     storeSuspendedTitle: "GAKU Master가 일시적으로 중지되었습니다",
     storeInviteHint: "초대 코드가 있다면 아래에 입력하고 계속하세요.",
@@ -6869,7 +6865,7 @@ const UI_TRANSLATIONS = {
     storeAccess1: "1개월 동안 GAKU Master의 모든 기능 이용",
     storeAccess3: "3개월 동안 GAKU Master의 모든 기능 이용",
     storeAccess6: "6개월 동안 GAKU Master의 모든 기능 이용",
-    storeIncludesList: "맞춤형 주간 학습 계획\n회화 연습\n내 콘텐츠로 학습 활동 만들기\n읽기와 예문이 있는 단어장\n발음 연습 및 쓰기 연습\n후리가나, 로마자, 번역 도움",
+    storeIncludesList: "맞춤형 주간 학습 계획\n듣기 & 회화\n내 콘텐츠로 학습 활동 만들기\n읽기와 예문이 있는 단어장\n듣기 & 발음\n쓰기 연습\n후리가나, 로마자, 번역 도움",
     storeMonthly: "월간",
     store3Months: "3개월",
     store6Months: "6개월",
@@ -6912,21 +6908,10 @@ const UI_TRANSLATIONS = {
     speed08: "🐢 0.8배속",
     speed05: "🐌 0.5배속",
     translateBtn: "번역",
-    subtitlesTitle: "자막 → 단어",
-    subtitlesDesc: "이미 보고 있는 영상의 자막이나 스크립트를 붙여넣으세요 (예: YouTube 자체의 \"스크립트 표시\" 패널). 단어를 더블클릭하거나 드래그하여 구문을 선택한 다음 검색하여 단어장에 바로 저장하세요.",
     subtitlesSourceLabel: "영상 제목/출처 (선택 사항 — 폴더 이름으로 사용됨)",
     subtitlesSourcePlaceholder: "예: NHK news 7/2",
-    subtitlesPasteLabel: "여기에 자막/스크립트를 붙여넣으세요",
     subtitlesPastePlaceholder: "일반 텍스트나 .srt 파일 내용을 붙여넣으세요 — 타임스탬프와 큐 번호는 자동으로 제거됩니다.",
-    subtitlesLoadBtn: "스크립트 불러오기",
-    subtitlesCopyrightNote: "🔒 여기에 붙여넣은 텍스트는 나중에 이어서 학습할 수 있도록 이 브라우저의 로컬 저장소에만 저장되며 — 서버로 전송되지 않습니다. 저장하기로 선택한 특정 단어/구문만 단어장에 추가됩니다.",
-    subtitlesDefaultFolder: "자막",
     subtitlesLoadNew: "↺ 다른 스크립트 불러오기",
-    subtitlesSavedCount: "이번 세션에 저장됨:",
-    subtitlesLookupSaveBtn: "🔍 검색 후 저장",
-    subtitlesTooLong: "선택한 내용이 너무 깁니다 — 더 짧은 단어나 구문을 선택하세요 (약 60자 이내).",
-    subtitlesSavedTo: "저장됨:",
-    subtitlesLookupError: "검색에 실패했습니다. 다시 시도해 주세요.",
     resAnkiPronDesc: "오디오 플래시카드로 발음 인식력을 기르세요. CLT: 듣고 따라 말하기.",
     resMisaPronDesc: "실용적인 예문과 발음 연습. CLT 중심.",
     resOnomappuPronDesc: "일본어로만 설명. 이해 가능한 입력 — CLT 호환성 매우 높음.",
@@ -7067,7 +7052,7 @@ const UI_TRANSLATIONS = {
     // Tutorial feature
     tutorialBtn: "🎓 บทแนะนำ",
     tutorialWelcomeTitle: "ยินดีต้อนรับสู่ GAKU Master! 👋",
-    tutorialWelcomeDesc: "มาชมฟีเจอร์หลักทั้ง 5 อย่างรวดเร็วไปด้วยกันนะ ใช้เวลาแค่นาทีเดียว — กดตามมาได้เลย!",
+    tutorialWelcomeDesc: "มาชมฟีเจอร์หลักทั้ง 4 อย่างรวดเร็วไปด้วยกันนะ ใช้เวลาแค่นาทีเดียว — กดตามมาได้เลย!",
     tutorialStartBtn: "เริ่มทัวร์",
     tutorialSkipBtn: "ข้าม",
     tutorialStepOf: "ขั้นตอนที่ {current} จาก {total}",
@@ -7075,7 +7060,6 @@ const UI_TRANSLATIONS = {
     tutorialNextBtn: "ถัดไป →",
     tutorialScheduleDesc: "นี่คือแผนการเรียนรายสัปดาห์ที่ปรับให้เหมาะกับคุณ ลองทำเครื่องหมายงานด้านล่างสักหนึ่งอย่าง แล้วดูแถบความคืบหน้าค่อย ๆ เต็มขึ้น",
     tutorialVocabularyDesc: "ลองเลย: ค้นหาคำศัพท์หนึ่งคำ (เช่น 食べる) แล้วบันทึกลงในชุดคำศัพท์ของคุณ คุณสามารถทบทวนคำที่บันทึกไว้ได้ทุกเมื่อด้วยแฟลชการ์ด",
-    tutorialSubtitlesDesc: "วางลิงก์วิดีโอด้านล่าง แล้วเปลี่ยนคำบรรยายหรือเสียงพูดให้กลายเป็นแบบฝึกฟังและคำศัพท์ของคุณเอง",
     tutorialResourcesDesc: "ลองดูแหล่งเรียนรู้ที่คัดสรรมาให้เหมาะกับระดับของคุณด้านล่าง หรือวางเนื้อหาเพื่อสร้างแบบฝึกหัดของคุณเอง",
     tutorialMilestonesDesc: "นี่คือแผนที่นำทางสู่เป้าหมายภาษาญี่ปุ่นของคุณ ลองดูว่าอะไรจะตามมาต่อไป",
     tutModesTitle: "โหมดการเรียนและโค้ช",
@@ -7139,6 +7123,19 @@ const UI_TRANSLATIONS = {
     writeErrNotJa: "กรุณาเขียนคำตอบเป็นภาษาญี่ปุ่น",
     writeErrFail: "ตรวจคำตอบไม่สำเร็จ กรุณาลองอีกครั้ง",
     tutorialWritingDesc: "ลองเลย: เลือก “คัดลอกเขียน” วางประโยคภาษาญี่ปุ่น แล้วเขียนทีละตัวอักษรทีละขีด GAKU จะตรวจลำดับขีดให้ หรือเลือก “คำถาม” วางโจทย์การเขียน พิมพ์คำตอบ แล้ว GAKU จะบอกว่าตรงกับโจทย์หรือไม่ (ถ้าไม่ตรงจะแสดงคำตอบตัวอย่าง)",
+    readTitle: "การอ่าน",
+    readDesc: "เลือกระดับของคุณแล้วเปิดเว็บไซต์สำหรับอ่าน บนคอมพิวเตอร์ GAKU Reader จะแสดงความหมายของคำที่คุณไม่รู้",
+    readYourLevel: "ระดับของคุณ",
+    readTagQuiz: "มีคำถาม",
+    readTagStory: "นิทาน",
+    readTagArticle: "บทความ",
+    readDescTadoku: "หนังสือเรื่องสั้นฟรีแบ่งตามระดับ เลือกระดับ {lv}",
+    readDescJNihongo: "บทความสั้นพร้อมฟุริงานะและคำถามวัดความเข้าใจ",
+    readDescWatanoc: "เว็บแมกกาซีนฟรีเกี่ยวกับญี่ปุ่น เขียนด้วยภาษาญี่ปุ่นง่าย ๆ",
+    readDescMatchaEasy: "บทความท่องเที่ยวและวัฒนธรรมภาษาญี่ปุ่นง่าย ๆ พร้อมฟุริงานะ",
+    readDescMatchaJp: "บทความท่องเที่ยวและวัฒนธรรมด้วยภาษาญี่ปุ่นแบบธรรมชาติ",
+    readDescAozora: "นิยายและความเรียงคลาสสิกของญี่ปุ่นอ่านฟรี ท้าทายและเนื้อหาเข้มข้น",
+    tutorialReadingDesc: "เลือกระดับของคุณ เปิดเว็บไซต์สำหรับอ่านหนึ่งแห่ง แล้วอ่านข้อความสั้น ๆ หนึ่งเรื่อง",
     copyDesc: "วางประโยคภาษาญี่ปุ่นแล้วคัดลอกทีละตัวอักษร เขียนแต่ละขีดด้วยนิ้วหรือเมาส์ GAKU จะตรวจลำดับขีดและรูปทรง และแสดงวิธีเขียนที่ถูกต้อง",
     copyLabel: "ข้อความที่จะคัดลอก",
     copyPlaceholder: "วางข้อความภาษาญี่ปุ่นที่นี่ (ฝึกครั้งละไม่เกิน 30 ตัวอักษร)…",
@@ -7163,7 +7160,7 @@ const UI_TRANSLATIONS = {
     copyWeak: "ฝึกตัวเหล่านี้อีกครั้ง",
     copyNewText: "ข้อความใหม่",
     tutorialCompleteTitle: "เสร็จเรียบร้อย! 🎉",
-    tutorialCompleteDesc: "คุณได้ชมฟีเจอร์หลักทั้ง 5 ของ GAKU Master แล้ว สามารถดูทัวร์นี้ซ้ำได้ทุกเมื่อผ่านปุ่ม 🎓 บทแนะนำ",
+    tutorialCompleteDesc: "คุณได้ชมฟีเจอร์หลักทั้ง 4 ของ GAKU Master แล้ว",
     tutorialCompleteBtn: "เริ่มเรียนเลย",
     tutorialReaderCta: "📬 รับ GAKU Reader ทางอีเมล!",
     featurePickerTitle: "เลือกฟีเจอร์ที่คุณต้องการ",
@@ -7203,7 +7200,7 @@ const UI_TRANSLATIONS = {
     ivWarnOk: "โอเค ฉันจริงจัง",
     ivWarnBack: "เลือกโหมดอื่น",
     ivGuideTitle: "วิธีอ่านข้อมูลโหมด Intensive",
-    ivGuideItems: "🔥 เป้าหมายวันนี้ — แสดงว่าคุณทำกิจกรรมการเรียนวันนี้ครบกี่ข้อจาก 8 ข้อ เมื่อครบ 8 แท็บที่ล็อกจะเปิด||⏱ ความเร็วพลิกการ์ด / คำที่เห็นวันนี้ — ความเร็วพลิกการ์ดคือเวลาที่คุณใช้พลิกการ์ดคำศัพท์โดยทั่วไป (ค่ามัธยฐาน 2 สัปดาห์ล่าสุด) ต่ำกว่า 5 วินาทีถือว่าดี 6 วินาทีขึ้นไปแปลว่านึกคำช้า “คำที่เห็นวันนี้” นับจำนวนการ์ดที่ดูวันนี้||🗣 Pronunciation Practice — สัดส่วนการลองออกเสียงล่าสุดที่ถูกต้อง ต่ำกว่า 70% ควรฝึกเพิ่ม||✍️ Writing Practice — สัดส่วนตัวอักษรและคำตอบที่เขียนถูกโดยไม่มีข้อผิดพลาดใน 2 สัปดาห์ล่าสุด||✏️ ความแม่นยำของเส้น — จากทุกเส้นที่คุณเขียน สัดส่วนที่ลำดับและรูปร่างถูกต้อง||🎤 Speaking — สัดส่วนคำตอบที่พูดโดยไม่มีข้อผิดพลาดด้านไวยากรณ์หรือคำศัพท์||📋 รายคำ / รายตัวอักษร — เปิดรายการเหล่านี้เพื่อดูความเร็วของแต่ละคำและความแม่นยำของแต่ละตัวอักษร สีเหลืองคือจุดอ่อน (6 วินาทีขึ้นไป หรือต่ำกว่า 70%) ×2 หมายถึงลองสองครั้ง||🎯 คำแนะนำจากโค้ช — จากข้อมูล 2 สัปดาห์ล่าสุด โค้ชแนะนำจุดเน้นของวันนี้: ประเภทข้อผิดพลาดที่พบบ่อยที่สุด (คำช่วย การผันกริยา การเลือกคำ ลำดับคำ การสะกด) คำที่ผิดซ้ำ ๆ หรือตัวอักษรที่ควรเขียนอีกครั้ง แตะ “Let's go” เพื่อฝึกทันที||ℹ️ ควรรู้ — เครื่องหมาย (–) หมายถึงยังมีข้อมูลไม่พอ บันทึกของคุณเก็บไว้ในอุปกรณ์นี้ คุณอ่านคู่มือนี้ซ้ำได้ทุกเมื่อด้วยปุ่ม “วิธีอ่าน” ในโค้ช",
+    ivGuideItems: "🔥 เป้าหมายวันนี้ — แสดงว่าคุณทำกิจกรรมการเรียนวันนี้ครบกี่ข้อจาก 8 ข้อ เมื่อครบ 8 แท็บที่ล็อกจะเปิด||⏱ ความเร็วพลิกการ์ด / คำที่เห็นวันนี้ — ความเร็วพลิกการ์ดคือเวลาที่คุณใช้พลิกการ์ดคำศัพท์โดยทั่วไป (ค่ามัธยฐาน 2 สัปดาห์ล่าสุด) ต่ำกว่า 5 วินาทีถือว่าดี 6 วินาทีขึ้นไปแปลว่านึกคำช้า “คำที่เห็นวันนี้” นับจำนวนการ์ดที่ดูวันนี้||🗣 การฟังและการออกเสียง — สัดส่วนการลองออกเสียงล่าสุดที่ถูกต้อง ต่ำกว่า 70% ควรฝึกเพิ่ม||✍️ Writing Practice — สัดส่วนตัวอักษรและคำตอบที่เขียนถูกโดยไม่มีข้อผิดพลาดใน 2 สัปดาห์ล่าสุด||✏️ ความแม่นยำของเส้น — จากทุกเส้นที่คุณเขียน สัดส่วนที่ลำดับและรูปร่างถูกต้อง||🎤 Speaking — สัดส่วนคำตอบที่พูดโดยไม่มีข้อผิดพลาดด้านไวยากรณ์หรือคำศัพท์||📋 รายคำ / รายตัวอักษร — เปิดรายการเหล่านี้เพื่อดูความเร็วของแต่ละคำและความแม่นยำของแต่ละตัวอักษร สีเหลืองคือจุดอ่อน (6 วินาทีขึ้นไป หรือต่ำกว่า 70%) ×2 หมายถึงลองสองครั้ง||🎯 คำแนะนำจากโค้ช — จากข้อมูล 2 สัปดาห์ล่าสุด โค้ชแนะนำจุดเน้นของวันนี้: ประเภทข้อผิดพลาดที่พบบ่อยที่สุด (คำช่วย การผันกริยา การเลือกคำ ลำดับคำ การสะกด) คำที่ผิดซ้ำ ๆ หรือตัวอักษรที่ควรเขียนอีกครั้ง แตะ “Let's go” เพื่อฝึกทันที||ℹ️ ควรรู้ — เครื่องหมาย (–) หมายถึงยังมีข้อมูลไม่พอ บันทึกของคุณเก็บไว้ในอุปกรณ์นี้ คุณอ่านคู่มือนี้ซ้ำได้ทุกเมื่อด้วยปุ่ม “วิธีอ่าน” ในโค้ช",
     ivGuideOk: "เข้าใจแล้ว เริ่มเรียน",
     ivGuideBtn: "ℹ️ วิธีอ่าน",
     coachEnjoyAsk: "วันนี้อยากลองฝึกเรื่องนี้ไหม?",
@@ -7215,6 +7212,10 @@ const UI_TRANSLATIONS = {
     pcTitle: "ตรวจความก้าวหน้า",
     pcIntro: "แบบทดสอบเริ่มต้น 3 นาที (12 ข้อ) ลองทำอีกครั้งในอีกไม่กี่วันเพื่อดูว่าก้าวหน้าแค่ไหน",
     pcStart: "เริ่มทดสอบ",
+    pcHide: "ซ่อน",
+    pcShowAgain: "แสดงการตรวจความก้าวหน้าอีกครั้ง",
+    msHideTab: "ซ่อนแท็บนี้",
+    msHideNote: "คุณสามารถแสดงอีกครั้งได้ทุกเมื่อที่ {c}",
     pcRetake: "ทำอีกครั้ง",
     pcRetakeWait: "ทำซ้ำได้ในอีก {n} วัน",
     pcQ: "ข้อที่ {n} / {total}",
@@ -7241,11 +7242,12 @@ const UI_TRANSLATIONS = {
     trialEndedTitle: "การทดลองโหมด Intensive 3 วันสิ้นสุดแล้ว ตอนนี้จะเลือกโหมดไหน?",
     modeGuideTitle: "โหมดการเรียนทำงานอย่างไร",
     modeGuideIntensive: "🔥 โหมด Intensive: ทำเป้าหมายวันนี้ให้ครบ 8 กิจกรรม (ติ๊กงาน ตอบแบบตรวจความเข้าใจ ฝึก บันทึกคำศัพท์ ฯลฯ)",
-    modeGuideLock: "🔒 จนกว่าจะทำเป้าหมายครบ แท็บ Subtitles, Milestones และ JLPT จะถูกล็อก แตะแท็บที่ล็อกแล้วจะกลับไปที่ตารางเรียน เมื่อครบ 8 ทุกอย่างจะปลดล็อก",
+    modeGuideLock: "🔒 จนกว่าจะทำเป้าหมายครบ แท็บ Milestones และ JLPT จะถูกล็อก แตะแท็บที่ล็อกแล้วจะกลับไปที่ตารางเรียน เมื่อครบ 8 ทุกอย่างจะปลดล็อก",
     modeGuideEnjoyable: "😊 โหมด Enjoyable: ไม่มีเป้าหมายและไม่มีคำเตือน จะเห็นเพียงคำแนะนำเบา ๆ เช่น \"ปกติคุณเก่ง X แต่ Y ดูจะยากไปหน่อย วันนี้ลอง Y ไหม?\" (เมื่อมีบันทึกตั้งแต่ 3 ครั้งขึ้นไป)",
     modeGuideEscape: "แท็บ Feedback และปุ่ม Mode จะไม่ถูกล็อกเลย อยากเรียนสบาย ๆ ขึ้น? สลับเป็นโหมด Enjoyable ได้ทุกเมื่อจากปุ่ม Mode",
     modeGuideOk: "เข้าใจแล้ว",
     featureCustomizeBtn: "ปรับแต่ง",
+    menuBtn: "เมนู",
     feedbackTitle: "💬 ความคิดเห็นและข้อเสนอแนะ",
     feedbackSubtitle: "บอกเราว่าคุณอยากให้ปรับปรุงอะไร หรือมีอะไรที่กวนใจคุณเกี่ยวกับแอปนี้ เราจะอ่านทุกข้อความ",
     feedbackWarning: "หากคุณโพสต์ข้อความหมิ่นประมาท คำหยาบคาย หรือถ้อยคำเลือกปฏิบัติ บัญชีของคุณจะถูกระงับทันที เราจะไม่รับผิดชอบใด ๆ แม้จะเกิดการฟ้องร้อง",
@@ -7258,10 +7260,8 @@ const UI_TRANSLATIONS = {
     feedbackError: "เกิดข้อผิดพลาดในการส่งความคิดเห็น กรุณาลองใหม่อีกครั้ง",
     feedbackSubmitting: "กำลังส่ง...",
     feedbackSubmit: "ส่งความคิดเห็น",
-    tabSubtitles: "🎬 คำบรรยาย",
-    navGoConversation: "💬 ไปที่การฝึกสนทนา",
-    navGoPronunciation: "🗣️ ไปที่การฝึกออกเสียง",
-    navGoSubtitles: "📺 ไปที่คำบรรยาย",
+    navGoConversation: "💬 ไปที่การฟังและการสนทนา",
+    navGoPronunciation: "🗣️ ไปที่การฟังและการออกเสียง",
     navGoContent: "✨ ไปที่การฝึกจากเนื้อหา",
     navGoVocabulary: "📚 ไปที่คำศัพท์",
     savedSetFound: "คุณมีชุดการเรียนที่บันทึกไว้ก่อนหน้านี้",
@@ -7313,6 +7313,7 @@ const UI_TRANSLATIONS = {
     whatWouldYouLike: "คุณต้องการอะไร?",
     customizedLesson: "📋 บทเรียนที่ปรับแต่งสำหรับวันนี้",
     howToUse: "❓ วิธีใช้แอปนี้",
+    howToSection: "วิธีใช้ส่วนนี้",
     back: "← กลับ",
     howAreYouFeeling: "วันนี้คุณรู้สึกอย่างไร?",
     mood: "อารมณ์", moodPlaceholder: "เลือก...",
@@ -7443,13 +7444,6 @@ const UI_TRANSLATIONS = {
     readerCardCta: "เพิ่มใน Chrome (ฟรี)",
     readerCardLater: "ไว้ก่อน",
     howToTitle: "วิธีใช้แอปนี้",
-    howToSchedule: "แผนการเรียนรายสัปดาห์ แบ่งเป็นงานรายวัน แตะงานเพื่อทำเครื่องหมายว่าเสร็จแล้วและติดตามความคืบหน้า",
-    howToPractice: "แบบฝึกหัดที่สร้างโดย AI จากข้อความภาษาญี่ปุ่นที่คุณวาง (บทความ คำบรรยาย แคปชั่น) — ครอบคลุมคำศัพท์ คันจิ ไวยากรณ์ การอ่าน การฟัง การสนทนา และการออกเสียง แตะ 'ดูคำตอบ' เพื่อตรวจสอบ",
-    howToVocab: "ค้นหาหัวข้อใดก็ได้เพื่อรับคำศัพท์ที่เหมาะกับระดับพร้อมประโยคตัวอย่าง บันทึกคำที่ต้องการจำ",
-    howToResources: "เครื่องมือฟรี (และบางส่วนเสียเงิน) ที่ตรงกับทักษะที่คุณเลือก",
-    howToMilestones: "แผนที่เส้นทางสู่เป้าหมายของคุณ แตะแต่ละหมุดเมื่อทำสำเร็จ",
-    howToEditProfile: "อัปเดตเป้าหมาย ระดับ ตาราง หรือทักษะได้ตลอดเวลา",
-    howToHelp: "รับแผนส่วนตัวสำหรับวันนี้ตามอารมณ์ เวลา และพลังงานของคุณ",
       vocabBuilderTitle: "📚 ตัวสร้างคำศัพท์",
     vocabBuilderDesc: "ป้อนหัวข้อเพื่อดูคำที่เกี่ยวข้องจากพจนานุกรมภาษาญี่ปุ่น (English หรือ 日本語 ได้)",
     vocabSearchPlaceholder: "เช่น อาหาร การเดินทาง อารมณ์...",
@@ -7494,7 +7488,7 @@ const UI_TRANSLATIONS = {
     contentErrEmpty: "กรุณาวางข้อความภาษาญี่ปุ่น (หรือคำบรรยาย/คำอธิบายวิดีโอ) ก่อน",
     contentErrNoAct: "ไม่สามารถสร้างกิจกรรมจากเนื้อหานี้ได้ ลองวางข้อความเพิ่มเติม",
     contentErrGeneric: "ไม่สามารถวิเคราะห์เนื้อหานี้ได้ในขณะนี้ กรุณาลองอีกครั้ง",
-    convTitle: "ฝึกบทสนทนา",
+    convTitle: "การฟังและการสนทนา",
     convDesc: "วางคำบรรยายหรือบทสนทนาของวิดีโอ (เช่น แผง “แสดงบทสนทนา” ของ YouTube) GAKU จะค้นหาบทสนทนาจริง และให้คุณคาดเดา — และพูดออกมา — ประโยคถัดไป ก่อนเฉลยคำตอบตัวอย่าง",
     convPasteLabel: "วางคำบรรยาย/บทสนทนาที่นี่",
     convGenerating: "กำลังสร้างการฝึกบทสนทนา...",
@@ -7504,7 +7498,7 @@ const UI_TRANSLATIONS = {
     convRevealBtn: "แสดงคำตอบตัวอย่าง",
     convModelAnswer: "คำตอบตัวอย่าง",
     convAltResponses: "วิธีพูดอื่นๆ",
-    pronTitle: "การฝึกออกเสียง",
+    pronTitle: "การฟังและการออกเสียง",
     pronListenDesc: "เปิด YouTube หรือวิดีโอใดก็ได้โดยให้เสียงอยู่ใกล้ไมค์ GAKU จะฟังและจดสิ่งที่ได้ยินทีละบรรทัด พร้อมช่วยให้เข้าใจด้วยฟุริงานะ โรมาจิ และคำแปล",
     storeSuspendedTitle: "GAKU Master ถูกระงับชั่วคราว",
     storeInviteHint: "หากคุณมีรหัสเชิญ ให้ป้อนด้านล่างเพื่อใช้งานต่อ",
@@ -7529,7 +7523,7 @@ const UI_TRANSLATIONS = {
     storeAccess1: "ใช้ฟีเจอร์ทั้งหมดของ GAKU Master ได้ 1 เดือน",
     storeAccess3: "ใช้ฟีเจอร์ทั้งหมดของ GAKU Master ได้ 3 เดือน",
     storeAccess6: "ใช้ฟีเจอร์ทั้งหมดของ GAKU Master ได้ 6 เดือน",
-    storeIncludesList: "แผนการเรียนรายสัปดาห์ที่ปรับให้เหมาะกับคุณ\nฝึกสนทนา\nสร้างกิจกรรมจากเนื้อหาของคุณ\nคลังคำศัพท์พร้อมคำอ่านและประโยคตัวอย่าง\nฝึกการออกเสียงและฝึกเขียน\nตัวช่วยฟุริกานะ โรมาจิ และคำแปล",
+    storeIncludesList: "แผนการเรียนรายสัปดาห์ที่ปรับให้เหมาะกับคุณ\nการฟังและการสนทนา\nสร้างกิจกรรมจากเนื้อหาของคุณ\nคลังคำศัพท์พร้อมคำอ่านและประโยคตัวอย่าง\nการฟังและการออกเสียง\nฝึกเขียน\nตัวช่วยฟุริกานะ โรมาจิ และคำแปล",
     storeMonthly: "รายเดือน",
     store3Months: "3 เดือน",
     store6Months: "6 เดือน",
@@ -7572,21 +7566,10 @@ const UI_TRANSLATIONS = {
     speed08: "🐢 0.8เท่า",
     speed05: "🐌 0.5เท่า",
     translateBtn: "แปล",
-    subtitlesTitle: "คำบรรยาย → คำศัพท์",
-    subtitlesDesc: "วางคำบรรยายหรือบทถอดความจากวิดีโอที่คุณกำลังดูอยู่ (เช่น แผง \"Show transcript\" ของ YouTube เอง) ดับเบิลคลิกที่คำหรือลากเพื่อเลือกวลี จากนั้นค้นหาและบันทึกลงในตัวสร้างคำศัพท์ของคุณโดยตรง",
     subtitlesSourceLabel: "ชื่อ/แหล่งที่มาของวิดีโอ (ไม่บังคับ — ใช้เป็นชื่อโฟลเดอร์)",
     subtitlesSourcePlaceholder: "เช่น NHK news 7/2",
-    subtitlesPasteLabel: "วางคำบรรยาย/บทถอดความที่นี่",
     subtitlesPastePlaceholder: "วางข้อความธรรมดาหรือเนื้อหาไฟล์ .srt — การประทับเวลาและหมายเลขคิวจะถูกลบออกโดยอัตโนมัติ",
-    subtitlesLoadBtn: "โหลดบทถอดความ",
-    subtitlesCopyrightNote: "🔒 ข้อความที่คุณวางที่นี่จะถูกบันทึกไว้ในที่จัดเก็บข้อมูลท้องถิ่นของเบราว์เซอร์นี้เท่านั้น เพื่อให้คุณกลับมาเรียนต่อได้ — จะไม่ถูกส่งไปยังเซิร์ฟเวอร์ใดๆ เฉพาะคำ/วลีที่คุณเลือกบันทึกเท่านั้นที่จะถูกเพิ่มลงในตัวสร้างคำศัพท์ของคุณ",
-    subtitlesDefaultFolder: "คำบรรยาย",
     subtitlesLoadNew: "↺ โหลดบทถอดความอื่น",
-    subtitlesSavedCount: "บันทึกแล้วในเซสชันนี้:",
-    subtitlesLookupSaveBtn: "🔍 ค้นหาและบันทึก",
-    subtitlesTooLong: "ส่วนที่เลือกยาวเกินไป — โปรดเลือกคำหรือวลีที่สั้นกว่านี้ (ไม่เกิน ~60 ตัวอักษร)",
-    subtitlesSavedTo: "บันทึกลงใน",
-    subtitlesLookupError: "การค้นหาล้มเหลว โปรดลองอีกครั้ง",
     resAnkiPronDesc: "สร้างการจดจำเสียงด้วยแฟลชการ์ดเสียง CLT: ฟังและพูดตาม",
     resMisaPronDesc: "ประโยคตัวอย่างที่ใช้งานได้จริงและแบบฝึกออกเสียง เน้น CLT",
     resOnomappuPronDesc: "อธิบายเป็นภาษาญี่ปุ่นล้วน Comprehensible Input — ความเข้ากันได้กับ CLT สูงมาก",
@@ -7727,7 +7710,7 @@ const UI_TRANSLATIONS = {
     // Tutorial feature
     tutorialBtn: "🎓 Tutorial",
     tutorialWelcomeTitle: "Selamat datang ke GAKU Master! 👋",
-    tutorialWelcomeDesc: "Jom kita lihat sepintas lalu 5 ciri utama bersama-sama. Cuma ambil masa seminit sahaja — ikut saya!",
+    tutorialWelcomeDesc: "Jom kita lihat sepintas lalu 4 ciri utama bersama-sama. Cuma ambil masa seminit sahaja — ikut saya!",
     tutorialStartBtn: "Mula Lawatan",
     tutorialSkipBtn: "Langkau",
     tutorialStepOf: "Langkah {current} daripada {total}",
@@ -7735,7 +7718,6 @@ const UI_TRANSLATIONS = {
     tutorialNextBtn: "Seterusnya →",
     tutorialScheduleDesc: "Ini ialah jadual belajar mingguan yang diperibadikan untuk anda. Cuba tandakan satu tugasan di bawah — kemudian lihat bar kemajuan anda bertambah.",
     tutorialVocabularyDesc: "Cubalah sekarang: cari satu perkataan (contohnya 食べる) dan simpan ke dalam set kad anda sendiri. Anda boleh mengulang kaji perkataan yang disimpan bila-bila masa dengan kad imbas.",
-    tutorialSubtitlesDesc: "Tampal pautan video di bawah dan tukar sari kata atau audionya kepada latihan pendengaran dan kosa kata anda sendiri.",
     tutorialResourcesDesc: "Lihat sumber pembelajaran pilihan untuk tahap anda di bawah, atau tampal kandungan untuk membina latihan anda sendiri.",
     tutorialMilestonesDesc: "Ini ialah pelan hala tuju anda ke arah matlamat bahasa Jepun anda. Lihat apa yang akan datang seterusnya.",
     tutModesTitle: "Mod belajar & jurulatih",
@@ -7799,6 +7781,19 @@ const UI_TRANSLATIONS = {
     writeErrNotJa: "Sila tulis jawapan anda dalam bahasa Jepun.",
     writeErrFail: "Tidak dapat menyemak jawapan anda. Sila cuba lagi.",
     tutorialWritingDesc: "Cuba sekarang: pilih “Menyalin”, tampal ayat bahasa Jepun dan tulis setiap aksara goresan demi goresan — GAKU menyemak susunan goresan. Atau pilih “Soalan”, tampal soalan menulis, taip jawapan anda, dan GAKU akan memberitahu sama ada ia sesuai (dengan jawapan contoh jika tidak).",
+    readTitle: "Bacaan",
+    readDesc: "Pilih tahap anda dan buka laman bacaan. Pada komputer, GAKU Reader menunjukkan maksud perkataan yang anda tidak tahu.",
+    readYourLevel: "Tahap anda",
+    readTagQuiz: "Ada soalan",
+    readTagStory: "Cerita",
+    readTagArticle: "Artikel",
+    readDescTadoku: "Buku cerita percuma mengikut tahap. Pilih tahap {lv}.",
+    readDescJNihongo: "Petikan pendek dengan furigana dan soalan pemahaman.",
+    readDescWatanoc: "Majalah web percuma tentang Jepun dalam bahasa Jepun mudah.",
+    readDescMatchaEasy: "Artikel pelancongan dan budaya dalam bahasa Jepun mudah, dengan furigana.",
+    readDescMatchaJp: "Artikel pelancongan dan budaya dalam bahasa Jepun semula jadi.",
+    readDescAozora: "Cerita dan esei klasik Jepun percuma. Mencabar dan kaya.",
+    tutorialReadingDesc: "Pilih tahap anda, buka satu laman bacaan dan baca satu teks pendek.",
     copyDesc: "Tampal ayat bahasa Jepun dan salin satu aksara pada satu masa. Tulis setiap goresan dengan jari atau tetikus — GAKU menyemak susunan dan bentuk goresan serta menunjukkan cara penulisan yang betul.",
     copyLabel: "Teks untuk disalin",
     copyPlaceholder: "Tampal teks bahasa Jepun di sini (sehingga 30 aksara dilatih pada satu masa)…",
@@ -7823,7 +7818,7 @@ const UI_TRANSLATIONS = {
     copyWeak: "Latih semula ini",
     copyNewText: "Teks baharu",
     tutorialCompleteTitle: "Selesai! 🎉",
-    tutorialCompleteDesc: "Anda telah melihat kesemua 5 ciri utama GAKU Master. Anda boleh ulang tayang lawatan ini bila-bila masa melalui butang 🎓 Tutorial.",
+    tutorialCompleteDesc: "Anda telah melihat kesemua 4 ciri utama GAKU Master.",
     tutorialCompleteBtn: "Mula Belajar",
     tutorialReaderCta: "📬 Dapatkan GAKU Reader melalui e-mel anda!",
     featurePickerTitle: "Pilih ciri yang anda mahu",
@@ -7863,7 +7858,7 @@ const UI_TRANSLATIONS = {
     ivWarnOk: "OK, saya bersungguh-sungguh",
     ivWarnBack: "Pilih mod lain",
     ivGuideTitle: "Cara membaca data mod Intensive",
-    ivGuideItems: "🔥 Kuota hari ini — Menunjukkan berapa daripada 8 tindakan belajar hari ini yang telah anda siapkan. Apabila mencapai 8, tab yang dikunci akan dibuka.||⏱ Kelajuan pusing kad / Perkataan dilihat hari ini — Kelajuan pusing kad ialah masa biasa (median 2 minggu terakhir) anda memusingkan kad perbendaharaan kata. Bawah 5 saat adalah baik; 6 saat atau lebih bermakna perkataan lambat diingati. “Perkataan dilihat hari ini” mengira kad yang anda lihat hari ini.||🗣 Pronunciation Practice — Peratusan percubaan sebutan terkini yang betul. Bawah 70% bermakna perlu lebih latihan.||✍️ Writing Practice — Peratusan aksara dan jawapan bertulis yang betul tanpa kesilapan dalam 2 minggu terakhir.||✏️ Ketepatan coretan — Daripada semua coretan yang anda tulis, peratusan yang tertib dan bentuknya betul.||🎤 Speaking — Peratusan jawapan lisan anda tanpa kesilapan tatabahasa atau perkataan.||📋 Perkataan demi perkataan / Aksara demi aksara — Buka senarai ini untuk melihat kelajuan setiap perkataan dan ketepatan setiap aksara. Kuning menandakan titik lemah (6 saat atau lebih, atau bawah 70%). ×2 bermakna dua percubaan.||🎯 Nasihat jurulatih — Berdasarkan 2 minggu terakhir, ia mencadangkan fokus hari ini: jenis kesilapan paling kerap (partikel, bentuk kata kerja, pemilihan perkataan, susunan perkataan, ejaan), perkataan yang sering salah, atau aksara untuk ditulis semula. Ketik “Let's go” untuk berlatih segera.||ℹ️ Perlu tahu — Sengkang (–) bermakna data belum mencukupi. Rekod anda disimpan pada peranti ini. Anda boleh membaca panduan ini semula bila-bila masa dengan butang “Cara membaca” pada jurulatih.",
+    ivGuideItems: "🔥 Kuota hari ini — Menunjukkan berapa daripada 8 tindakan belajar hari ini yang telah anda siapkan. Apabila mencapai 8, tab yang dikunci akan dibuka.||⏱ Kelajuan pusing kad / Perkataan dilihat hari ini — Kelajuan pusing kad ialah masa biasa (median 2 minggu terakhir) anda memusingkan kad perbendaharaan kata. Bawah 5 saat adalah baik; 6 saat atau lebih bermakna perkataan lambat diingati. “Perkataan dilihat hari ini” mengira kad yang anda lihat hari ini.||🗣 Mendengar & Sebutan — Peratusan percubaan sebutan terkini yang betul. Bawah 70% bermakna perlu lebih latihan.||✍️ Writing Practice — Peratusan aksara dan jawapan bertulis yang betul tanpa kesilapan dalam 2 minggu terakhir.||✏️ Ketepatan coretan — Daripada semua coretan yang anda tulis, peratusan yang tertib dan bentuknya betul.||🎤 Speaking — Peratusan jawapan lisan anda tanpa kesilapan tatabahasa atau perkataan.||📋 Perkataan demi perkataan / Aksara demi aksara — Buka senarai ini untuk melihat kelajuan setiap perkataan dan ketepatan setiap aksara. Kuning menandakan titik lemah (6 saat atau lebih, atau bawah 70%). ×2 bermakna dua percubaan.||🎯 Nasihat jurulatih — Berdasarkan 2 minggu terakhir, ia mencadangkan fokus hari ini: jenis kesilapan paling kerap (partikel, bentuk kata kerja, pemilihan perkataan, susunan perkataan, ejaan), perkataan yang sering salah, atau aksara untuk ditulis semula. Ketik “Let's go” untuk berlatih segera.||ℹ️ Perlu tahu — Sengkang (–) bermakna data belum mencukupi. Rekod anda disimpan pada peranti ini. Anda boleh membaca panduan ini semula bila-bila masa dengan butang “Cara membaca” pada jurulatih.",
     ivGuideOk: "Faham, mula belajar",
     ivGuideBtn: "ℹ️ Cara membaca",
     coachEnjoyAsk: "Mahu berlatih perkara ini hari ini?",
@@ -7875,6 +7870,10 @@ const UI_TRANSLATIONS = {
     pcTitle: "Semakan kemajuan",
     pcIntro: "Ujian permulaan 3 minit (12 soalan). Ambil semula dalam beberapa hari untuk melihat sejauh mana anda berkembang.",
     pcStart: "Mulakan ujian",
+    pcHide: "Sembunyikan",
+    pcShowAgain: "Papar semula semakan kemajuan",
+    msHideTab: "Sembunyikan tab ini",
+    msHideNote: "Anda boleh memaparkannya semula pada bila-bila masa di {c}.",
     pcRetake: "Ambil semula",
     pcRetakeWait: "Anda boleh mengambilnya semula dalam {n} hari.",
     pcQ: "Soalan {n} / {total}",
@@ -7901,11 +7900,12 @@ const UI_TRANSLATIONS = {
     trialEndedTitle: "Percubaan 3 hari mod Intensive anda telah tamat. Mod mana sekarang?",
     modeGuideTitle: "Cara mod pembelajaran berfungsi",
     modeGuideIntensive: "🔥 Mod Intensive: selesaikan kuota hari ini sebanyak 8 tindakan (tandakan tugasan, jawab semakan, berlatih, simpan perkataan, dll.).",
-    modeGuideLock: "🔒 Selagi kuota belum siap, tab Subtitles, Milestones dan JLPT dikunci. Tekan tab yang dikunci dan anda akan kembali ke Jadual. Apabila mencapai 8, semuanya dibuka.",
+    modeGuideLock: "🔒 Selagi kuota belum siap, tab Milestones dan JLPT dikunci. Tekan tab yang dikunci dan anda akan kembali ke Jadual. Apabila mencapai 8, semuanya dibuka.",
     modeGuideEnjoyable: "😊 Mod Enjoyable: tiada kuota, tiada amaran. Hanya cadangan lembut seperti \"Anda biasanya bagus dalam X, dan Y nampak agak sukar. Bagaimana kalau Y hari ini?\" (apabila ada 3 rekod atau lebih).",
     modeGuideEscape: "Tab Feedback dan butang Mode tidak pernah dikunci. Mahu lebih santai? Tukar ke mod Enjoyable bila-bila masa melalui butang Mode.",
     modeGuideOk: "Faham",
     featureCustomizeBtn: "Suaikan",
+    menuBtn: "Menu",
     feedbackTitle: "💬 Maklum Balas & Pendapat",
     feedbackSubtitle: "Beritahu kami apa yang anda mahu diperbaiki atau apa-apa yang mengganggu anda tentang aplikasi ini. Kami membaca setiap mesej.",
     feedbackWarning: "Sekiranya anda menulis fitnah, bahasa kesat, atau istilah diskriminasi, akaun anda akan digantung serta-merta. Kami tidak bertanggungjawab walaupun tindakan undang-undang diambil.",
@@ -7918,10 +7918,8 @@ const UI_TRANSLATIONS = {
     feedbackError: "Berlaku ralat semasa menghantar maklum balas anda. Sila cuba lagi.",
     feedbackSubmitting: "Menghantar...",
     feedbackSubmit: "Hantar Maklum Balas",
-    tabSubtitles: "🎬 Sari Kata",
-    navGoConversation: "💬 Pergi ke Latihan Perbualan",
-    navGoPronunciation: "🗣️ Pergi ke Latihan Sebutan",
-    navGoSubtitles: "📺 Pergi ke Sari Kata",
+    navGoConversation: "💬 Pergi ke Mendengar & Perbualan",
+    navGoPronunciation: "🗣️ Pergi ke Mendengar & Sebutan",
     navGoContent: "✨ Pergi ke Latihan daripada Kandungan",
     navGoVocabulary: "📚 Pergi ke Kosa Kata",
     savedSetFound: "Anda mempunyai set pembelajaran yang disimpan sebelum ini.",
@@ -7973,6 +7971,7 @@ const UI_TRANSLATIONS = {
     whatWouldYouLike: "Apa yang anda mahukan?",
     customizedLesson: "📋 Pelajaran tersuai untuk hari ini",
     howToUse: "❓ Cara menggunakan apl ini",
+    howToSection: "Cara menggunakan bahagian ini",
     back: "← Kembali",
     howAreYouFeeling: "Bagaimana perasaan anda hari ini?",
     mood: "MOOD", moodPlaceholder: "Pilih...",
@@ -8103,13 +8102,6 @@ const UI_TRANSLATIONS = {
     readerCardCta: "Tambah ke Chrome (percuma)",
     readerCardLater: "Bukan sekarang",
     howToTitle: "Cara menggunakan apl ini",
-    howToSchedule: "Pelan belajar mingguan anda, dibahagikan kepada tugasan harian. Ketik tugasan untuk tandai selesai.",
-    howToPractice: "Latihan yang dijana AI daripada teks Jepun yang anda tampal (artikel, sari kata, kapsyen) — merangkumi kosa kata, kanji, tatabahasa, bacaan, pendengaran, perbualan dan sebutan. Ketik 'Tunjuk jawapan' untuk semak.",
-    howToVocab: "Cari mana-mana topik untuk mendapatkan perkataan yang sesuai dengan tahap anda. Simpan perkataan yang ingin diingat.",
-    howToResources: "Alat percuma (dan beberapa berbayar) yang sepadan dengan kemahiran terpilih anda.",
-    howToMilestones: "Peta jalan anda menuju matlamat. Ketik setiap pencapaian apabila selesai.",
-    howToEditProfile: "Kemaskini matlamat, tahap, jadual atau kemahiran bila-bila masa.",
-    howToHelp: "Dapatkan pelan peribadi untuk hari ini berdasarkan mood, masa dan tenaga anda.",
       vocabBuilderTitle: "📚 PEMBINA KOSA KATA",
     vocabBuilderDesc: "Masukkan topik untuk melihat perkataan berkaitan dari kamus Jepun (English atau 日本語 OK)",
     vocabSearchPlaceholder: "cth. makanan, perjalanan, emosi...",
@@ -8154,7 +8146,7 @@ const UI_TRANSLATIONS = {
     contentErrEmpty: "Tampal dahulu beberapa teks Jepun (atau sari kata/penerangan video).",
     contentErrNoAct: "Tidak dapat menjana aktiviti daripada kandungan itu. Cuba tampal lebih banyak teks.",
     contentErrGeneric: "Tidak dapat menganalisis kandungan ini sekarang. Sila cuba lagi.",
-    convTitle: "Latihan Perbualan",
+    convTitle: "Mendengar & Perbualan",
     convDesc: "Tampal sari kata atau transkrip video (cth. panel “Tunjuk transkrip” milik YouTube). GAKU akan mencari pertukaran perbualan sebenar dan membenarkan anda meramal — serta menyebut — baris seterusnya sebelum mendedahkan jawapan model.",
     convPasteLabel: "Tampal sari kata / transkrip di sini",
     convGenerating: "Membina latihan perbualan...",
@@ -8164,7 +8156,7 @@ const UI_TRANSLATIONS = {
     convRevealBtn: "Tunjuk jawapan model",
     convModelAnswer: "Jawapan model",
     convAltResponses: "Cara lain untuk mengatakannya",
-    pronTitle: "Latihan Sebutan",
+    pronTitle: "Mendengar & Sebutan",
     pronListenDesc: "Mainkan YouTube atau mana-mana video dengan bunyi hampir dengan mikrofon anda. GAKU mendengar, menulis apa yang didengar baris demi baris dan membantu anda memahaminya dengan furigana, romaji dan terjemahan.",
     storeSuspendedTitle: "GAKU Master digantung buat sementara waktu",
     storeInviteHint: "Jika anda mempunyai kod jemputan, masukkan di bawah untuk meneruskan.",
@@ -8189,7 +8181,7 @@ const UI_TRANSLATIONS = {
     storeAccess1: "Akses penuh kepada semua ciri GAKU Master selama 1 bulan",
     storeAccess3: "Akses penuh kepada semua ciri GAKU Master selama 3 bulan",
     storeAccess6: "Akses penuh kepada semua ciri GAKU Master selama 6 bulan",
-    storeIncludesList: "Pelan belajar mingguan yang diperibadikan\nLatihan perbualan\nAktiviti daripada kandungan anda\nPembina perbendaharaan kata dengan bacaan dan ayat contoh\nLatihan sebutan dan latihan menulis\nBantuan furigana, romaji dan terjemahan",
+    storeIncludesList: "Pelan belajar mingguan yang diperibadikan\nMendengar & Perbualan\nAktiviti daripada kandungan anda\nPembina perbendaharaan kata dengan bacaan dan ayat contoh\nMendengar & Sebutan\nLatihan Menulis\nBantuan furigana, romaji dan terjemahan",
     storeMonthly: "Bulanan",
     store3Months: "3 bulan",
     store6Months: "6 bulan",
@@ -8232,21 +8224,10 @@ const UI_TRANSLATIONS = {
     speed08: "🐢 0.8x",
     speed05: "🐌 0.5x",
     translateBtn: "Terjemah",
-    subtitlesTitle: "Sari Kata → Kosa Kata",
-    subtitlesDesc: "Tampal sari kata atau transkrip daripada video yang sedang anda tonton (cth. panel \"Show transcript\" YouTube sendiri). Dwiklik satu perkataan atau seret untuk memilih frasa, kemudian cari dan simpan terus ke Pembina Kosa Kata anda.",
     subtitlesSourceLabel: "Tajuk / sumber video (pilihan — digunakan sebagai nama folder)",
     subtitlesSourcePlaceholder: "cth. NHK news 7/2",
-    subtitlesPasteLabel: "Tampal sari kata / transkrip di sini",
     subtitlesPastePlaceholder: "Tampal teks biasa atau kandungan fail .srt — cap masa dan nombor isyarat akan dibuang secara automatik.",
-    subtitlesLoadBtn: "Muatkan transkrip",
-    subtitlesCopyrightNote: "🔒 Teks yang anda tampal di sini hanya disimpan dalam storan tempatan pelayar ini, supaya anda boleh menyambung semula kemudian — ia tidak pernah dihantar ke pelayan. Hanya perkataan/frasa tertentu yang anda pilih untuk disimpan akan ditambah ke Pembina Kosa Kata anda.",
-    subtitlesDefaultFolder: "Sari Kata",
     subtitlesLoadNew: "↺ Muatkan transkrip lain",
-    subtitlesSavedCount: "Disimpan dalam sesi ini:",
-    subtitlesLookupSaveBtn: "🔍 Cari & simpan",
-    subtitlesTooLong: "Pilihan itu terlalu panjang — sila pilih perkataan atau frasa yang lebih pendek (bawah ~60 aksara).",
-    subtitlesSavedTo: "disimpan ke",
-    subtitlesLookupError: "Carian gagal. Sila cuba lagi.",
     resAnkiPronDesc: "Bina pengecaman fonetik dengan kad imbas audio. CLT: dengar dan ulang.",
     resMisaPronDesc: "Ayat contoh praktikal dan latihan sebutan. Berfokuskan CLT.",
     resOnomappuPronDesc: "Penerangan dalam bahasa Jepun sahaja. Input Boleh Difahami — keserasian CLT sangat tinggi.",
@@ -8387,7 +8368,7 @@ const UI_TRANSLATIONS = {
     // Tutorial feature
     tutorialBtn: "🎓 Tutorial",
     tutorialWelcomeTitle: "Selamat datang di GAKU Master! 👋",
-    tutorialWelcomeDesc: "Yuk, kita jelajahi 5 fitur utama bersama-sama. Hanya butuh waktu satu menit — ikuti saya!",
+    tutorialWelcomeDesc: "Yuk, kita jelajahi 4 fitur utama bersama-sama. Hanya butuh waktu satu menit — ikuti saya!",
     tutorialStartBtn: "Mulai Tur",
     tutorialSkipBtn: "Lewati",
     tutorialStepOf: "Langkah {current} dari {total}",
@@ -8395,7 +8376,6 @@ const UI_TRANSLATIONS = {
     tutorialNextBtn: "Berikutnya →",
     tutorialScheduleDesc: "Ini adalah rencana belajar mingguan yang dipersonalisasi untuk Anda. Coba centang satu tugas di bawah — lalu lihat bilah kemajuan Anda terisi.",
     tutorialVocabularyDesc: "Coba sekarang: cari satu kata (misalnya 食べる) dan simpan ke dek Anda sendiri. Anda bisa meninjau kata yang disimpan kapan saja dengan kartu flash.",
-    tutorialSubtitlesDesc: "Tempel tautan video di bawah dan ubah subtitle atau audionya menjadi latihan mendengarkan dan kosakata Anda sendiri.",
     tutorialResourcesDesc: "Jelajahi sumber belajar pilihan sesuai level Anda di bawah, atau tempel konten untuk membuat latihan Anda sendiri.",
     tutorialMilestonesDesc: "Ini adalah peta jalan menuju tujuan bahasa Jepang Anda. Lihat apa yang akan datang berikutnya.",
     tutModesTitle: "Mode belajar & pelatih",
@@ -8459,6 +8439,19 @@ const UI_TRANSLATIONS = {
     writeErrNotJa: "Tulis jawabanmu dalam bahasa Jepang.",
     writeErrFail: "Jawabanmu tidak dapat diperiksa. Silakan coba lagi.",
     tutorialWritingDesc: "Coba sekarang: pilih “Menyalin”, tempel kalimat bahasa Jepang, dan tulis setiap karakter goresan demi goresan — GAKU memeriksa urutan goresan. Atau pilih “Pertanyaan”, tempel soal menulis, ketik jawabanmu, dan GAKU memberi tahu apakah sesuai (dengan jawaban contoh jika tidak).",
+    readTitle: "Membaca",
+    readDesc: "Pilih level Anda dan buka situs bacaan. Di komputer, GAKU Reader menampilkan arti kata yang belum Anda ketahui.",
+    readYourLevel: "Level Anda",
+    readTagQuiz: "Ada soal",
+    readTagStory: "Cerita",
+    readTagArticle: "Artikel",
+    readDescTadoku: "Buku cerita gratis berdasarkan level. Pilih level {lv}.",
+    readDescJNihongo: "Bacaan pendek dengan furigana dan soal pemahaman.",
+    readDescWatanoc: "Majalah web gratis tentang Jepang dalam bahasa Jepang yang mudah.",
+    readDescMatchaEasy: "Artikel wisata dan budaya dalam bahasa Jepang mudah, dengan furigana.",
+    readDescMatchaJp: "Artikel wisata dan budaya dalam bahasa Jepang alami.",
+    readDescAozora: "Cerita dan esai klasik Jepang gratis. Menantang dan kaya.",
+    tutorialReadingDesc: "Pilih level Anda, buka satu situs bacaan, lalu baca satu teks pendek.",
     copyDesc: "Tempel kalimat bahasa Jepang dan salin satu karakter demi satu. Tulis setiap goresan dengan jari atau mouse — GAKU memeriksa urutan dan bentuk goresan serta menunjukkan cara menulis yang benar.",
     copyLabel: "Teks yang disalin",
     copyPlaceholder: "Tempel teks bahasa Jepang di sini (maksimal 30 karakter dilatih sekaligus)…",
@@ -8483,7 +8476,7 @@ const UI_TRANSLATIONS = {
     copyWeak: "Latih lagi yang ini",
     copyNewText: "Teks baru",
     tutorialCompleteTitle: "Selesai! 🎉",
-    tutorialCompleteDesc: "Anda telah melihat semua 5 fitur utama GAKU Master. Anda bisa memutar ulang tur ini kapan saja lewat tombol 🎓 Tutorial.",
+    tutorialCompleteDesc: "Anda telah melihat semua 4 fitur utama GAKU Master.",
     tutorialCompleteBtn: "Mulai Belajar",
     tutorialReaderCta: "📬 Dapatkan GAKU Reader lewat email Anda!",
     featurePickerTitle: "Pilih fitur yang kamu inginkan",
@@ -8523,7 +8516,7 @@ const UI_TRANSLATIONS = {
     ivWarnOk: "OK, saya serius",
     ivWarnBack: "Pilih mode lain",
     ivGuideTitle: "Cara membaca data mode Intensive",
-    ivGuideItems: "🔥 Kuota hari ini — Menunjukkan berapa dari 8 aktivitas belajar hari ini yang sudah Anda selesaikan. Saat mencapai 8, tab yang terkunci terbuka.||⏱ Kecepatan membalik kartu / Kata dilihat hari ini — Kecepatan membalik kartu adalah waktu yang biasanya Anda butuhkan untuk membalik kartu kosakata (median 2 minggu terakhir). Di bawah 5 detik bagus; 6 detik atau lebih berarti kata lambat teringat. “Kata dilihat hari ini” menghitung kartu yang Anda lihat hari ini.||🗣 Pronunciation Practice — Persentase percobaan pelafalan terbaru yang benar. Di bawah 70% berarti perlu lebih banyak latihan.||✍️ Writing Practice — Persentase karakter dan jawaban tertulis yang benar tanpa kesalahan dalam 2 minggu terakhir.||✏️ Akurasi goresan — Dari semua goresan yang Anda tulis, persentase yang urutan dan bentuknya benar.||🎤 Speaking — Persentase jawaban lisan Anda tanpa kesalahan tata bahasa atau kata.||📋 Kata demi kata / Karakter demi karakter — Buka daftar ini untuk melihat kecepatan tiap kata dan akurasi tiap karakter. Kuning menandai titik lemah (6 detik atau lebih, atau di bawah 70%). ×2 berarti dua kali mencoba.||🎯 Saran pelatih — Berdasarkan 2 minggu terakhir, pelatih menyarankan fokus hari ini: jenis kesalahan paling sering (partikel, bentuk kata kerja, pilihan kata, urutan kata, ejaan), kata yang terus salah, atau karakter yang perlu ditulis ulang. Ketuk “Let's go” untuk langsung berlatih.||ℹ️ Perlu diketahui — Tanda strip (–) berarti data belum cukup. Catatan Anda disimpan di perangkat ini. Anda bisa membaca panduan ini lagi kapan saja lewat tombol “Cara membaca” pada pelatih.",
+    ivGuideItems: "🔥 Kuota hari ini — Menunjukkan berapa dari 8 aktivitas belajar hari ini yang sudah Anda selesaikan. Saat mencapai 8, tab yang terkunci terbuka.||⏱ Kecepatan membalik kartu / Kata dilihat hari ini — Kecepatan membalik kartu adalah waktu yang biasanya Anda butuhkan untuk membalik kartu kosakata (median 2 minggu terakhir). Di bawah 5 detik bagus; 6 detik atau lebih berarti kata lambat teringat. “Kata dilihat hari ini” menghitung kartu yang Anda lihat hari ini.||🗣 Menyimak & Pengucapan — Persentase percobaan pelafalan terbaru yang benar. Di bawah 70% berarti perlu lebih banyak latihan.||✍️ Writing Practice — Persentase karakter dan jawaban tertulis yang benar tanpa kesalahan dalam 2 minggu terakhir.||✏️ Akurasi goresan — Dari semua goresan yang Anda tulis, persentase yang urutan dan bentuknya benar.||🎤 Speaking — Persentase jawaban lisan Anda tanpa kesalahan tata bahasa atau kata.||📋 Kata demi kata / Karakter demi karakter — Buka daftar ini untuk melihat kecepatan tiap kata dan akurasi tiap karakter. Kuning menandai titik lemah (6 detik atau lebih, atau di bawah 70%). ×2 berarti dua kali mencoba.||🎯 Saran pelatih — Berdasarkan 2 minggu terakhir, pelatih menyarankan fokus hari ini: jenis kesalahan paling sering (partikel, bentuk kata kerja, pilihan kata, urutan kata, ejaan), kata yang terus salah, atau karakter yang perlu ditulis ulang. Ketuk “Let's go” untuk langsung berlatih.||ℹ️ Perlu diketahui — Tanda strip (–) berarti data belum cukup. Catatan Anda disimpan di perangkat ini. Anda bisa membaca panduan ini lagi kapan saja lewat tombol “Cara membaca” pada pelatih.",
     ivGuideOk: "Mengerti, mulai belajar",
     ivGuideBtn: "ℹ️ Cara membaca",
     coachEnjoyAsk: "Mau berlatih hal ini hari ini?",
@@ -8535,6 +8528,10 @@ const UI_TRANSLATIONS = {
     pcTitle: "Cek kemajuan",
     pcIntro: "Tes awal 3 menit (12 soal). Ulangi beberapa hari lagi untuk melihat seberapa jauh Anda berkembang.",
     pcStart: "Mulai tes",
+    pcHide: "Sembunyikan",
+    pcShowAgain: "Tampilkan lagi cek kemajuan",
+    msHideTab: "Sembunyikan tab ini",
+    msHideNote: "Anda bisa menampilkannya lagi kapan saja di {c}.",
     pcRetake: "Ulangi tes",
     pcRetakeWait: "Anda bisa mengulanginya dalam {n} hari.",
     pcQ: "Soal {n} / {total}",
@@ -8561,11 +8558,12 @@ const UI_TRANSLATIONS = {
     trialEndedTitle: "Uji coba mode Intensive 3 hari Anda telah berakhir. Mode mana sekarang?",
     modeGuideTitle: "Cara kerja mode belajar",
     modeGuideIntensive: "🔥 Mode Intensive: selesaikan kuota hari ini sebanyak 8 aksi (mencentang tugas, menjawab pengecekan, berlatih, menyimpan kata, dll.).",
-    modeGuideLock: "🔒 Sebelum kuota selesai, tab Subtitles, Milestones, dan JLPT terkunci. Ketuk tab yang terkunci dan Anda kembali ke Jadwal. Setelah mencapai 8, semuanya terbuka.",
+    modeGuideLock: "🔒 Sebelum kuota selesai, tab Milestones dan JLPT terkunci. Ketuk tab yang terkunci dan Anda kembali ke Jadwal. Setelah mencapai 8, semuanya terbuka.",
     modeGuideEnjoyable: "😊 Mode Enjoyable: tanpa kuota dan tanpa peringatan. Hanya saran lembut seperti \"Anda biasanya bagus di X, dan Y tampak agak sulit. Bagaimana kalau Y hari ini?\" (jika ada 3 catatan atau lebih).",
     modeGuideEscape: "Tab Feedback dan tombol Mode tidak pernah terkunci. Ingin lebih santai? Ganti ke mode Enjoyable kapan saja lewat tombol Mode.",
     modeGuideOk: "Mengerti",
     featureCustomizeBtn: "Sesuaikan",
+    menuBtn: "Menu",
     feedbackTitle: "💬 Masukan & Pendapat",
     feedbackSubtitle: "Beri tahu kami apa yang ingin Anda tingkatkan atau apa yang mengganggu Anda tentang aplikasi ini. Kami membaca setiap pesan.",
     feedbackWarning: "Jika Anda menulis fitnah, bahasa kasar, atau istilah diskriminatif, akun Anda akan langsung ditangguhkan. Kami tidak bertanggung jawab meskipun terjadi tuntutan hukum.",
@@ -8578,10 +8576,8 @@ const UI_TRANSLATIONS = {
     feedbackError: "Terjadi kesalahan saat mengirim masukan Anda. Silakan coba lagi.",
     feedbackSubmitting: "Mengirim...",
     feedbackSubmit: "Kirim Masukan",
-    tabSubtitles: "🎬 Subtitle",
-    navGoConversation: "💬 Menuju Latihan Percakapan",
-    navGoPronunciation: "🗣️ Menuju Latihan Pengucapan",
-    navGoSubtitles: "📺 Menuju Subtitle",
+    navGoConversation: "💬 Menuju Menyimak & Percakapan",
+    navGoPronunciation: "🗣️ Menuju Menyimak & Pengucapan",
     navGoContent: "✨ Menuju Latihan dari Konten",
     navGoVocabulary: "📚 Menuju Kosakata",
     savedSetFound: "Anda memiliki set belajar yang tersimpan sebelumnya.",
@@ -8633,6 +8629,7 @@ const UI_TRANSLATIONS = {
     whatWouldYouLike: "Apa yang Anda inginkan?",
     customizedLesson: "📋 Pelajaran yang disesuaikan untuk hari ini",
     howToUse: "❓ Cara menggunakan aplikasi ini",
+    howToSection: "Cara menggunakan bagian ini",
     back: "← Kembali",
     howAreYouFeeling: "Bagaimana perasaan Anda hari ini?",
     mood: "SUASANA HATI", moodPlaceholder: "Pilih...",
@@ -8763,13 +8760,6 @@ const UI_TRANSLATIONS = {
     readerCardCta: "Tambahkan ke Chrome (gratis)",
     readerCardLater: "Nanti saja",
     howToTitle: "Cara menggunakan aplikasi ini",
-    howToSchedule: "Rencana belajar mingguan Anda, dibagi menjadi tugas harian. Ketuk tugas untuk menandainya selesai.",
-    howToPractice: "Latihan yang dihasilkan AI dari teks Jepang yang Anda tempel (artikel, subtitle, keterangan) — mencakup kosakata, kanji, tata bahasa, membaca, mendengarkan, percakapan, dan pengucapan. Ketuk 'Tampilkan jawaban' untuk memeriksa.",
-    howToVocab: "Cari topik apa saja untuk mendapatkan kata-kata sesuai level Anda dengan kalimat contoh. Simpan kata yang ingin diingat.",
-    howToResources: "Alat gratis (dan beberapa berbayar) yang sesuai dengan keterampilan pilihan Anda.",
-    howToMilestones: "Peta jalan Anda menuju tujuan. Ketuk setiap pencapaian saat Anda menyelesaikannya.",
-    howToEditProfile: "Perbarui tujuan, level, jadwal, atau keterampilan kapan saja.",
-    howToHelp: "Dapatkan rencana yang dipersonalisasi untuk hari ini berdasarkan suasana hati, waktu, dan energi Anda.",
       vocabBuilderTitle: "📚 PEMBANGUN KOSAKATA",
     vocabBuilderDesc: "Masukkan topik untuk melihat kata terkait dari kamus Jepang (English atau 日本語 OK)",
     vocabSearchPlaceholder: "misalnya makanan, perjalanan, emosi...",
@@ -8814,7 +8804,7 @@ const UI_TRANSLATIONS = {
     contentErrEmpty: "Tempel dulu teks bahasa Jepang (atau subtitle/deskripsi video).",
     contentErrNoAct: "Tidak dapat membuat aktivitas dari konten tersebut. Coba tempel lebih banyak teks.",
     contentErrGeneric: "Tidak dapat menganalisis konten ini sekarang. Silakan coba lagi.",
-    convTitle: "Latihan Percakapan",
+    convTitle: "Menyimak & Percakapan",
     convDesc: "Tempel subtitle atau transkrip video (mis. panel “Tampilkan transkrip” milik YouTube). GAKU akan menemukan pertukaran percakapan nyata dan membiarkan Anda memprediksi — serta mengucapkan — baris berikutnya sebelum mengungkap jawaban model.",
     convPasteLabel: "Tempel subtitle / transkrip di sini",
     convGenerating: "Membangun latihan percakapan...",
@@ -8824,7 +8814,7 @@ const UI_TRANSLATIONS = {
     convRevealBtn: "Tampilkan jawaban model",
     convModelAnswer: "Jawaban model",
     convAltResponses: "Cara lain untuk mengatakannya",
-    pronTitle: "Latihan Pengucapan",
+    pronTitle: "Menyimak & Pengucapan",
     pronListenDesc: "Putar YouTube atau video apa pun dengan suara dekat mikrofon Anda. GAKU mendengarkan, menuliskan apa yang terdengar baris demi baris, dan membantu Anda memahaminya dengan furigana, romaji, dan terjemahan.",
     storeSuspendedTitle: "GAKU Master dihentikan sementara",
     storeInviteHint: "Jika Anda punya kode undangan, masukkan di bawah untuk melanjutkan.",
@@ -8849,7 +8839,7 @@ const UI_TRANSLATIONS = {
     storeAccess1: "Akses penuh ke semua fitur GAKU Master selama 1 bulan",
     storeAccess3: "Akses penuh ke semua fitur GAKU Master selama 3 bulan",
     storeAccess6: "Akses penuh ke semua fitur GAKU Master selama 6 bulan",
-    storeIncludesList: "Rencana belajar mingguan yang dipersonalisasi\nLatihan percakapan\nAktivitas dari konten Anda\nPembuat kosakata dengan cara baca dan contoh kalimat\nLatihan pelafalan dan latihan menulis\nBantuan furigana, romaji, dan terjemahan",
+    storeIncludesList: "Rencana belajar mingguan yang dipersonalisasi\nMenyimak & Percakapan\nAktivitas dari konten Anda\nPembuat kosakata dengan cara baca dan contoh kalimat\nMenyimak & Pengucapan\nLatihan Menulis\nBantuan furigana, romaji, dan terjemahan",
     storeMonthly: "Bulanan",
     store3Months: "3 bulan",
     store6Months: "6 bulan",
@@ -8892,21 +8882,10 @@ const UI_TRANSLATIONS = {
     speed08: "🐢 0,8x",
     speed05: "🐌 0,5x",
     translateBtn: "Terjemahkan",
-    subtitlesTitle: "Subtitle → Kosakata",
-    subtitlesDesc: "Tempel subtitle atau transkrip dari video yang sedang Anda tonton (mis. panel \"Show transcript\" bawaan YouTube). Klik dua kali pada sebuah kata atau seret untuk memilih frasa, lalu cari dan simpan langsung ke Pembangun Kosakata Anda.",
     subtitlesSourceLabel: "Judul / sumber video (opsional — digunakan sebagai nama folder)",
     subtitlesSourcePlaceholder: "mis. NHK news 7/2",
-    subtitlesPasteLabel: "Tempel subtitle / transkrip di sini",
     subtitlesPastePlaceholder: "Tempel teks biasa atau isi file .srt — stempel waktu dan nomor urut akan dihapus otomatis.",
-    subtitlesLoadBtn: "Muat transkrip",
-    subtitlesCopyrightNote: "🔒 Teks yang Anda tempel di sini hanya disimpan di penyimpanan lokal browser ini, agar Anda bisa melanjutkan nanti — tidak pernah dikirim ke server. Hanya kata/frasa tertentu yang Anda pilih untuk disimpan yang akan ditambahkan ke Pembangun Kosakata Anda.",
-    subtitlesDefaultFolder: "Subtitle",
     subtitlesLoadNew: "↺ Muat transkrip lain",
-    subtitlesSavedCount: "Disimpan dalam sesi ini:",
-    subtitlesLookupSaveBtn: "🔍 Cari & simpan",
-    subtitlesTooLong: "Pilihan itu terlalu panjang — silakan pilih kata atau frasa yang lebih pendek (di bawah ~60 karakter).",
-    subtitlesSavedTo: "disimpan ke",
-    subtitlesLookupError: "Pencarian gagal. Silakan coba lagi.",
     resAnkiPronDesc: "Bangun pengenalan fonetik dengan flashcard audio. CLT: dengarkan dan ulangi.",
     resMisaPronDesc: "Kalimat contoh praktis dan latihan pengucapan. Berfokus pada CLT.",
     resOnomappuPronDesc: "Penjelasan hanya dalam bahasa Jepang. Input yang Dapat Dipahami — kompatibilitas CLT sangat tinggi.",
@@ -9047,7 +9026,7 @@ const UI_TRANSLATIONS = {
     // Tutorial feature
     tutorialBtn: "🎓 Hướng dẫn",
     tutorialWelcomeTitle: "Chào mừng đến với GAKU Master! 👋",
-    tutorialWelcomeDesc: "Hãy cùng khám phá nhanh 5 tính năng chính nhé. Chỉ mất khoảng một phút thôi — bấm theo mình nào!",
+    tutorialWelcomeDesc: "Hãy cùng khám phá nhanh 4 tính năng chính nhé. Chỉ mất khoảng một phút thôi — bấm theo mình nào!",
     tutorialStartBtn: "Bắt đầu tham quan",
     tutorialSkipBtn: "Bỏ qua",
     tutorialStepOf: "Bước {current} trên {total}",
@@ -9055,7 +9034,6 @@ const UI_TRANSLATIONS = {
     tutorialNextBtn: "Tiếp theo →",
     tutorialScheduleDesc: "Đây là kế hoạch học tập hàng tuần được cá nhân hóa cho bạn. Hãy thử đánh dấu hoàn thành một nhiệm vụ bên dưới — rồi xem thanh tiến trình đầy dần.",
     tutorialVocabularyDesc: "Thử ngay bây giờ: tìm một từ (ví dụ 食べる) và lưu vào bộ thẻ của riêng bạn. Bạn có thể ôn tập các từ đã lưu bất cứ lúc nào bằng thẻ ghi nhớ.",
-    tutorialSubtitlesDesc: "Dán liên kết video bên dưới và biến phụ đề hoặc âm thanh của nó thành bài luyện nghe và từ vựng của riêng bạn.",
     tutorialResourcesDesc: "Xem qua các tài nguyên được chọn lọc phù hợp với trình độ của bạn bên dưới, hoặc dán nội dung để tạo bài luyện tập của riêng bạn.",
     tutorialMilestonesDesc: "Đây là lộ trình đến mục tiêu tiếng Nhật của bạn. Hãy xem điều gì sẽ đến tiếp theo.",
     tutModesTitle: "Chế độ học & huấn luyện viên",
@@ -9119,6 +9097,19 @@ const UI_TRANSLATIONS = {
     writeErrNotJa: "Vui lòng viết câu trả lời bằng tiếng Nhật.",
     writeErrFail: "Không thể kiểm tra câu trả lời. Vui lòng thử lại.",
     tutorialWritingDesc: "Hãy thử ngay: chọn “Chép lại”, dán một câu tiếng Nhật và viết từng chữ theo từng nét — GAKU kiểm tra thứ tự nét. Hoặc chọn “Câu hỏi”, dán một đề bài viết, nhập câu trả lời và GAKU cho bạn biết có phù hợp không (kèm đáp án mẫu nếu không).",
+    readTitle: "Đọc hiểu",
+    readDesc: "Chọn trình độ và mở một trang đọc. Trên máy tính, GAKU Reader hiển thị nghĩa của những từ bạn chưa biết.",
+    readYourLevel: "Trình độ của bạn",
+    readTagQuiz: "Có câu hỏi",
+    readTagStory: "Truyện",
+    readTagArticle: "Bài viết",
+    readDescTadoku: "Sách truyện miễn phí chia theo cấp độ. Hãy chọn cấp {lv}.",
+    readDescJNihongo: "Bài đọc ngắn có furigana và câu hỏi đọc hiểu.",
+    readDescWatanoc: "Tạp chí web miễn phí về Nhật Bản bằng tiếng Nhật dễ hiểu.",
+    readDescMatchaEasy: "Bài viết du lịch và văn hóa bằng tiếng Nhật dễ, có furigana.",
+    readDescMatchaJp: "Bài viết du lịch và văn hóa bằng tiếng Nhật tự nhiên.",
+    readDescAozora: "Truyện và tản văn kinh điển Nhật Bản miễn phí. Khó nhưng phong phú.",
+    tutorialReadingDesc: "Chọn trình độ, mở một trang đọc và đọc một đoạn văn ngắn.",
     copyDesc: "Dán một câu tiếng Nhật và chép từng chữ một. Viết từng nét bằng ngón tay hoặc chuột — GAKU kiểm tra thứ tự và hình dạng nét, đồng thời chỉ cho bạn cách viết đúng.",
     copyLabel: "Văn bản cần chép",
     copyPlaceholder: "Dán văn bản tiếng Nhật vào đây (mỗi lần luyện tối đa 30 chữ)…",
@@ -9143,7 +9134,7 @@ const UI_TRANSLATIONS = {
     copyWeak: "Luyện lại những chữ này",
     copyNewText: "Văn bản mới",
     tutorialCompleteTitle: "Xong rồi! 🎉",
-    tutorialCompleteDesc: "Bạn đã xem qua cả 5 tính năng chính của GAKU Master. Bạn có thể xem lại chuyến tham quan này bất cứ lúc nào qua nút 🎓 Hướng dẫn.",
+    tutorialCompleteDesc: "Bạn đã xem qua cả 4 tính năng chính của GAKU Master.",
     tutorialCompleteBtn: "Bắt đầu học",
     tutorialReaderCta: "📬 Nhận GAKU Reader qua email của bạn!",
     featurePickerTitle: "Chọn các tính năng bạn muốn",
@@ -9183,7 +9174,7 @@ const UI_TRANSLATIONS = {
     ivWarnOk: "OK, tôi nghiêm túc",
     ivWarnBack: "Chọn chế độ khác",
     ivGuideTitle: "Cách đọc dữ liệu chế độ Intensive",
-    ivGuideItems: "🔥 Chỉ tiêu hôm nay — Cho biết bạn đã hoàn thành bao nhiêu trong 8 hoạt động học hôm nay. Đạt 8 thì các tab bị khóa sẽ mở.||⏱ Tốc độ lật thẻ / Từ đã xem hôm nay — Tốc độ lật thẻ là thời gian bạn thường mất để lật một thẻ từ vựng (trung vị 2 tuần gần nhất). Dưới 5 giây là tốt; từ 6 giây trở lên nghĩa là nhớ từ chậm. “Từ đã xem hôm nay” đếm số thẻ bạn đã xem hôm nay.||🗣 Pronunciation Practice — Tỷ lệ các lần thử phát âm gần đây đúng. Dưới 70% nghĩa là cần luyện thêm.||✍️ Writing Practice — Tỷ lệ chữ và câu trả lời viết đúng, không lỗi trong 2 tuần gần nhất.||✏️ Độ chính xác nét viết — Trong tất cả các nét bạn viết, tỷ lệ có đúng thứ tự và hình dạng.||🎤 Speaking — Tỷ lệ câu trả lời nói không có lỗi ngữ pháp hay từ vựng.||📋 Theo từng từ / Theo từng chữ — Mở các danh sách này để xem tốc độ của từng từ và độ chính xác của từng chữ. Màu vàng là điểm yếu (từ 6 giây trở lên, hoặc dưới 70%). ×2 nghĩa là bạn đã thử hai lần.||🎯 Lời khuyên của huấn luyện viên — Dựa trên 2 tuần gần nhất, gợi ý trọng tâm hôm nay: loại lỗi bạn hay mắc nhất (trợ từ, chia động từ, chọn từ, thứ tự từ, chính tả), từ bạn hay sai, hoặc chữ cần viết lại. Chạm “Let's go” để luyện ngay.||ℹ️ Cần biết — Dấu gạch (–) nghĩa là chưa đủ dữ liệu. Ghi chép của bạn được lưu trên thiết bị này. Bạn có thể đọc lại hướng dẫn này bất cứ lúc nào bằng nút “Cách đọc” trong phần huấn luyện viên.",
+    ivGuideItems: "🔥 Chỉ tiêu hôm nay — Cho biết bạn đã hoàn thành bao nhiêu trong 8 hoạt động học hôm nay. Đạt 8 thì các tab bị khóa sẽ mở.||⏱ Tốc độ lật thẻ / Từ đã xem hôm nay — Tốc độ lật thẻ là thời gian bạn thường mất để lật một thẻ từ vựng (trung vị 2 tuần gần nhất). Dưới 5 giây là tốt; từ 6 giây trở lên nghĩa là nhớ từ chậm. “Từ đã xem hôm nay” đếm số thẻ bạn đã xem hôm nay.||🗣 Nghe & Phát âm — Tỷ lệ các lần thử phát âm gần đây đúng. Dưới 70% nghĩa là cần luyện thêm.||✍️ Writing Practice — Tỷ lệ chữ và câu trả lời viết đúng, không lỗi trong 2 tuần gần nhất.||✏️ Độ chính xác nét viết — Trong tất cả các nét bạn viết, tỷ lệ có đúng thứ tự và hình dạng.||🎤 Speaking — Tỷ lệ câu trả lời nói không có lỗi ngữ pháp hay từ vựng.||📋 Theo từng từ / Theo từng chữ — Mở các danh sách này để xem tốc độ của từng từ và độ chính xác của từng chữ. Màu vàng là điểm yếu (từ 6 giây trở lên, hoặc dưới 70%). ×2 nghĩa là bạn đã thử hai lần.||🎯 Lời khuyên của huấn luyện viên — Dựa trên 2 tuần gần nhất, gợi ý trọng tâm hôm nay: loại lỗi bạn hay mắc nhất (trợ từ, chia động từ, chọn từ, thứ tự từ, chính tả), từ bạn hay sai, hoặc chữ cần viết lại. Chạm “Let's go” để luyện ngay.||ℹ️ Cần biết — Dấu gạch (–) nghĩa là chưa đủ dữ liệu. Ghi chép của bạn được lưu trên thiết bị này. Bạn có thể đọc lại hướng dẫn này bất cứ lúc nào bằng nút “Cách đọc” trong phần huấn luyện viên.",
     ivGuideOk: "Đã hiểu, bắt đầu học",
     ivGuideBtn: "ℹ️ Cách đọc",
     coachEnjoyAsk: "Hôm nay bạn có muốn luyện phần này không?",
@@ -9195,6 +9186,10 @@ const UI_TRANSLATIONS = {
     pcTitle: "Kiểm tra tiến bộ",
     pcIntro: "Bài kiểm tra đầu vào 3 phút (12 câu). Làm lại sau vài ngày để xem bạn tiến bộ bao nhiêu.",
     pcStart: "Bắt đầu kiểm tra",
+    pcHide: "Ẩn",
+    pcShowAgain: "Hiện lại bài kiểm tra tiến độ",
+    msHideTab: "Ẩn tab này",
+    msHideNote: "Bạn có thể hiện lại bất cứ lúc nào trong {c}.",
     pcRetake: "Làm lại",
     pcRetakeWait: "Bạn có thể làm lại sau {n} ngày.",
     pcQ: "Câu {n} / {total}",
@@ -9221,11 +9216,12 @@ const UI_TRANSLATIONS = {
     trialEndedTitle: "Thời gian dùng thử Intensive 3 ngày đã kết thúc. Bạn chọn chế độ nào?",
     modeGuideTitle: "Các chế độ học hoạt động thế nào",
     modeGuideIntensive: "🔥 Chế độ Intensive: hoàn thành chỉ tiêu hôm nay gồm 8 hoạt động (tick nhiệm vụ, trả lời kiểm tra hiểu bài, luyện tập, lưu từ, v.v.).",
-    modeGuideLock: "🔒 Cho đến khi đạt chỉ tiêu, các tab Subtitles, Milestones và JLPT bị khoá. Chạm vào tab bị khoá sẽ quay về Lịch học. Đạt 8 là mở khoá tất cả.",
+    modeGuideLock: "🔒 Cho đến khi đạt chỉ tiêu, các tab Milestones và JLPT bị khoá. Chạm vào tab bị khoá sẽ quay về Lịch học. Đạt 8 là mở khoá tất cả.",
     modeGuideEnjoyable: "😊 Chế độ Enjoyable: không chỉ tiêu, không cảnh báo. Chỉ có gợi ý nhẹ nhàng như \"Bạn thường làm tốt X, còn Y có vẻ hơi khó. Hôm nay thử Y nhé?\" (khi có từ 3 bản ghi trở lên).",
     modeGuideEscape: "Tab Feedback và nút Mode không bao giờ bị khoá. Muốn nhẹ nhàng hơn? Bạn có thể đổi sang chế độ Enjoyable bất cứ lúc nào bằng nút Mode.",
     modeGuideOk: "Đã hiểu",
     featureCustomizeBtn: "Tùy chỉnh",
+    menuBtn: "Menu",
     feedbackTitle: "💬 Phản hồi & Ý kiến",
     feedbackSubtitle: "Hãy cho chúng tôi biết bạn muốn cải thiện điều gì hoặc điều gì đang làm bạn khó chịu về ứng dụng. Chúng tôi đọc mọi tin nhắn.",
     feedbackWarning: "Nếu bạn viết nội dung phỉ báng, ngôn từ lăng mạ hoặc phân biệt đối xử, tài khoản của bạn sẽ bị đình chỉ ngay lập tức. Chúng tôi không chịu bất kỳ trách nhiệm nào kể cả khi có kiện tụng xảy ra.",
@@ -9238,10 +9234,8 @@ const UI_TRANSLATIONS = {
     feedbackError: "Đã xảy ra lỗi khi gửi phản hồi của bạn. Vui lòng thử lại.",
     feedbackSubmitting: "Đang gửi...",
     feedbackSubmit: "Gửi Phản hồi",
-    tabSubtitles: "🎬 Phụ đề",
-    navGoConversation: "💬 Đến phần Luyện hội thoại",
-    navGoPronunciation: "🗣️ Đến phần Luyện phát âm",
-    navGoSubtitles: "📺 Đến phần Phụ đề",
+    navGoConversation: "💬 Đến phần Nghe & Hội thoại",
+    navGoPronunciation: "🗣️ Đến phần Nghe & Phát âm",
     navGoContent: "✨ Đến phần Luyện từ nội dung",
     navGoVocabulary: "📚 Đến phần Từ vựng",
     savedSetFound: "Bạn có một bộ học đã lưu từ trước.",
@@ -9293,6 +9287,7 @@ const UI_TRANSLATIONS = {
     whatWouldYouLike: "Bạn muốn gì?",
     customizedLesson: "📋 Bài học tùy chỉnh cho hôm nay",
     howToUse: "❓ Cách sử dụng ứng dụng này",
+    howToSection: "Cách sử dụng phần này",
     back: "← Quay lại",
     howAreYouFeeling: "Hôm nay bạn cảm thấy thế nào?",
     mood: "TÂM TRẠNG", moodPlaceholder: "Chọn...",
@@ -9423,13 +9418,6 @@ const UI_TRANSLATIONS = {
     readerCardCta: "Thêm vào Chrome (miễn phí)",
     readerCardLater: "Để sau",
     howToTitle: "Cách sử dụng ứng dụng này",
-    howToSchedule: "Kế hoạch học hàng tuần của bạn, chia thành các nhiệm vụ hàng ngày. Nhấn nhiệm vụ để đánh dấu hoàn thành.",
-    howToPractice: "Bài tập do AI tạo từ văn bản tiếng Nhật bạn dán vào (bài viết, phụ đề, chú thích) — bao gồm từ vựng, kanji, ngữ pháp, đọc hiểu, nghe, hội thoại và phát âm. Nhấn 'Hiện đáp án' để kiểm tra.",
-    howToVocab: "Tìm kiếm bất kỳ chủ đề nào để nhận từ vựng phù hợp với cấp độ cùng câu ví dụ. Lưu từ muốn ghi nhớ.",
-    howToResources: "Công cụ miễn phí (và một số có phí) phù hợp với kỹ năng bạn chọn.",
-    howToMilestones: "Lộ trình hướng tới mục tiêu của bạn. Nhấn từng cột mốc khi hoàn thành.",
-    howToEditProfile: "Cập nhật mục tiêu, cấp độ, lịch học hoặc kỹ năng bất kỳ lúc nào.",
-    howToHelp: "Nhận kế hoạch cá nhân hóa cho hôm nay dựa trên tâm trạng, thời gian và năng lượng của bạn.",
       vocabBuilderTitle: "📚 TRÌNH XÂY DỰNG TỪ VỰNG",
     vocabBuilderDesc: "Nhập một chủ đề để xem các từ liên quan từ từ điển tiếng Nhật (English hoặc 日本語 đều được)",
     vocabSearchPlaceholder: "vd. thức ăn, du lịch, cảm xúc...",
@@ -9474,7 +9462,7 @@ const UI_TRANSLATIONS = {
     contentErrEmpty: "Vui lòng dán văn bản tiếng Nhật (hoặc phụ đề/mô tả video) trước.",
     contentErrNoAct: "Không thể tạo hoạt động từ nội dung đó. Hãy thử dán thêm văn bản.",
     contentErrGeneric: "Hiện không thể phân tích nội dung này. Vui lòng thử lại.",
-    convTitle: "Luyện Tập Hội Thoại",
+    convTitle: "Nghe & Hội thoại",
     convDesc: "Dán phụ đề hoặc bản ghi của video (ví dụ: bảng “Hiển thị bản ghi” của YouTube). GAKU sẽ tìm các đoạn hội thoại thực và cho bạn dự đoán — và nói ra — câu tiếp theo trước khi hiển thị câu trả lời mẫu.",
     convPasteLabel: "Dán phụ đề / bản ghi vào đây",
     convGenerating: "Đang xây dựng bài luyện hội thoại...",
@@ -9484,7 +9472,7 @@ const UI_TRANSLATIONS = {
     convRevealBtn: "Hiển thị câu trả lời mẫu",
     convModelAnswer: "Câu trả lời mẫu",
     convAltResponses: "Các cách nói khác",
-    pronTitle: "Luyện phát âm",
+    pronTitle: "Nghe & Phát âm",
     pronListenDesc: "Hãy phát YouTube hoặc bất kỳ video nào với âm thanh gần micro. GAKU sẽ lắng nghe, ghi lại từng dòng những gì nghe được và giúp bạn hiểu bằng furigana, romaji và bản dịch.",
     storeSuspendedTitle: "GAKU Master đang tạm ngưng",
     storeInviteHint: "Nếu bạn có mã mời, hãy nhập bên dưới để tiếp tục.",
@@ -9509,7 +9497,7 @@ const UI_TRANSLATIONS = {
     storeAccess1: "Dùng toàn bộ tính năng của GAKU Master trong 1 tháng",
     storeAccess3: "Dùng toàn bộ tính năng của GAKU Master trong 3 tháng",
     storeAccess6: "Dùng toàn bộ tính năng của GAKU Master trong 6 tháng",
-    storeIncludesList: "Kế hoạch học hàng tuần được cá nhân hóa\nLuyện hội thoại\nTạo bài luyện từ nội dung của bạn\nSổ từ vựng kèm cách đọc và câu ví dụ\nLuyện phát âm và luyện viết\nHỗ trợ furigana, romaji và bản dịch",
+    storeIncludesList: "Kế hoạch học hàng tuần được cá nhân hóa\nNghe & Hội thoại\nTạo bài luyện từ nội dung của bạn\nSổ từ vựng kèm cách đọc và câu ví dụ\nNghe & Phát âm\nLuyện viết\nHỗ trợ furigana, romaji và bản dịch",
     storeMonthly: "Hàng tháng",
     store3Months: "3 tháng",
     store6Months: "6 tháng",
@@ -9552,21 +9540,10 @@ const UI_TRANSLATIONS = {
     speed08: "🐢 Tốc độ 0,8x",
     speed05: "🐌 Tốc độ 0,5x",
     translateBtn: "Dịch",
-    subtitlesTitle: "Phụ đề → Từ vựng",
-    subtitlesDesc: "Dán phụ đề hoặc bản ghi lời thoại từ video bạn đang xem (ví dụ: bảng \"Show transcript\" có sẵn của YouTube). Nhấp đúp vào một từ hoặc kéo để chọn cụm từ, sau đó tra cứu và lưu trực tiếp vào Trình xây dựng từ vựng của bạn.",
     subtitlesSourceLabel: "Tiêu đề / nguồn video (tùy chọn — dùng làm tên thư mục)",
     subtitlesSourcePlaceholder: "vd. NHK news 7/2",
-    subtitlesPasteLabel: "Dán phụ đề / bản ghi lời thoại vào đây",
     subtitlesPastePlaceholder: "Dán văn bản thuần túy hoặc nội dung tệp .srt — dấu thời gian và số thứ tự sẽ tự động bị xóa.",
-    subtitlesLoadBtn: "Tải bản ghi lời thoại",
-    subtitlesCopyrightNote: "🔒 Văn bản bạn dán ở đây chỉ được lưu trong bộ nhớ cục bộ của trình duyệt này để bạn có thể tiếp tục sau — không bao giờ được gửi đến máy chủ. Chỉ những từ/cụm từ cụ thể bạn chọn lưu mới được thêm vào Trình xây dựng từ vựng của bạn.",
-    subtitlesDefaultFolder: "Phụ đề",
     subtitlesLoadNew: "↺ Tải bản ghi lời thoại khác",
-    subtitlesSavedCount: "Đã lưu trong phiên này:",
-    subtitlesLookupSaveBtn: "🔍 Tra cứu & lưu",
-    subtitlesTooLong: "Lựa chọn này quá dài — vui lòng chọn từ hoặc cụm từ ngắn hơn (dưới ~60 ký tự).",
-    subtitlesSavedTo: "đã lưu vào",
-    subtitlesLookupError: "Tra cứu thất bại. Vui lòng thử lại.",
     resAnkiPronDesc: "Xây dựng khả năng nhận diện ngữ âm bằng thẻ ghi nhớ có âm thanh. CLT: nghe và lặp lại.",
     resMisaPronDesc: "Câu ví dụ thực tế và bài luyện phát âm. Tập trung vào CLT.",
     resOnomappuPronDesc: "Giải thích hoàn toàn bằng tiếng Nhật. Đầu vào dễ hiểu — độ tương thích CLT rất cao.",
@@ -9707,7 +9684,7 @@ const UI_TRANSLATIONS = {
     // Tutorial feature
     tutorialBtn: "🎓 ट्यूटोरियल",
     tutorialWelcomeTitle: "GAKU Master में आपका स्वागत है! 👋",
-    tutorialWelcomeDesc: "आइए मिलकर 5 मुख्य फीचर्स का एक छोटा दौरा करें। इसमें बस एक मिनट लगेगा — मेरे साथ टैप करते चलिए!",
+    tutorialWelcomeDesc: "आइए मिलकर 4 मुख्य फीचर्स का एक छोटा दौरा करें। इसमें बस एक मिनट लगेगा — मेरे साथ टैप करते चलिए!",
     tutorialStartBtn: "टूर शुरू करें",
     tutorialSkipBtn: "छोड़ें",
     tutorialStepOf: "चरण {current} / {total}",
@@ -9715,7 +9692,6 @@ const UI_TRANSLATIONS = {
     tutorialNextBtn: "अगला →",
     tutorialScheduleDesc: "यह आपकी व्यक्तिगत साप्ताहिक अध्ययन योजना है। नीचे किसी एक कार्य को चेक करके देखें — फिर अपनी प्रगति पट्टी को भरते हुए देखें।",
     tutorialVocabularyDesc: "अभी आज़माएं: कोई शब्द खोजें (जैसे 食べる) और उसे अपने खुद के डेक में सेव करें। सेव किए गए शब्दों को आप कभी भी फ्लैशकार्ड से रिवीजन कर सकते हैं।",
-    tutorialSubtitlesDesc: "नीचे किसी वीडियो का लिंक पेस्ट करें और उसकी सबटाइटल या ऑडियो को अपनी खुद की लिसनिंग और वोकैबुलरी प्रैक्टिस में बदलें।",
     tutorialResourcesDesc: "नीचे अपने स्तर के लिए चुने गए संसाधन देखें, या अभ्यास बनाने के लिए कोई कंटेंट पेस्ट करें।",
     tutorialMilestonesDesc: "यह आपके जापानी लक्ष्य तक का रोडमैप है। देखें आगे क्या आने वाला है।",
     tutModesTitle: "स्टडी मोड और कोच",
@@ -9779,6 +9755,19 @@ const UI_TRANSLATIONS = {
     writeErrNotJa: "कृपया अपना उत्तर जापानी में लिखें।",
     writeErrFail: "आपका उत्तर जाँचा नहीं जा सका। कृपया फिर कोशिश करें।",
     tutorialWritingDesc: "अभी आज़माएँ: “नकल करके लिखना” चुनें, जापानी वाक्य पेस्ट करें और हर अक्षर को स्ट्रोक-दर-स्ट्रोक लिखें — GAKU स्ट्रोक का क्रम जाँचेगा। या “प्रश्न” चुनें, कोई लेखन प्रश्न पेस्ट करें, अपना उत्तर लिखें, और GAKU बताएगा कि वह मेल खाता है या नहीं (न खाने पर आदर्श उत्तर के साथ)।",
+    readTitle: "पठन",
+    readDesc: "अपना स्तर चुनें और पढ़ने की कोई साइट खोलें। कंप्यूटर पर GAKU Reader अनजान शब्दों का अर्थ दिखाता है।",
+    readYourLevel: "आपका स्तर",
+    readTagQuiz: "प्रश्न सहित",
+    readTagStory: "कहानियाँ",
+    readTagArticle: "लेख",
+    readDescTadoku: "स्तर के अनुसार मुफ़्त कहानी की किताबें। स्तर {lv} चुनें।",
+    readDescJNihongo: "फुरिगाना और समझ के प्रश्नों वाले छोटे पाठ।",
+    readDescWatanoc: "आसान जापानी में जापान के बारे में एक मुफ़्त वेब पत्रिका।",
+    readDescMatchaEasy: "आसान जापानी में यात्रा और संस्कृति के लेख, फुरिगाना सहित।",
+    readDescMatchaJp: "स्वाभाविक जापानी में यात्रा और संस्कृति के लेख।",
+    readDescAozora: "मुफ़्त क्लासिक जापानी कहानियाँ और निबंध। चुनौतीपूर्ण और समृद्ध।",
+    tutorialReadingDesc: "अपना स्तर चुनें, पढ़ने की एक साइट खोलें और एक छोटा पाठ पढ़ें।",
     copyDesc: "जापानी वाक्य पेस्ट करें और उसे एक-एक अक्षर करके नकल करें। उँगली या माउस से हर स्ट्रोक लिखें — GAKU स्ट्रोक का क्रम और आकार जाँचता है और लिखने का सही तरीका दिखाता है।",
     copyLabel: "नकल करने का पाठ",
     copyPlaceholder: "जापानी पाठ यहाँ पेस्ट करें (एक बार में अधिकतम 30 अक्षरों का अभ्यास)…",
@@ -9803,7 +9792,7 @@ const UI_TRANSLATIONS = {
     copyWeak: "इन्हें फिर से अभ्यास करें",
     copyNewText: "नया पाठ",
     tutorialCompleteTitle: "सब हो गया! 🎉",
-    tutorialCompleteDesc: "आपने GAKU Master के सभी 5 मुख्य फीचर्स देख लिए हैं। आप 🎓 ट्यूटोरियल बटन से कभी भी यह टूर दोबारा देख सकते हैं।",
+    tutorialCompleteDesc: "आपने GAKU Master के सभी 4 मुख्य फीचर्स देख लिए हैं।",
     tutorialCompleteBtn: "पढ़ाई शुरू करें",
     tutorialReaderCta: "📬 ईमेल से GAKU Reader प्राप्त करें!",
     featurePickerTitle: "अपनी पसंद की सुविधाएँ चुनें",
@@ -9843,7 +9832,7 @@ const UI_TRANSLATIONS = {
     ivWarnOk: "ठीक है, मैं गंभीर हूँ",
     ivWarnBack: "दूसरा मोड चुनें",
     ivGuideTitle: "Intensive मोड का डेटा कैसे पढ़ें",
-    ivGuideItems: "🔥 आज का कोटा — दिखाता है कि आज की 8 अध्ययन गतिविधियों में से आपने कितनी पूरी की हैं। 8 होने पर लॉक टैब खुल जाते हैं।||⏱ कार्ड पलटने की गति / आज देखे शब्द — कार्ड पलटने की गति वह सामान्य समय है (पिछले 2 हफ़्तों की माध्यिका) जो आप शब्द-कार्ड पलटने में लेते हैं। 5 सेकंड से कम अच्छा है; 6 सेकंड या अधिक का मतलब है कि शब्द देर से याद आते हैं। “आज देखे शब्द” आज देखे गए कार्ड गिनता है।||🗣 Pronunciation Practice — आपके हाल के उच्चारण प्रयासों में सही प्रयासों का अनुपात। 70% से कम हो तो और अभ्यास चाहिए।||✍️ Writing Practice — पिछले 2 हफ़्तों में बिना गलती सही लिखे अक्षरों और लिखित उत्तरों का अनुपात।||✏️ स्ट्रोक की सटीकता — आपके लिखे सभी स्ट्रोक में से सही क्रम और आकार वाले स्ट्रोक का अनुपात।||🎤 Speaking — आपके बोले उत्तरों में से बिना व्याकरण या शब्द की गलती वाले उत्तरों का अनुपात।||📋 शब्द-दर-शब्द / अक्षर-दर-अक्षर — इन सूचियों को खोलकर हर शब्द की गति और हर अक्षर की सटीकता देखें। पीला रंग कमज़ोरी दिखाता है (6 सेकंड या अधिक, या 70% से कम)। ×2 का मतलब दो बार कोशिश।||🎯 कोच की सलाह — पिछले 2 हफ़्तों के आधार पर आज का फोकस सुझाता है: सबसे आम गलती का प्रकार (कारक चिह्न, क्रिया रूप, शब्द चयन, शब्द क्रम, वर्तनी), बार-बार गलत होने वाला शब्द, या दोबारा लिखने वाले अक्षर। तुरंत अभ्यास के लिए “Let's go” दबाएँ।||ℹ️ जानने योग्य — डैश (–) का मतलब है कि अभी पर्याप्त डेटा नहीं है। आपके रिकॉर्ड इसी डिवाइस पर रहते हैं। कोच के “कैसे पढ़ें” बटन से आप यह गाइड कभी भी दोबारा पढ़ सकते हैं।",
+    ivGuideItems: "🔥 आज का कोटा — दिखाता है कि आज की 8 अध्ययन गतिविधियों में से आपने कितनी पूरी की हैं। 8 होने पर लॉक टैब खुल जाते हैं।||⏱ कार्ड पलटने की गति / आज देखे शब्द — कार्ड पलटने की गति वह सामान्य समय है (पिछले 2 हफ़्तों की माध्यिका) जो आप शब्द-कार्ड पलटने में लेते हैं। 5 सेकंड से कम अच्छा है; 6 सेकंड या अधिक का मतलब है कि शब्द देर से याद आते हैं। “आज देखे शब्द” आज देखे गए कार्ड गिनता है।||🗣 सुनना और उच्चारण — आपके हाल के उच्चारण प्रयासों में सही प्रयासों का अनुपात। 70% से कम हो तो और अभ्यास चाहिए।||✍️ Writing Practice — पिछले 2 हफ़्तों में बिना गलती सही लिखे अक्षरों और लिखित उत्तरों का अनुपात।||✏️ स्ट्रोक की सटीकता — आपके लिखे सभी स्ट्रोक में से सही क्रम और आकार वाले स्ट्रोक का अनुपात।||🎤 Speaking — आपके बोले उत्तरों में से बिना व्याकरण या शब्द की गलती वाले उत्तरों का अनुपात।||📋 शब्द-दर-शब्द / अक्षर-दर-अक्षर — इन सूचियों को खोलकर हर शब्द की गति और हर अक्षर की सटीकता देखें। पीला रंग कमज़ोरी दिखाता है (6 सेकंड या अधिक, या 70% से कम)। ×2 का मतलब दो बार कोशिश।||🎯 कोच की सलाह — पिछले 2 हफ़्तों के आधार पर आज का फोकस सुझाता है: सबसे आम गलती का प्रकार (कारक चिह्न, क्रिया रूप, शब्द चयन, शब्द क्रम, वर्तनी), बार-बार गलत होने वाला शब्द, या दोबारा लिखने वाले अक्षर। तुरंत अभ्यास के लिए “Let's go” दबाएँ।||ℹ️ जानने योग्य — डैश (–) का मतलब है कि अभी पर्याप्त डेटा नहीं है। आपके रिकॉर्ड इसी डिवाइस पर रहते हैं। कोच के “कैसे पढ़ें” बटन से आप यह गाइड कभी भी दोबारा पढ़ सकते हैं।",
     ivGuideOk: "समझ गया, पढ़ाई शुरू करें",
     ivGuideBtn: "ℹ️ कैसे पढ़ें",
     coachEnjoyAsk: "क्या आज इस पर अभ्यास करना चाहेंगे?",
@@ -9855,6 +9844,10 @@ const UI_TRANSLATIONS = {
     pcTitle: "प्रगति जाँच",
     pcIntro: "3 मिनट की शुरुआती जाँच (12 प्रश्न)। कुछ दिनों बाद इसे दोबारा करें और देखें कि आपने कितनी प्रगति की।",
     pcStart: "जाँच शुरू करें",
+    pcHide: "छिपाएँ",
+    pcShowAgain: "प्रगति जाँच फिर से दिखाएँ",
+    msHideTab: "यह टैब छिपाएँ",
+    msHideNote: "आप इसे कभी भी {c} में दोबारा दिखा सकते हैं।",
     pcRetake: "दोबारा करें",
     pcRetakeWait: "आप इसे {n} दिन बाद दोबारा कर सकते हैं।",
     pcQ: "प्रश्न {n} / {total}",
@@ -9881,11 +9874,12 @@ const UI_TRANSLATIONS = {
     trialEndedTitle: "आपका 3 दिन का Intensive ट्रायल ख़त्म हो गया। अब कौन-सा मोड चुनेंगे?",
     modeGuideTitle: "स्टडी मोड कैसे काम करते हैं",
     modeGuideIntensive: "🔥 Intensive मोड: आज के 8 कामों का लक्ष्य पूरा करें (टास्क टिक करना, समझ की जाँच का जवाब देना, अभ्यास, शब्द सेव करना आदि)।",
-    modeGuideLock: "🔒 लक्ष्य पूरा होने तक Subtitles, Milestones और JLPT टैब लॉक रहते हैं। लॉक टैब दबाने पर आप शेड्यूल पर लौट आएँगे। 8 पूरे होते ही सब खुल जाता है।",
+    modeGuideLock: "🔒 लक्ष्य पूरा होने तक Milestones और JLPT टैब लॉक रहते हैं। लॉक टैब दबाने पर आप शेड्यूल पर लौट आएँगे। 8 पूरे होते ही सब खुल जाता है।",
     modeGuideEnjoyable: "😊 Enjoyable मोड: कोई लक्ष्य या चेतावनी नहीं। बस एक नरम सुझाव दिखता है, जैसे \"आप आम तौर पर X में अच्छे हैं, और Y थोड़ा कठिन लगता है। आज Y कैसा रहेगा?\" (3 या अधिक रिकॉर्ड होने पर)।",
     modeGuideEscape: "Feedback टैब और Mode बटन कभी लॉक नहीं होते। आसान चाहिए? Mode बटन से कभी भी Enjoyable मोड में बदलें।",
     modeGuideOk: "समझ गया",
     featureCustomizeBtn: "अनुकूलित करें",
+    menuBtn: "मेनू",
     feedbackTitle: "💬 प्रतिक्रिया और राय",
     feedbackSubtitle: "हमें बताएं कि आप ऐप में क्या सुधार चाहते हैं या आपको क्या परेशान कर रहा है। हम हर संदेश पढ़ते हैं।",
     feedbackWarning: "यदि आप मानहानि, अपमानजनक भाषा या भेदभावपूर्ण शब्दों का उपयोग करते हैं, तो आपका खाता तुरंत निलंबित कर दिया जाएगा। कानूनी कार्रवाई होने पर भी हम कोई ज़िम्मेदारी नहीं लेंगे।",
@@ -9898,10 +9892,8 @@ const UI_TRANSLATIONS = {
     feedbackError: "आपकी प्रतिक्रिया भेजने में कुछ गलत हुआ। कृपया पुनः प्रयास करें।",
     feedbackSubmitting: "भेजा जा रहा है...",
     feedbackSubmit: "प्रतिक्रिया भेजें",
-    tabSubtitles: "🎬 सबटाइटल",
-    navGoConversation: "💬 वार्तालाप अभ्यास पर जाएं",
-    navGoPronunciation: "🗣️ उच्चारण अभ्यास पर जाएं",
-    navGoSubtitles: "📺 सबटाइटल पर जाएं",
+    navGoConversation: "💬 सुनना और बातचीत पर जाएं",
+    navGoPronunciation: "🗣️ सुनना और उच्चारण पर जाएं",
     navGoContent: "✨ सामग्री अभ्यास पर जाएं",
     navGoVocabulary: "📚 शब्दावली पर जाएं",
     savedSetFound: "आपके पास पहले से सहेजा गया अध्ययन सेट है।",
@@ -9953,6 +9945,7 @@ const UI_TRANSLATIONS = {
     whatWouldYouLike: "आप क्या चाहते हैं?",
     customizedLesson: "📋 आज के लिए अनुकूलित पाठ",
     howToUse: "❓ इस ऐप का उपयोग कैसे करें",
+    howToSection: "इस सेक्शन का उपयोग कैसे करें",
     back: "← वापस",
     howAreYouFeeling: "आप आज कैसा महसूस कर रहे हैं?",
     mood: "मनोदशा", moodPlaceholder: "चुनें...",
@@ -10083,13 +10076,6 @@ const UI_TRANSLATIONS = {
     readerCardCta: "Chrome में जोड़ें (मुफ़्त)",
     readerCardLater: "अभी नहीं",
     howToTitle: "इस ऐप का उपयोग कैसे करें",
-    howToSchedule: "आपकी साप्ताहिक अध्ययन योजना, दैनिक कार्यों में विभाजित। साप्ताहिक प्रगति ट्रैक करने के लिए कार्य टैप करें।",
-    howToPractice: "आपके द्वारा पेस्ट किए गए जापानी टेक्स्ट (लेख, सबटाइटल, कैप्शन) से AI-जनित अभ्यास — शब्दावली, कांजी, व्याकरण, पठन, श्रवण, बातचीत और उच्चारण को कवर करता है। जांचने के लिए 'उत्तर दिखाएं' टैप करें।",
-    howToVocab: "किसी भी विषय के लिए खोजें और उदाहरण वाक्यों के साथ स्तर-उपयुक्त शब्द पाएं।",
-    howToResources: "आपके चुने हुए कौशल से मेल खाने वाले मुफ़्त (और कुछ सशुल्क) टूल।",
-    howToMilestones: "आपके लक्ष्य की ओर रोडमैप। पूरा होने पर प्रत्येक मील का पत्थर टैप करें।",
-    howToEditProfile: "कभी भी अपने लक्ष्य, स्तर, समय-सारणी या कौशल अपडेट करें।",
-    howToHelp: "आज अपने मूड, समय और ऊर्जा के आधार पर व्यक्तिगत योजना प्राप्त करें।",
       vocabBuilderTitle: "📚 शब्दावली निर्माता",
     vocabBuilderDesc: "जापानी शब्दकोश से संबंधित शब्द देखने के लिए एक विषय दर्ज करें (English या 日本語 ठीक है)",
     vocabSearchPlaceholder: "जैसे भोजन, यात्रा, भावनाएं...",
@@ -10134,7 +10120,7 @@ const UI_TRANSLATIONS = {
     contentErrEmpty: "पहले कुछ जापानी टेक्स्ट (या वीडियो के सबटाइटल/विवरण) पेस्ट करें।",
     contentErrNoAct: "उस सामग्री से गतिविधियां नहीं बनाई जा सकीं। अधिक टेक्स्ट पेस्ट करने का प्रयास करें।",
     contentErrGeneric: "अभी इस सामग्री का विश्लेषण नहीं हो सका। कृपया पुनः प्रयास करें।",
-    convTitle: "वार्तालाप अभ्यास",
+    convTitle: "सुनना और बातचीत",
     convDesc: "वीडियो के सबटाइटल या ट्रांसक्रिप्ट पेस्ट करें (जैसे YouTube का अपना “ट्रांसक्रिप्ट दिखाएं” पैनल)। GAKU वास्तविक वार्तालाप आदान-प्रदान ढूंढेगा और मॉडल उत्तर दिखाने से पहले आपको अगली पंक्ति का अनुमान लगाने — और बोलकर कहने — देगा।",
     convPasteLabel: "यहाँ सबटाइटल / ट्रांसक्रिप्ट पेस्ट करें",
     convGenerating: "वार्तालाप अभ्यास बन रहा है...",
@@ -10144,7 +10130,7 @@ const UI_TRANSLATIONS = {
     convRevealBtn: "मॉडल उत्तर दिखाएं",
     convModelAnswer: "मॉडल उत्तर",
     convAltResponses: "इसे कहने के अन्य तरीके",
-    pronTitle: "उच्चारण अभ्यास",
+    pronTitle: "सुनना और उच्चारण",
     pronListenDesc: "माइक के पास YouTube या कोई भी वीडियो आवाज़ के साथ चलाएँ। GAKU सुनता है, जो सुनाई देता है उसे पंक्ति-दर-पंक्ति लिखता है और फुरिगाना, रोमाजी और अनुवाद के साथ समझने में मदद करता है।",
     storeSuspendedTitle: "GAKU Master अस्थायी रूप से निलंबित है",
     storeInviteHint: "अगर आपके पास आमंत्रण कोड है, तो जारी रखने के लिए उसे नीचे दर्ज करें।",
@@ -10169,7 +10155,7 @@ const UI_TRANSLATIONS = {
     storeAccess1: "1 महीने के लिए GAKU Master की सभी सुविधाओं का उपयोग",
     storeAccess3: "3 महीने के लिए GAKU Master की सभी सुविधाओं का उपयोग",
     storeAccess6: "6 महीने के लिए GAKU Master की सभी सुविधाओं का उपयोग",
-    storeIncludesList: "व्यक्तिगत साप्ताहिक अध्ययन योजना\nबातचीत का अभ्यास\nआपकी सामग्री से अभ्यास\nउच्चारण-पठन और उदाहरण वाक्यों वाली शब्दावली\nउच्चारण और लेखन अभ्यास\nफ़ुरिगाना, रोमाजी और अनुवाद सहायता",
+    storeIncludesList: "व्यक्तिगत साप्ताहिक अध्ययन योजना\nसुनना और बातचीत\nआपकी सामग्री से अभ्यास\nउच्चारण-पठन और उदाहरण वाक्यों वाली शब्दावली\nसुनना और उच्चारण\nलेखन अभ्यास\nफ़ुरिगाना, रोमाजी और अनुवाद सहायता",
     storeMonthly: "मासिक",
     store3Months: "3 महीने",
     store6Months: "6 महीने",
@@ -10212,21 +10198,10 @@ const UI_TRANSLATIONS = {
     speed08: "🐢 0.8x गति",
     speed05: "🐌 0.5x गति",
     translateBtn: "अनुवाद करें",
-    subtitlesTitle: "सबटाइटल → शब्दावली",
-    subtitlesDesc: "आप जो वीडियो पहले से देख रहे हैं उसके सबटाइटल या ट्रांसक्रिप्ट पेस्ट करें (जैसे YouTube का अपना \"Show transcript\" पैनल)। किसी शब्द पर डबल-क्लिक करें या वाक्यांश चुनने के लिए खींचें, फिर उसे खोजें और सीधे अपने वोकैबुलरी बिल्डर में सहेजें।",
     subtitlesSourceLabel: "वीडियो शीर्षक / स्रोत (वैकल्पिक — फ़ोल्डर नाम के रूप में उपयोग किया जाता है)",
     subtitlesSourcePlaceholder: "जैसे NHK news 7/2",
-    subtitlesPasteLabel: "यहाँ सबटाइटल / ट्रांसक्रिप्ट पेस्ट करें",
     subtitlesPastePlaceholder: "सादा टेक्स्ट या .srt फ़ाइल की सामग्री पेस्ट करें — टाइमस्टैम्प और क्यू नंबर स्वचालित रूप से हटा दिए जाते हैं।",
-    subtitlesLoadBtn: "ट्रांसक्रिप्ट लोड करें",
-    subtitlesCopyrightNote: "🔒 आप यहाँ जो टेक्स्ट पेस्ट करते हैं वह केवल इस ब्राउज़र के लोकल स्टोरेज में सहेजा जाता है, ताकि आप बाद में जारी रख सकें — यह कभी भी सर्वर पर नहीं भेजा जाता। केवल वे विशिष्ट शब्द/वाक्यांश जिन्हें आप सहेजना चुनते हैं, आपके वोकैबुलरी बिल्डर में जोड़े जाते हैं।",
-    subtitlesDefaultFolder: "सबटाइटल",
     subtitlesLoadNew: "↺ कोई अन्य ट्रांसक्रिप्ट लोड करें",
-    subtitlesSavedCount: "इस सत्र में सहेजे गए:",
-    subtitlesLookupSaveBtn: "🔍 खोजें और सहेजें",
-    subtitlesTooLong: "यह चयन बहुत लंबा है — कृपया एक छोटा शब्द या वाक्यांश चुनें (~60 अक्षरों से कम)।",
-    subtitlesSavedTo: "में सहेजा गया",
-    subtitlesLookupError: "खोज विफल रही। कृपया पुनः प्रयास करें।",
     resAnkiPronDesc: "ऑडियो फ्लैशकार्ड से ध्वन्यात्मक पहचान विकसित करें। CLT: सुनें और दोहराएं।",
     resMisaPronDesc: "व्यावहारिक उदाहरण वाक्य और उच्चारण अभ्यास। CLT-केंद्रित।",
     resOnomappuPronDesc: "केवल जापानी में स्पष्टीकरण। समझने योग्य इनपुट — CLT अनुकूलता बहुत अधिक।",
@@ -10367,7 +10342,7 @@ const UI_TRANSLATIONS = {
     // Tutorial feature
     tutorialBtn: "🎓 チュートリアル",
     tutorialWelcomeTitle: "GAKU Masterへようこそ！👋",
-    tutorialWelcomeDesc: "5つの主な機能を一緒にサクッと見てみましょう。1分だけです — 一緒にタップしていきましょう！",
+    tutorialWelcomeDesc: "4つの主な機能を一緒にサクッと見てみましょう。1分だけです — 一緒にタップしていきましょう！",
     tutorialStartBtn: "ツアーを始める",
     tutorialSkipBtn: "スキップ",
     tutorialStepOf: "ステップ {current} / {total}",
@@ -10375,7 +10350,6 @@ const UI_TRANSLATIONS = {
     tutorialNextBtn: "次へ →",
     tutorialScheduleDesc: "これはあなた専用の週間学習プランです。下のタスクを1つチェックしてみましょう — 進捗バーが伸びていくのが見られます。",
     tutorialVocabularyDesc: "早速試してみましょう: 単語を1つ検索して(例: 食べる)自分の単語帳に保存してみましょう。保存した単語はフラッシュカードでいつでも復習できます。",
-    tutorialSubtitlesDesc: "下に動画のリンクを貼り付けて、その字幕や音声を自分だけのリスニング・単語練習に変えてみましょう。",
     tutorialResourcesDesc: "下のあなたのレベルに合わせて厳選されたリソースを見てみるか、内容を貼り付けて自分の練習問題を作ってみましょう。",
     tutorialMilestonesDesc: "これは日本語の目標までのロードマップです。この先どんな道のりが待っているか見てみましょう。",
     tutModesTitle: "学習モードとコーチ",
@@ -10439,6 +10413,19 @@ const UI_TRANSLATIONS = {
     writeErrNotJa: "答えは日本語で書いてください。",
     writeErrFail: "答えをチェックできませんでした。もう一度お試しください。",
     tutorialWritingDesc: "今すぐ試してみましょう：「書き写し」を選び、日本語の文を貼り付けて、1文字ずつ筆順どおりに書いてみてください。GAKUが筆順をチェックします。または「質問」を選び、作文の問題を貼り付けて答えを入力すると、問題に合っているかを教え、合っていない場合は模範解答も表示します。",
+    readTitle: "読解",
+    readDesc: "レベルを選んで、読みもののサイトを開きましょう。パソコンでは、GAKU Readerでわからない単語の意味を確認できます。",
+    readYourLevel: "あなたのレベル",
+    readTagQuiz: "問題つき",
+    readTagStory: "物語",
+    readTagArticle: "記事",
+    readDescTadoku: "レベル別の無料の物語です。レベル{lv}を選んでください。",
+    readDescJNihongo: "ふりがなと読解問題がついた短い文章です。",
+    readDescWatanoc: "日本についての、やさしい日本語の無料ウェブマガジンです。",
+    readDescMatchaEasy: "旅行や文化の記事を、ふりがなつきのやさしい日本語で読めます。",
+    readDescMatchaJp: "旅行や文化の記事を、自然な日本語で読めます。",
+    readDescAozora: "日本の昔の小説やエッセイが無料で読めます。難しいですが読みごたえがあります。",
+    tutorialReadingDesc: "レベルを選んで、読みもののサイトを1つ開き、短い文章を1つ読んでみましょう。",
     copyDesc: "日本語の文を貼り付けて、1文字ずつ書き写しましょう。指またはマウスで1画ずつ書くと、GAKUが筆順と形をチェックし、正しい書き方を教えます。",
     copyLabel: "書き写す文",
     copyPlaceholder: "ここに日本語の文を貼り付け（1回に最大30文字まで練習できます）…",
@@ -10463,7 +10450,7 @@ const UI_TRANSLATIONS = {
     copyWeak: "もう一度練習する文字",
     copyNewText: "新しい文",
     tutorialCompleteTitle: "完了しました！🎉",
-    tutorialCompleteDesc: "GAKU Masterの5つの主な機能をすべて見てもらいました。🎓チュートリアルボタンからいつでもこのツアーをもう一度見られます。",
+    tutorialCompleteDesc: "GAKU Masterの4つの主な機能をすべて見てもらいました。",
     tutorialCompleteBtn: "勉強を始める",
     tutorialReaderCta: "📬 メールからGAKU Master Readerを受け取ろう！",
     featurePickerTitle: "使いたい機能を選んでください",
@@ -10503,7 +10490,7 @@ const UI_TRANSLATIONS = {
     ivWarnOk: "OK、本気でやります",
     ivWarnBack: "ほかのモードを選ぶ",
     ivGuideTitle: "Intensiveモードのデータの見方",
-    ivGuideItems: "🔥 今日のノルマ — 今日の学習アクション8回のうち、いくつ終わったかを表示します。8回に達すると、ロックされたタブが開きます。||⏱ フリップ速度／今日見た単語 — フリップ速度は、単語カードをめくるまでにかかる普段の時間(直近2週間の中央値)です。5秒未満なら良好、6秒以上は単語が思い出しにくいサインです。「今日見た単語」は、今日見たカードの枚数です。||🗣 Pronunciation Practice — 最近の発音の挑戦のうち、正解だった割合です。70%未満なら、もう少し練習しましょう。||✍️ Writing Practice — 直近2週間で、ミスなく書けた文字と書いた答えの割合です。||✏️ Stroke accuracy（画の正確さ） — 書いたすべての画のうち、書き順と形が正しかった割合です。||🎤 Speaking — 話した答えのうち、文法や単語のミスがなかった割合です。||📋 単語ごと／一文字ごと — このリストを開くと、単語ごとの速さと、一文字ごとの正確さが見られます。黄色は弱点(6秒以上、または70%未満)のサインです。×2は2回挑戦したという意味です。||🎯 コーチのアドバイス — 直近2週間の記録から、今日の重点を提案します。よくするミスの種類(助詞・動詞の活用・単語の選び方・語順・表記)、何度も間違える単語、もう一度書く文字などです。「Let's go」を押すと、すぐ練習できます。||ℹ️ ご注意 — 「–」はまだデータが足りないという意味です。記録はこの端末の中に保存されます。この説明は、コーチの「見方」ボタンからいつでも読み返せます。",
+    ivGuideItems: "🔥 今日のノルマ — 今日の学習アクション8回のうち、いくつ終わったかを表示します。8回に達すると、ロックされたタブが開きます。||⏱ フリップ速度／今日見た単語 — フリップ速度は、単語カードをめくるまでにかかる普段の時間(直近2週間の中央値)です。5秒未満なら良好、6秒以上は単語が思い出しにくいサインです。「今日見た単語」は、今日見たカードの枚数です。||🗣 リスニング＆発音 — 最近の発音の挑戦のうち、正解だった割合です。70%未満なら、もう少し練習しましょう。||✍️ Writing Practice — 直近2週間で、ミスなく書けた文字と書いた答えの割合です。||✏️ Stroke accuracy（画の正確さ） — 書いたすべての画のうち、書き順と形が正しかった割合です。||🎤 Speaking — 話した答えのうち、文法や単語のミスがなかった割合です。||📋 単語ごと／一文字ごと — このリストを開くと、単語ごとの速さと、一文字ごとの正確さが見られます。黄色は弱点(6秒以上、または70%未満)のサインです。×2は2回挑戦したという意味です。||🎯 コーチのアドバイス — 直近2週間の記録から、今日の重点を提案します。よくするミスの種類(助詞・動詞の活用・単語の選び方・語順・表記)、何度も間違える単語、もう一度書く文字などです。「Let's go」を押すと、すぐ練習できます。||ℹ️ ご注意 — 「–」はまだデータが足りないという意味です。記録はこの端末の中に保存されます。この説明は、コーチの「見方」ボタンからいつでも読み返せます。",
     ivGuideOk: "わかりました、始めます",
     ivGuideBtn: "ℹ️ 見方",
     coachEnjoyAsk: "今日これからやってみますか?",
@@ -10515,6 +10502,10 @@ const UI_TRANSLATIONS = {
     pcTitle: "成長チェック",
     pcIntro: "3分で終わる最初のチェック(12問)です。数日後にもう一度受けて、どれだけ伸びたか確かめましょう。",
     pcStart: "チェックを始める",
+    pcHide: "非表示",
+    pcShowAgain: "進捗チェックをもう一度表示",
+    msHideTab: "このタブを非表示にする",
+    msHideNote: "{c} からいつでも再表示できます。",
     pcRetake: "もう一度受ける",
     pcRetakeWait: "あと{n}日後に再受験できます。",
     pcQ: "{n} / {total} 問目",
@@ -10541,11 +10532,12 @@ const UI_TRANSLATIONS = {
     trialEndedTitle: "Intensive modeの3日間のお試しが終わりました。どちらのモードにしますか？",
     modeGuideTitle: "学習モードの説明",
     modeGuideIntensive: "🔥 Intensive mode: 今日のノルマ(1日8アクション)を終わらせましょう。タスクのチェック、理解チェックへの回答、練習、単語の保存などが数えられます。",
-    modeGuideLock: "🔒 ノルマが終わるまでは、字幕帳・Milestones・JLPTのタブがロックされます。ロックされたタブを押すと、スケジュール画面に戻ります。8回に達するとロックは外れます。",
+    modeGuideLock: "🔒 ノルマが終わるまでは、Milestones・JLPTのタブがロックされます。ロックされたタブを押すと、スケジュール画面に戻ります。8回に達するとロックは外れます。",
     modeGuideEnjoyable: "😊 Enjoyable mode: ノルマも警告もありません。記録が3回以上たまると、「普段は○○が得意ですが、△△は少し苦手そうですね。今日は△△はいかがですか？」というやさしい提案だけが表示されます。",
     modeGuideEscape: "FeedbackタブとModeボタンはロックされません。もっとゆるくしたいときは、Modeボタンからいつでも Enjoyable mode に変えられます。",
     modeGuideOk: "わかりました",
     featureCustomizeBtn: "カスタマイズ",
+    menuBtn: "メニュー",
     feedbackTitle: "💬 フィードバック・ご意見",
     feedbackSubtitle: "アプリで改善してほしい点や気になる点を教えてください。すべてのメッセージに目を通しています。",
     feedbackWarning: "万が一誹謗中傷、暴言、差別用語などを書いた場合は直ちにアカウント停止。訴訟が起こっても一切の責任は負いません。",
@@ -10558,10 +10550,8 @@ const UI_TRANSLATIONS = {
     feedbackError: "フィードバックの送信中に問題が発生しました。もう一度お試しください。",
     feedbackSubmitting: "送信中...",
     feedbackSubmit: "フィードバックを送信",
-    tabSubtitles: "🎬 字幕帳",
-    navGoConversation: "💬 会話プラクティスへ",
-    navGoPronunciation: "🗣️ 発音練習へ",
-    navGoSubtitles: "📺 字幕帳へ",
+    navGoConversation: "💬 リスニング＆会話へ",
+    navGoPronunciation: "🗣️ リスニング＆発音へ",
     navGoContent: "✨ コンテンツからへ",
     navGoVocabulary: "📚 単語帳へ",
     savedSetFound: "前回保存した学習セットがあります。",
@@ -10613,6 +10603,7 @@ const UI_TRANSLATIONS = {
     whatWouldYouLike: "何をしますか？",
     customizedLesson: "📋 今日のカスタムレッスン",
     howToUse: "❓ このアプリの使い方",
+    howToSection: "このセクションの使い方",
     back: "← 戻る",
     howAreYouFeeling: "今日の気分は？",
     mood: "気分", moodPlaceholder: "選択...",
@@ -10743,13 +10734,6 @@ const UI_TRANSLATIONS = {
     readerCardCta: "Chromeに追加(無料)",
     readerCardLater: "あとで",
     howToTitle: "このアプリの使い方",
-    howToSchedule: "週間学習プランを日々のタスクに分割しています。タスクをタップして完了をマークし、週間進捗を追跡します。",
-    howToPractice: "貼り付けた日本語テキスト（記事・字幕・キャプション）から生成されるAI練習問題です。語彙・漢字・文法・読解・リスニング・会話・発音をカバーします。「答えを見る」をタップして確認できます。",
-    howToVocab: "任意のトピックを検索すると、あなたのレベルに合った単語と例文が表示されます。覚えたい単語を保存できます。",
-    howToResources: "選択したスキルに合った無料（一部有料）のツールを直接ここから開けます。",
-    howToMilestones: "目標へのロードマップです。達成するたびに各マイルストーンをタップしてください。",
-    howToEditProfile: "目標、レベル、スケジュール、スキルはいつでも更新できます。",
-    howToHelp: "今日の気分、時間、エネルギーに基づいてパーソナライズされたプランを取得できます。",
       vocabBuilderTitle: "📚 単語ビルダー",
     vocabBuilderDesc: "トピックを入力すると、日本語辞書から関連単語を表示します（English or 日本語OK）",
     vocabSearchPlaceholder: "例：食べ物、旅行、感情...",
@@ -10794,7 +10778,7 @@ const UI_TRANSLATIONS = {
     contentErrEmpty: "先に日本語のテキスト（または動画の字幕・概要欄）を貼り付けてください。",
     contentErrNoAct: "この内容から練習問題を作成できませんでした。もっと長いテキストを貼り付けてみてください。",
     contentErrGeneric: "現在この内容を分析できませんでした。もう一度お試しください。",
-    convTitle: "会話プラクティス",
+    convTitle: "リスニング＆会話",
     convDesc: "動画の字幕やトランスクリプトを貼り付けてください（例：YouTubeの「トランスクリプトを表示」パネル）。GAKUが実際の会話のやり取りを見つけ、模範回答を見る前に次のセリフを予想して——声に出して——もらえます。",
     convPasteLabel: "ここに字幕・トランスクリプトを貼り付けてください",
     convGenerating: "会話プラクティスを作成中...",
@@ -10804,7 +10788,7 @@ const UI_TRANSLATIONS = {
     convRevealBtn: "模範回答を見る",
     convModelAnswer: "模範回答",
     convAltResponses: "他の言い方",
-    pronTitle: "発音練習",
+    pronTitle: "リスニング＆発音",
     pronListenDesc: "マイクの近くでYouTubeなどの動画を音声ありで再生してください。GAKUが聞き取って1行ずつ文字に起こし、ふりがな・ローマ字・翻訳で理解をサポートします。",
     storeSuspendedTitle: "GAKU Masterは一時停止中です",
     storeInviteHint: "招待コードをお持ちの方は、下に入力して続けてください。",
@@ -10829,7 +10813,7 @@ const UI_TRANSLATIONS = {
     storeAccess1: "1か月間、GAKU Masterの全機能を利用できます",
     storeAccess3: "3か月間、GAKU Masterの全機能を利用できます",
     storeAccess6: "6か月間、GAKU Masterの全機能を利用できます",
-    storeIncludesList: "あなた専用の週間学習プラン\n会話練習\n好きな文章から練習問題を作成\n読み方と例文つきの単語帳\n発音練習とライティング練習\nふりがな・ローマ字・翻訳のサポート",
+    storeIncludesList: "あなた専用の週間学習プラン\nリスニング＆会話\n好きな文章から練習問題を作成\n読み方と例文つきの単語帳\nリスニング＆発音\nライティング練習\nふりがな・ローマ字・翻訳のサポート",
     storeMonthly: "月額",
     store3Months: "3か月",
     store6Months: "6か月",
@@ -10872,21 +10856,10 @@ const UI_TRANSLATIONS = {
     speed08: "🐢 0.8倍速",
     speed05: "🐌 0.5倍速",
     translateBtn: "翻訳",
-    subtitlesTitle: "字幕→単語帳",
-    subtitlesDesc: "すでに視聴している動画の字幕やトランスクリプトを貼り付けてください（例：YouTube自体の「トランスクリプトを表示」パネル）。単語をダブルクリックするか、ドラッグしてフレーズを選択し、調べてそのまま単語ビルダーに保存できます。",
     subtitlesSourceLabel: "動画タイトル／出典（任意 — フォルダ名として使用されます）",
     subtitlesSourcePlaceholder: "例：NHK news 7/2",
-    subtitlesPasteLabel: "ここに字幕／トランスクリプトを貼り付けてください",
     subtitlesPastePlaceholder: "プレーンテキストまたは.srtファイルの内容を貼り付けてください — タイムスタンプと通し番号は自動的に削除されます。",
-    subtitlesLoadBtn: "トランスクリプトを読み込む",
-    subtitlesCopyrightNote: "🔒 ここに貼り付けたテキストは、後で再開できるようこのブラウザのローカルストレージにのみ保存され、サーバーに送信されることはありません。保存を選択した特定の単語／フレーズのみが単語ビルダーに追加されます。",
-    subtitlesDefaultFolder: "字幕",
     subtitlesLoadNew: "↺ 別のトランスクリプトを読み込む",
-    subtitlesSavedCount: "今回のセッションで保存済み：",
-    subtitlesLookupSaveBtn: "🔍 調べて保存",
-    subtitlesTooLong: "選択範囲が長すぎます — もっと短い単語やフレーズを選んでください（約60文字以内）。",
-    subtitlesSavedTo: "保存先：",
-    subtitlesLookupError: "検索に失敗しました。もう一度お試しください。",
     resAnkiPronDesc: "音声フラッシュカードで音の聞き分け力を鍛えます。CLT：聞いて繰り返す。",
     resMisaPronDesc: "実用的な例文と発音練習。CLT重視。",
     resOnomappuPronDesc: "日本語のみでの解説。理解可能なインプット — CLT適合性が非常に高い。",
@@ -11027,7 +11000,7 @@ const UI_TRANSLATIONS = {
     // Tutorial feature
     tutorialBtn: "🎓 Eğitim",
     tutorialWelcomeTitle: "GAKU Master'a hoş geldiniz! 👋",
-    tutorialWelcomeDesc: "5 ana özelliği birlikte hızlıca gezelim. Sadece bir dakika sürer — benimle dokunun!",
+    tutorialWelcomeDesc: "4 ana özelliği birlikte hızlıca gezelim. Sadece bir dakika sürer — benimle dokunun!",
     tutorialStartBtn: "Turu Başlat",
     tutorialSkipBtn: "Atla",
     tutorialStepOf: "{total} adımdan {current}.",
@@ -11035,7 +11008,6 @@ const UI_TRANSLATIONS = {
     tutorialNextBtn: "İleri →",
     tutorialScheduleDesc: "Bu, size özel haftalık çalışma planınız. Aşağıdan bir görevi işaretlemeyi deneyin — sonra ilerleme çubuğunuzun dolduğunu izleyin.",
     tutorialVocabularyDesc: "Hemen deneyin: bir kelime arayın (örneğin 食べる) ve kendi destenize kaydedin. Kaydettiğiniz kelimeleri dilediğiniz zaman kartlarla tekrar edebilirsiniz.",
-    tutorialSubtitlesDesc: "Aşağıya bir video bağlantısı yapıştırın ve altyazısını veya sesini kendi dinleme ve kelime alıştırmanıza dönüştürün.",
     tutorialResourcesDesc: "Aşağıda seviyenize özel seçilmiş kaynaklara göz atın veya kendi alıştırmanızı oluşturmak için bir içerik yapıştırın.",
     tutorialMilestonesDesc: "Bu, Japonca hedefinize giden yol haritanız. Sırada ne olduğuna bir göz atın.",
     tutModesTitle: "Çalışma modları ve koç",
@@ -11099,6 +11071,19 @@ const UI_TRANSLATIONS = {
     writeErrNotJa: "Lütfen cevabınızı Japonca yazın.",
     writeErrFail: "Cevabınız kontrol edilemedi. Lütfen tekrar deneyin.",
     tutorialWritingDesc: "Hemen deneyin: “Kopyalayarak yazma”yı seçin, bir Japonca cümle yapıştırın ve her karakteri vuruş vuruş yazın — GAKU vuruş sırasını kontrol eder. Ya da “Sorular”ı seçin, bir yazma sorusu yapıştırın, cevabınızı yazın; GAKU uygun olup olmadığını söyler (değilse örnek cevap gösterir).",
+    readTitle: "Okuma",
+    readDesc: "Seviyeni seç ve bir okuma sitesi aç. Bilgisayarda GAKU Reader bilmediğin kelimelerin anlamını gösterir.",
+    readYourLevel: "Senin seviyen",
+    readTagQuiz: "Sorulu",
+    readTagStory: "Hikâyeler",
+    readTagArticle: "Makaleler",
+    readDescTadoku: "Seviyeye göre ücretsiz hikâye kitapları. {lv} seviyesini seç.",
+    readDescJNihongo: "Furigana ve anlama soruları içeren kısa metinler.",
+    readDescWatanoc: "Kolay Japonca ile Japonya hakkında ücretsiz bir web dergisi.",
+    readDescMatchaEasy: "Furiganalı, kolay Japonca ile gezi ve kültür yazıları.",
+    readDescMatchaJp: "Doğal Japonca ile gezi ve kültür yazıları.",
+    readDescAozora: "Ücretsiz klasik Japon hikâyeleri ve denemeleri. Zorlayıcı ve zengin.",
+    tutorialReadingDesc: "Seviyeni seç, bir okuma sitesi aç ve kısa bir metin oku.",
     copyDesc: "Bir Japonca cümle yapıştırın ve karakter karakter kopyalayın. Her vuruşu parmağınız veya fareyle yazın — GAKU vuruş sırasını ve şeklini kontrol eder ve doğru yazım şeklini gösterir.",
     copyLabel: "Kopyalanacak metin",
     copyPlaceholder: "Japonca metni buraya yapıştırın (her seferde en fazla 30 karakter çalışılır)…",
@@ -11123,7 +11108,7 @@ const UI_TRANSLATIONS = {
     copyWeak: "Bunları tekrar çalışın",
     copyNewText: "Yeni metin",
     tutorialCompleteTitle: "Tamamlandı! 🎉",
-    tutorialCompleteDesc: "GAKU Master'ın 5 ana özelliğinin tamamını gördünüz. Bu turu istediğiniz zaman 🎓 Eğitim düğmesinden tekrar izleyebilirsiniz.",
+    tutorialCompleteDesc: "GAKU Master'ın 4 ana özelliğinin tamamını gördünüz.",
     tutorialCompleteBtn: "Çalışmaya Başla",
     tutorialReaderCta: "📬 GAKU Reader'ı e-postanızdan alın!",
     featurePickerTitle: "İstediğin özellikleri seç",
@@ -11163,7 +11148,7 @@ const UI_TRANSLATIONS = {
     ivWarnOk: "Tamam, ciddiyim",
     ivWarnBack: "Başka mod seç",
     ivGuideTitle: "Intensive modu verileri nasıl okunur",
-    ivGuideItems: "🔥 Bugünkü hedef — Bugünün 8 çalışma eyleminden kaçını tamamladığınızı gösterir. 8'e ulaşınca kilitli sekmeler açılır.||⏱ Kart çevirme hızı / Bugün görülen kelimeler — Kart çevirme hızı, bir kelime kartını çevirmeniz için genellikle gereken süredir (son 2 haftanın medyanı). 5 saniyenin altı iyidir; 6 saniye ve üzeri kelimelerin geç hatırlandığını gösterir. “Bugün görülen kelimeler” bugün baktığınız kart sayısıdır.||🗣 Pronunciation Practice — Son telaffuz denemelerinizin doğru olanlarının oranı. %70'in altı daha fazla pratik gerektirir.||✍️ Writing Practice — Son 2 haftada hatasız yazdığınız karakterlerin ve yazılı cevapların oranı.||✏️ Çizgi doğruluğu — Yazdığınız tüm çizgiler içinde sırası ve şekli doğru olanların oranı.||🎤 Speaking — Sözlü cevaplarınızdan dilbilgisi veya kelime hatası olmayanların oranı.||📋 Kelime kelime / Karakter karakter — Bu listeleri açarak her kelimenin hızını ve her karakterin doğruluğunu görün. Sarı, zayıf noktayı gösterir (6 saniye ve üzeri veya %70'in altı). ×2 iki kez denediğiniz anlamına gelir.||🎯 Koç tavsiyesi — Son 2 haftanıza bakarak bugünün odağını önerir: en sık yaptığınız hata türü (edatlar, fiil çekimi, kelime seçimi, kelime sırası, yazım), sürekli yanlış yaptığınız bir kelime veya yeniden yazılacak karakterler. Hemen çalışmak için “Let's go” düğmesine dokunun.||ℹ️ Bilmekte fayda var — Tire (–) henüz yeterli veri olmadığı anlamına gelir. Kayıtlarınız bu cihazda tutulur. Koçtaki “Nasıl okunur” düğmesiyle bu kılavuzu istediğiniz zaman yeniden okuyabilirsiniz.",
+    ivGuideItems: "🔥 Bugünkü hedef — Bugünün 8 çalışma eyleminden kaçını tamamladığınızı gösterir. 8'e ulaşınca kilitli sekmeler açılır.||⏱ Kart çevirme hızı / Bugün görülen kelimeler — Kart çevirme hızı, bir kelime kartını çevirmeniz için genellikle gereken süredir (son 2 haftanın medyanı). 5 saniyenin altı iyidir; 6 saniye ve üzeri kelimelerin geç hatırlandığını gösterir. “Bugün görülen kelimeler” bugün baktığınız kart sayısıdır.||🗣 Dinleme ve Telaffuz — Son telaffuz denemelerinizin doğru olanlarının oranı. %70'in altı daha fazla pratik gerektirir.||✍️ Writing Practice — Son 2 haftada hatasız yazdığınız karakterlerin ve yazılı cevapların oranı.||✏️ Çizgi doğruluğu — Yazdığınız tüm çizgiler içinde sırası ve şekli doğru olanların oranı.||🎤 Speaking — Sözlü cevaplarınızdan dilbilgisi veya kelime hatası olmayanların oranı.||📋 Kelime kelime / Karakter karakter — Bu listeleri açarak her kelimenin hızını ve her karakterin doğruluğunu görün. Sarı, zayıf noktayı gösterir (6 saniye ve üzeri veya %70'in altı). ×2 iki kez denediğiniz anlamına gelir.||🎯 Koç tavsiyesi — Son 2 haftanıza bakarak bugünün odağını önerir: en sık yaptığınız hata türü (edatlar, fiil çekimi, kelime seçimi, kelime sırası, yazım), sürekli yanlış yaptığınız bir kelime veya yeniden yazılacak karakterler. Hemen çalışmak için “Let's go” düğmesine dokunun.||ℹ️ Bilmekte fayda var — Tire (–) henüz yeterli veri olmadığı anlamına gelir. Kayıtlarınız bu cihazda tutulur. Koçtaki “Nasıl okunur” düğmesiyle bu kılavuzu istediğiniz zaman yeniden okuyabilirsiniz.",
     ivGuideOk: "Anladım, çalışmaya başla",
     ivGuideBtn: "ℹ️ Nasıl okunur",
     coachEnjoyAsk: "Bugün bunun üzerinde çalışmak ister misiniz?",
@@ -11175,6 +11160,10 @@ const UI_TRANSLATIONS = {
     pcTitle: "İlerleme kontrolü",
     pcIntro: "3 dakikalık başlangıç testi (12 soru). Ne kadar ilerlediğinizi görmek için birkaç gün sonra tekrar çözün.",
     pcStart: "Testi başlat",
+    pcHide: "Gizle",
+    pcShowAgain: "İlerleme kontrolünü tekrar göster",
+    msHideTab: "Bu sekmeyi gizle",
+    msHideNote: "{c} bölümünden istediğiniz zaman tekrar gösterebilirsiniz.",
     pcRetake: "Tekrar çöz",
     pcRetakeWait: "{n} gün sonra tekrar çözebilirsiniz.",
     pcQ: "Soru {n} / {total}",
@@ -11201,11 +11190,12 @@ const UI_TRANSLATIONS = {
     trialEndedTitle: "3 günlük Intensive denemeniz sona erdi. Şimdi hangi mod?",
     modeGuideTitle: "Çalışma modları nasıl işler",
     modeGuideIntensive: "🔥 Intensive modu: bugünün 8 eylemlik hedefini tamamlayın (görevi işaretlemek, anlama kontrolünü yanıtlamak, pratik yapmak, kelime kaydetmek vb.).",
-    modeGuideLock: "🔒 Hedef tamamlanana kadar Subtitles, Milestones ve JLPT sekmeleri kilitlidir. Kilitli sekmeye dokunursanız Program ekranına dönersiniz. 8'e ulaşınca hepsi açılır.",
+    modeGuideLock: "🔒 Hedef tamamlanana kadar Milestones ve JLPT sekmeleri kilitlidir. Kilitli sekmeye dokunursanız Program ekranına dönersiniz. 8'e ulaşınca hepsi açılır.",
     modeGuideEnjoyable: "😊 Enjoyable modu: hedef de uyarı da yok. Yalnızca \"Genelde X'te iyisiniz, Y biraz zor görünüyor. Bugün Y'ye ne dersiniz?\" gibi nazik bir öneri görürsünüz (3 veya daha fazla kayıt olunca).",
     modeGuideEscape: "Feedback sekmesi ve Mode düğmesi asla kilitlenmez. Daha rahat mı istiyorsunuz? Mode düğmesinden istediğiniz zaman Enjoyable moduna geçebilirsiniz.",
     modeGuideOk: "Anladım",
     featureCustomizeBtn: "Özelleştir",
+    menuBtn: "Menü",
     feedbackTitle: "💬 Geri Bildirim ve Görüş",
     feedbackSubtitle: "Neyi iyileştirmemizi istediğinizi veya uygulamayla ilgili sizi rahatsız eden bir şeyi bize bildirin. Her mesajı okuyoruz.",
     feedbackWarning: "İftira, hakaret içeren dil veya ayrımcı ifadeler yazmanız durumunda hesabınız derhal askıya alınacaktır. Dava açılsa dahi hiçbir sorumluluk kabul etmiyoruz.",
@@ -11218,10 +11208,8 @@ const UI_TRANSLATIONS = {
     feedbackError: "Geri bildiriminiz gönderilirken bir sorun oluştu. Lütfen tekrar deneyin.",
     feedbackSubmitting: "Gönderiliyor...",
     feedbackSubmit: "Geri Bildirim Gönder",
-    tabSubtitles: "🎬 Altyazı",
-    navGoConversation: "💬 Konuşma Pratiğine Git",
-    navGoPronunciation: "🗣️ Telaffuz Alıştırmasına Git",
-    navGoSubtitles: "📺 Altyazılara Git",
+    navGoConversation: "💬 Dinleme ve Konuşma Bölümüne Git",
+    navGoPronunciation: "🗣️ Dinleme ve Telaffuz Bölümüne Git",
     navGoContent: "✨ İçerikten Pratiğe Git",
     navGoVocabulary: "📚 Kelime Dağarcığına Git",
     savedSetFound: "Daha önce kaydedilmiş bir çalışma setiniz var.",
@@ -11273,6 +11261,7 @@ const UI_TRANSLATIONS = {
     whatWouldYouLike: "Ne yapmak istersiniz?",
     customizedLesson: "📋 Bugün için özelleştirilmiş ders",
     howToUse: "❓ Bu uygulama nasıl kullanılır",
+    howToSection: "Bu bölüm nasıl kullanılır",
     back: "← Geri",
     howAreYouFeeling: "Bugün nasıl hissediyorsun?",
     mood: "RUH HALİ", moodPlaceholder: "Seç...",
@@ -11403,13 +11392,6 @@ const UI_TRANSLATIONS = {
     readerCardCta: "Chrome'a ekle (ücretsiz)",
     readerCardLater: "Şimdi değil",
     howToTitle: "Bu uygulama nasıl kullanılır",
-    howToSchedule: "Günlük görevlere bölünmüş haftalık çalışma planınız. Tamamlandı olarak işaretlemek için bir göreve dokunun.",
-    howToPractice: "Yapıştırdığınız Japonca metinden (makale, altyazı, açıklama) AI tarafından oluşturulan alıştırmalar — kelime, kanji, dilbilgisi, okuma, dinleme, konuşma ve telaffuzu kapsar. Kontrol etmek için 'Cevabı göster'e dokunun.",
-    howToVocab: "Seviyenize uygun kelimeleri örnek cümlelerle almak için herhangi bir konu arayın. Hatırlamak istediğiniz kelimeleri kaydedin.",
-    howToResources: "Seçtiğiniz becerilerle eşleşen ücretsiz (ve bazı ücretli) araçlar, doğrudan buradan açılır.",
-    howToMilestones: "Hedefinize giden yol haritanız. Her kilometre taşını tamamladığınızda dokunun.",
-    howToEditProfile: "Hedeflerinizi, seviyenizi, programınızı veya becerilerinizi istediğiniz zaman güncelleyin.",
-    howToHelp: "Bugünkü ruh haliniz, zamanınız ve enerjinize göre kişiselleştirilmiş bir plan alın.",
       vocabBuilderTitle: "📚 KELİME OLUŞTURUCU",
     vocabBuilderDesc: "Japonca sözlükten ilgili kelimeleri görmek için bir konu girin (English veya 日本語 olabilir)",
     vocabSearchPlaceholder: "örn. yemek, seyahat, duygular...",
@@ -11454,7 +11436,7 @@ const UI_TRANSLATIONS = {
     contentErrEmpty: "Önce biraz Japonca metin (veya bir videonun altyazısı/açıklaması) yapıştırın.",
     contentErrNoAct: "Bu içerikten etkinlik oluşturulamadı. Daha fazla metin yapıştırmayı deneyin.",
     contentErrGeneric: "Bu içerik şu anda analiz edilemedi. Lütfen tekrar deneyin.",
-    convTitle: "Konuşma Alıştırması",
+    convTitle: "Dinleme ve Konuşma",
     convDesc: "Bir videonun altyazılarını veya dökümünü yapıştırın (örn. YouTube'un kendi “Dökümü göster” panelinden). GAKU gerçek konuşma alışverişlerini bulacak ve model cevabı göstermeden önce bir sonraki repliği tahmin etmenizi — ve söylemenizi — sağlayacak.",
     convPasteLabel: "Buraya altyazı/döküm yapıştırın",
     convGenerating: "Konuşma alıştırması oluşturuluyor...",
@@ -11464,7 +11446,7 @@ const UI_TRANSLATIONS = {
     convRevealBtn: "Model cevabı göster",
     convModelAnswer: "Model cevap",
     convAltResponses: "Söylemenin diğer yolları",
-    pronTitle: "Telaffuz Alıştırması",
+    pronTitle: "Dinleme ve Telaffuz",
     pronListenDesc: "YouTube veya herhangi bir videoyu sesi mikrofonunuza yakın olacak şekilde oynatın. GAKU dinler, duyduklarını satır satır yazar ve furigana, romaji ve çeviriyle anlamanıza yardım eder.",
     storeSuspendedTitle: "GAKU Master geçici olarak askıya alındı",
     storeInviteHint: "Davet kodunuz varsa devam etmek için aşağıya girin.",
@@ -11489,7 +11471,7 @@ const UI_TRANSLATIONS = {
     storeAccess1: "1 ay boyunca tüm GAKU Master özelliklerine tam erişim",
     storeAccess3: "3 ay boyunca tüm GAKU Master özelliklerine tam erişim",
     storeAccess6: "6 ay boyunca tüm GAKU Master özelliklerine tam erişim",
-    storeIncludesList: "Kişiselleştirilmiş haftalık çalışma planı\nKonuşma pratiği\nKendi içeriğinizden alıştırmalar\nOkunuş ve örnek cümleli kelime listesi\nTelaffuz ve yazma pratiği\nFurigana, romaji ve çeviri desteği",
+    storeIncludesList: "Kişiselleştirilmiş haftalık çalışma planı\nDinleme ve Konuşma\nKendi içeriğinizden alıştırmalar\nOkunuş ve örnek cümleli kelime listesi\nDinleme ve Telaffuz\nYazma Alıştırması\nFurigana, romaji ve çeviri desteği",
     storeMonthly: "Aylık",
     store3Months: "3 ay",
     store6Months: "6 ay",
@@ -11532,21 +11514,10 @@ const UI_TRANSLATIONS = {
     speed08: "🐢 0,8x",
     speed05: "🐌 0,5x",
     translateBtn: "Çevir",
-    subtitlesTitle: "Altyazı → Kelime Bilgisi",
-    subtitlesDesc: "Zaten izlemekte olduğunuz bir videonun altyazılarını veya metnini yapıştırın (ör. YouTube'un kendi \"Transkripti göster\" panosu). Bir kelimeye çift tıklayın veya bir ifadeyi seçmek için sürükleyin, ardından arayın ve doğrudan Kelime Oluşturucunuza kaydedin.",
     subtitlesSourceLabel: "Video başlığı / kaynağı (isteğe bağlı — klasör adı olarak kullanılır)",
     subtitlesSourcePlaceholder: "ör. NHK news 7/2",
-    subtitlesPasteLabel: "Altyazıyı / metni buraya yapıştırın",
     subtitlesPastePlaceholder: "Düz metin veya bir .srt dosyasının içeriğini yapıştırın — zaman damgaları ve sıra numaraları otomatik olarak kaldırılır.",
-    subtitlesLoadBtn: "Metni yükle",
-    subtitlesCopyrightNote: "🔒 Buraya yapıştırdığınız metin, daha sonra devam edebilmeniz için yalnızca bu tarayıcının yerel deposunda saklanır — asla bir sunucuya gönderilmez. Yalnızca kaydetmeyi seçtiğiniz belirli kelimeler/ifadeler Kelime Oluşturucunuza eklenir.",
-    subtitlesDefaultFolder: "Altyazı",
     subtitlesLoadNew: "↺ Başka bir metin yükle",
-    subtitlesSavedCount: "Bu oturumda kaydedilenler:",
-    subtitlesLookupSaveBtn: "🔍 Ara ve kaydet",
-    subtitlesTooLong: "Bu seçim çok uzun — lütfen daha kısa bir kelime veya ifade seçin (~60 karakterden az).",
-    subtitlesSavedTo: "şuraya kaydedildi:",
-    subtitlesLookupError: "Arama başarısız oldu. Lütfen tekrar deneyin.",
     resAnkiPronDesc: "Sesli kartlarla fonetik tanımayı geliştirin. CLT: dinle ve tekrar et.",
     resMisaPronDesc: "Pratik örnek cümleler ve telaffuz alıştırmaları. CLT odaklı.",
     resOnomappuPronDesc: "Yalnızca Japonca açıklamalar. Anlaşılabilir Girdi — CLT uyumluluğu çok yüksek.",
@@ -11687,7 +11658,7 @@ const UI_TRANSLATIONS = {
     // Tutorial feature
     tutorialBtn: "🎓 ट्युटोरियल",
     tutorialWelcomeTitle: "GAKU Master मा स्वागत छ! 👋",
-    tutorialWelcomeDesc: "आउनुहोस् सँगै ५ वटा मुख्य सुविधाहरूको छोटो भ्रमण गरौं। यसले जम्मा एक मिनेट मात्र लिन्छ — मसँगै ट्याप गर्नुहोस्!",
+    tutorialWelcomeDesc: "आउनुहोस् सँगै ४ वटा मुख्य सुविधाहरूको छोटो भ्रमण गरौं। यसले जम्मा एक मिनेट मात्र लिन्छ — मसँगै ट्याप गर्नुहोस्!",
     tutorialStartBtn: "भ्रमण सुरु गर्नुहोस्",
     tutorialSkipBtn: "छोड्नुहोस्",
     tutorialStepOf: "चरण {current} / {total}",
@@ -11695,7 +11666,6 @@ const UI_TRANSLATIONS = {
     tutorialNextBtn: "अर्को →",
     tutorialScheduleDesc: "यो तपाईंको व्यक्तिगत साप्ताहिक अध्ययन योजना हो। तल कुनै एक कार्यमा चेक गरेर हेर्नुहोस् — त्यसपछि आफ्नो प्रगति बार भरिँदै जाने हेर्नुहोस्।",
     tutorialVocabularyDesc: "अहिले नै प्रयास गर्नुहोस्: कुनै शब्द खोज्नुहोस् (जस्तै 食べる) र आफ्नै डेकमा सेभ गर्नुहोस्। सेभ गरिएका शब्दहरू तपाईं जहिले पनि फ्ल्यासकार्डको साथ पुनरावलोकन गर्न सक्नुहुन्छ।",
-    tutorialSubtitlesDesc: "तल कुनै भिडियोको लिंक टाँस्नुहोस् र यसको सबटाइटल वा अडियोलाई आफ्नै सुनाइ र शब्दावली अभ्यासमा बदल्नुहोस्।",
     tutorialResourcesDesc: "तल तपाईंको स्तरका लागि छानिएका स्रोतहरू हेर्नुहोस्, वा आफ्नै अभ्यास बनाउन कुनै सामग्री टाँस्नुहोस्।",
     tutorialMilestonesDesc: "यो तपाईंको जापानी लक्ष्यसम्मको रोडम्याप हो। अब के आउँदैछ हेर्नुहोस्।",
     tutModesTitle: "अध्ययन मोड र प्रशिक्षक",
@@ -11759,6 +11729,19 @@ const UI_TRANSLATIONS = {
     writeErrNotJa: "कृपया आफ्नो उत्तर जापानीमा लेख्नुहोस्।",
     writeErrFail: "तपाईंको उत्तर जाँच्न सकिएन। कृपया फेरि प्रयास गर्नुहोस्।",
     tutorialWritingDesc: "अहिले प्रयास गर्नुहोस्: “नक्कल गरेर लेख्ने” छान्नुहोस्, जापानी वाक्य पेस्ट गर्नुहोस् र हरेक अक्षर स्ट्रोक-स्ट्रोक गरेर लेख्नुहोस् — GAKUले स्ट्रोकको क्रम जाँच्नेछ। वा “प्रश्नहरू” छान्नुहोस्, लेखन प्रश्न पेस्ट गर्नुहोस्, उत्तर लेख्नुहोस्, र GAKUले मिल्छ कि मिल्दैन भन्नेछ (नमिले नमूना उत्तर सहित)।",
+    readTitle: "पढाइ",
+    readDesc: "आफ्नो स्तर छान्नुहोस् र पढ्ने साइट खोल्नुहोस्। कम्प्युटरमा GAKU Reader ले नजानेका शब्दको अर्थ देखाउँछ।",
+    readYourLevel: "तपाईंको स्तर",
+    readTagQuiz: "प्रश्नसहित",
+    readTagStory: "कथाहरू",
+    readTagArticle: "लेखहरू",
+    readDescTadoku: "स्तर अनुसारका निःशुल्क कथा पुस्तकहरू। स्तर {lv} छान्नुहोस्।",
+    readDescJNihongo: "फुरिगाना र बोध प्रश्न भएका छोटा पाठहरू।",
+    readDescWatanoc: "सजिलो जापानी भाषामा जापानबारे निःशुल्क वेब पत्रिका।",
+    readDescMatchaEasy: "फुरिगानासहित सजिलो जापानीमा यात्रा र संस्कृतिका लेखहरू।",
+    readDescMatchaJp: "स्वाभाविक जापानीमा यात्रा र संस्कृतिका लेखहरू।",
+    readDescAozora: "निःशुल्क क्लासिक जापानी कथा र निबन्धहरू। चुनौतीपूर्ण र समृद्ध।",
+    tutorialReadingDesc: "आफ्नो स्तर छान्नुहोस्, एउटा पढ्ने साइट खोल्नुहोस् र एउटा छोटो पाठ पढ्नुहोस्।",
     copyDesc: "जापानी वाक्य पेस्ट गर्नुहोस् र एक-एक अक्षर गरेर नक्कल गर्नुहोस्। औँला वा माउसले हरेक स्ट्रोक लेख्नुहोस् — GAKUले स्ट्रोकको क्रम र आकार जाँच्छ र लेख्ने सही तरिका देखाउँछ।",
     copyLabel: "नक्कल गर्ने पाठ",
     copyPlaceholder: "जापानी पाठ यहाँ पेस्ट गर्नुहोस् (एक पटकमा बढीमा ३० अक्षरको अभ्यास)…",
@@ -11783,7 +11766,7 @@ const UI_TRANSLATIONS = {
     copyWeak: "यी फेरि अभ्यास गर्नुहोस्",
     copyNewText: "नयाँ पाठ",
     tutorialCompleteTitle: "सबै पूरा भयो! 🎉",
-    tutorialCompleteDesc: "तपाईंले GAKU Master का सबै ५ मुख्य सुविधाहरू हेर्नुभयो। तपाईं जुनसुकै बेला 🎓 ट्युटोरियल बटनबाट यो भ्रमण फेरि हेर्न सक्नुहुन्छ।",
+    tutorialCompleteDesc: "तपाईंले GAKU Master का सबै ४ मुख्य सुविधाहरू हेर्नुभयो।",
     tutorialCompleteBtn: "अध्ययन सुरु गर्नुहोस्",
     tutorialReaderCta: "📬 इमेलबाट GAKU Reader प्राप्त गर्नुहोस्!",
     featurePickerTitle: "आफूलाई चाहिने सुविधाहरू छान्नुहोस्",
@@ -11823,7 +11806,7 @@ const UI_TRANSLATIONS = {
     ivWarnOk: "ठीक छ, म गम्भीर छु",
     ivWarnBack: "अर्को मोड छान्नुहोस्",
     ivGuideTitle: "Intensive मोडको डेटा कसरी पढ्ने",
-    ivGuideItems: "🔥 आजको कोटा — आजका ८ अध्ययन गतिविधिमध्ये कति पूरा गर्नुभयो भनेर देखाउँछ। ८ पुगेपछि लक ट्याब खुल्छन्।||⏱ कार्ड पल्टाउने गति / आज देखिएका शब्द — कार्ड पल्टाउने गति भनेको शब्द-कार्ड पल्टाउन सामान्यतया लाग्ने समय हो (पछिल्ला २ हप्ताको मध्यक)। ५ सेकेन्डभन्दा कम राम्रो हो; ६ सेकेन्ड वा बढीको अर्थ शब्द ढिलो सम्झिन्छ। “आज देखिएका शब्द” ले आज हेरेका कार्ड गन्छ।||🗣 Pronunciation Practice — पछिल्ला उच्चारण प्रयासमध्ये सही भएकाको अनुपात। ७०% भन्दा कम भए थप अभ्यास चाहिन्छ।||✍️ Writing Practice — पछिल्ला २ हप्तामा गल्तीबिना सही लेखिएका अक्षर र लिखित उत्तरहरूको अनुपात।||✏️ स्ट्रोकको शुद्धता — तपाईंले लेखेका सबै स्ट्रोकमध्ये सही क्रम र आकार भएकाको अनुपात।||🎤 Speaking — बोलेका उत्तरमध्ये व्याकरण वा शब्दको गल्ती नभएकाको अनुपात।||📋 शब्द-शब्द / अक्षर-अक्षर — यी सूची खोलेर हरेक शब्दको गति र हरेक अक्षरको शुद्धता हेर्नुहोस्। पहेँलोले कमजोरी देखाउँछ (६ सेकेन्ड वा बढी, वा ७०% भन्दा कम)। ×२ को अर्थ दुई पटक प्रयास।||🎯 कोचको सल्लाह — पछिल्ला २ हप्ताका आधारमा आजको फोकस सुझाउँछ: सबैभन्दा धेरै हुने गल्तीको प्रकार (कारक चिह्न, क्रिया रूप, शब्द छनोट, शब्द क्रम, हिज्जे), बारम्बार गलत हुने शब्द, वा फेरि लेख्नुपर्ने अक्षर। तुरुन्तै अभ्यासका लागि “Let's go” थिच्नुहोस्।||ℹ️ जान्नुहोस् — डयाश (–) को अर्थ अझै पर्याप्त डेटा छैन। तपाईंका रेकर्ड यही डिभाइसमा राखिन्छन्। कोचको “कसरी पढ्ने” बटनबाट यो गाइड जहिले पनि फेरि पढ्न सकिन्छ।",
+    ivGuideItems: "🔥 आजको कोटा — आजका ८ अध्ययन गतिविधिमध्ये कति पूरा गर्नुभयो भनेर देखाउँछ। ८ पुगेपछि लक ट्याब खुल्छन्।||⏱ कार्ड पल्टाउने गति / आज देखिएका शब्द — कार्ड पल्टाउने गति भनेको शब्द-कार्ड पल्टाउन सामान्यतया लाग्ने समय हो (पछिल्ला २ हप्ताको मध्यक)। ५ सेकेन्डभन्दा कम राम्रो हो; ६ सेकेन्ड वा बढीको अर्थ शब्द ढिलो सम्झिन्छ। “आज देखिएका शब्द” ले आज हेरेका कार्ड गन्छ।||🗣 सुनाइ र उच्चारण — पछिल्ला उच्चारण प्रयासमध्ये सही भएकाको अनुपात। ७०% भन्दा कम भए थप अभ्यास चाहिन्छ।||✍️ Writing Practice — पछिल्ला २ हप्तामा गल्तीबिना सही लेखिएका अक्षर र लिखित उत्तरहरूको अनुपात।||✏️ स्ट्रोकको शुद्धता — तपाईंले लेखेका सबै स्ट्रोकमध्ये सही क्रम र आकार भएकाको अनुपात।||🎤 Speaking — बोलेका उत्तरमध्ये व्याकरण वा शब्दको गल्ती नभएकाको अनुपात।||📋 शब्द-शब्द / अक्षर-अक्षर — यी सूची खोलेर हरेक शब्दको गति र हरेक अक्षरको शुद्धता हेर्नुहोस्। पहेँलोले कमजोरी देखाउँछ (६ सेकेन्ड वा बढी, वा ७०% भन्दा कम)। ×२ को अर्थ दुई पटक प्रयास।||🎯 कोचको सल्लाह — पछिल्ला २ हप्ताका आधारमा आजको फोकस सुझाउँछ: सबैभन्दा धेरै हुने गल्तीको प्रकार (कारक चिह्न, क्रिया रूप, शब्द छनोट, शब्द क्रम, हिज्जे), बारम्बार गलत हुने शब्द, वा फेरि लेख्नुपर्ने अक्षर। तुरुन्तै अभ्यासका लागि “Let's go” थिच्नुहोस्।||ℹ️ जान्नुहोस् — डयाश (–) को अर्थ अझै पर्याप्त डेटा छैन। तपाईंका रेकर्ड यही डिभाइसमा राखिन्छन्। कोचको “कसरी पढ्ने” बटनबाट यो गाइड जहिले पनि फेरि पढ्न सकिन्छ।",
     ivGuideOk: "बुझें, पढाइ सुरु गरौं",
     ivGuideBtn: "ℹ️ कसरी पढ्ने",
     coachEnjoyAsk: "आज यसमा अभ्यास गर्न चाहनुहुन्छ?",
@@ -11835,6 +11818,10 @@ const UI_TRANSLATIONS = {
     pcTitle: "प्रगति जाँच",
     pcIntro: "३ मिनेटको सुरुवाती जाँच (१२ प्रश्न)। केही दिनपछि फेरि गर्नुहोस् र कति प्रगति भयो हेर्नुहोस्।",
     pcStart: "जाँच सुरु गर्नुहोस्",
+    pcHide: "लुकाउनुहोस्",
+    pcShowAgain: "प्रगति जाँच फेरि देखाउनुहोस्",
+    msHideTab: "यो ट्याब लुकाउनुहोस्",
+    msHideNote: "तपाईं यसलाई जुनसुकै बेला {c} बाट फेरि देखाउन सक्नुहुन्छ।",
     pcRetake: "फेरि गर्नुहोस्",
     pcRetakeWait: "तपाईं {n} दिनपछि फेरि गर्न सक्नुहुन्छ।",
     pcQ: "प्रश्न {n} / {total}",
@@ -11861,11 +11848,12 @@ const UI_TRANSLATIONS = {
     trialEndedTitle: "तपाईंको ३ दिने Intensive परीक्षण सकियो। अब कुन मोड?",
     modeGuideTitle: "अध्ययन मोडले कसरी काम गर्छन्",
     modeGuideIntensive: "🔥 Intensive मोड: आजको ८ कार्यको लक्ष्य पूरा गर्नुहोस् (टास्क टिक गर्ने, बुझाइ जाँचको उत्तर दिने, अभ्यास, शब्द सेभ गर्ने आदि)।",
-    modeGuideLock: "🔒 लक्ष्य पूरा नभएसम्म Subtitles, Milestones र JLPT ट्याब लक हुन्छन्। लक ट्याब थिच्दा तपाईं तालिकामा फर्कनुहुन्छ। ८ पुगेपछि सबै खुल्छ।",
+    modeGuideLock: "🔒 लक्ष्य पूरा नभएसम्म Milestones र JLPT ट्याब लक हुन्छन्। लक ट्याब थिच्दा तपाईं तालिकामा फर्कनुहुन्छ। ८ पुगेपछि सबै खुल्छ।",
     modeGuideEnjoyable: "😊 Enjoyable मोड: कुनै लक्ष्य वा चेतावनी छैन। केवल नरम सुझाव देखिन्छ, जस्तै \"तपाईं सामान्यतया X मा राम्रो हुनुहुन्छ, Y अलि गाह्रो देखिन्छ। आज Y कस्तो होला?\" (३ वा बढी रेकर्ड भएपछि)।",
     modeGuideEscape: "Feedback ट्याब र Mode बटन कहिल्यै लक हुँदैनन्। सजिलो चाहनुहुन्छ? Mode बटनबाट जुनसुकै बेला Enjoyable मोडमा बदल्नुहोस्।",
     modeGuideOk: "बुझें",
     featureCustomizeBtn: "अनुकूलन गर्नुहोस्",
+    menuBtn: "मेनु",
     feedbackTitle: "💬 प्रतिक्रिया र विचार",
     feedbackSubtitle: "एपमा के सुधार गरिदिए हुन्थ्यो वा के कुराले तपाईंलाई अप्ठ्यारो पारिरहेको छ भनी हामीलाई बताउनुहोस्। हामी हरेक सन्देश पढ्छौं।",
     feedbackWarning: "यदि तपाईंले मानहानि, अपमानजनक भाषा वा भेदभावपूर्ण शब्द लेख्नुभयो भने तपाईंको खाता तुरुन्तै निलम्बन गरिनेछ। मुद्दा परे पनि हामी कुनै जिम्मेवारी लिने छैनौं।",
@@ -11878,10 +11866,8 @@ const UI_TRANSLATIONS = {
     feedbackError: "तपाईंको प्रतिक्रिया पठाउँदा समस्या भयो। कृपया फेरि प्रयास गर्नुहोस्।",
     feedbackSubmitting: "पठाउँदै...",
     feedbackSubmit: "प्रतिक्रिया पठाउनुहोस्",
-    tabSubtitles: "🎬 सबटाइटल",
-    navGoConversation: "💬 वार्तालाप अभ्यासमा जानुहोस्",
-    navGoPronunciation: "🗣️ उच्चारण अभ्यासमा जानुहोस्",
-    navGoSubtitles: "📺 सबटाइटलमा जानुहोस्",
+    navGoConversation: "💬 सुनाइ र कुराकानी मा जानुहोस्",
+    navGoPronunciation: "🗣️ सुनाइ र उच्चारण मा जानुहोस्",
     navGoContent: "✨ सामग्री अभ्यासमा जानुहोस्",
     navGoVocabulary: "📚 शब्दावलीमा जानुहोस्",
     savedSetFound: "तपाईंसँग पहिलेको सुरक्षित अध्ययन सेट छ।",
@@ -11933,6 +11919,7 @@ const UI_TRANSLATIONS = {
     whatWouldYouLike: "तपाईं के चाहनुहुन्छ?",
     customizedLesson: "📋 आजको लागि अनुकूलित पाठ",
     howToUse: "❓ यो एप कसरी प्रयोग गर्ने",
+    howToSection: "यो खण्ड कसरी प्रयोग गर्ने",
     back: "← पछाडि",
     howAreYouFeeling: "आज तपाईंलाई कस्तो महसुस भइरहेको छ?",
     mood: "मनोदशा", moodPlaceholder: "छनोट गर्नुहोस्...",
@@ -12063,13 +12050,6 @@ const UI_TRANSLATIONS = {
     readerCardCta: "Chrome मा थप्नुहोस् (निःशुल्क)",
     readerCardLater: "अहिले होइन",
     howToTitle: "यो एप कसरी प्रयोग गर्ने",
-    howToSchedule: "तपाईंको साप्ताहिक अध्ययन योजना, दैनिक कार्यहरूमा विभाजित। साप्ताहिक प्रगति ट्र्याक गर्न कार्यलाई ट्याप गर्नुहोस्।",
-    howToPractice: "तपाईंले टाँस्नुभएको जापानी पाठ (लेख, उपशीर्षक, क्याप्शन) बाट AI-उत्पन्न अभ्यास — शब्दावली, कांजी, व्याकरण, पठन, सुनाइ, कुराकानी र उच्चारण समेट्छ। जाँच गर्न 'जवाफ देखाउनुहोस्' ट्याप गर्नुहोस्।",
-    howToVocab: "तपाईंको स्तरमा उपयुक्त शब्दहरू उदाहरण वाक्यहरूसहित प्राप्त गर्न कुनै पनि विषय खोज्नुहोस्। सम्झन चाहेका शब्दहरू सेभ गर्नुहोस्।",
-    howToResources: "तपाईंले चयन गरेका सीपहरूसँग मेल खाने नि:शुल्क (र केही भुक्तानी गरिएका) उपकरणहरू, सिधै यहाँबाट खोल्नुहोस्।",
-    howToMilestones: "तपाईंको लक्ष्यतर्फको रोडम्याप। पूरा गर्दा हरेक माइलस्टोन ट्याप गर्नुहोस्।",
-    howToEditProfile: "आफ्नो लक्ष्य, स्तर, तालिका वा सीपहरू जुनसुकै बेला अपडेट गर्नुहोस्।",
-    howToHelp: "आजको मनोदशा, समय र ऊर्जाको आधारमा व्यक्तिगत योजना प्राप्त गर्नुहोस्।",
       vocabBuilderTitle: "📚 शब्दावली निर्माता",
     vocabBuilderDesc: "जापानी शब्दकोशबाट सम्बन्धित शब्दहरू हेर्न एउटा विषय प्रविष्ट गर्नुहोस् (English वा 日本語 ठीक छ)",
     vocabSearchPlaceholder: "जस्तै खाना, यात्रा, भावनाहरू...",
@@ -12114,7 +12094,7 @@ const UI_TRANSLATIONS = {
     contentErrEmpty: "पहिले केही जापानी पाठ (वा भिडियोको सबटाइटल/विवरण) टाँस्नुहोस्।",
     contentErrNoAct: "त्यो सामग्रीबाट गतिविधिहरू बनाउन सकिएन। थप पाठ टाँस्ने प्रयास गर्नुहोस्।",
     contentErrGeneric: "अहिले यो सामग्री विश्लेषण गर्न सकिएन। कृपया फेरि प्रयास गर्नुहोस्।",
-    convTitle: "कुराकानी अभ्यास",
+    convTitle: "सुनाइ र कुराकानी",
     convDesc: "भिडियोको सबटाइटल वा ट्रान्सक्रिप्ट टाँस्नुहोस् (जसरी YouTube को आनेको “ट्रान्सक्रिप्ट देखाउनुहोस्” प्यानल)। GAKU ले वास्तविक कुराकानी आदानप्रदान भेट्टाएर मॉडल जवा॥ देखाउन uअगाडि तपाईंलाई अर्को लाइनको अनुमान गर्न — र बोल्न — दिनेछ।",
     convPasteLabel: "यहाँ सबटाइटल/ट्रान्सक्रिप्ट टाँस्नुहोस्",
     convGenerating: "कुराकानी अभ्यास बनाउदै...",
@@ -12124,7 +12104,7 @@ const UI_TRANSLATIONS = {
     convRevealBtn: "मॉडल जवाफ देखाउनुहोस्",
     convModelAnswer: "मॉडल जवाफ",
     convAltResponses: "भन्ने अन्य तरिकाहरू",
-    pronTitle: "उच्चारण अभ्यास",
+    pronTitle: "सुनाइ र उच्चारण",
     pronListenDesc: "माइक नजिकै YouTube वा कुनै पनि भिडियो आवाजसहित चलाउनुहोस्। GAKUले सुन्छ, सुनिएको कुरा लाइन-लाइनमा लेख्छ र फुरिगाना, रोमाजी र अनुवादमार्फत बुझ्न मद्दत गर्छ।",
     storeSuspendedTitle: "GAKU Master अस्थायी रूपमा निलम्बित छ",
     storeInviteHint: "तपाईंसँग निमन्त्रणा कोड छ भने, जारी राख्न तल प्रविष्ट गर्नुहोस्।",
@@ -12149,7 +12129,7 @@ const UI_TRANSLATIONS = {
     storeAccess1: "१ महिनाका लागि GAKU Master का सबै सुविधामा पूर्ण पहुँच",
     storeAccess3: "३ महिनाका लागि GAKU Master का सबै सुविधामा पूर्ण पहुँच",
     storeAccess6: "६ महिनाका लागि GAKU Master का सबै सुविधामा पूर्ण पहुँच",
-    storeIncludesList: "व्यक्तिगत साप्ताहिक अध्ययन योजना\nकुराकानी अभ्यास\nतपाईंको सामग्रीबाट अभ्यास\nपढाइ र उदाहरण वाक्य सहितको शब्दावली\nउच्चारण र लेखन अभ्यास\nफुरिगाना, रोमाजी र अनुवाद सहयोग",
+    storeIncludesList: "व्यक्तिगत साप्ताहिक अध्ययन योजना\nसुनाइ र कुराकानी\nतपाईंको सामग्रीबाट अभ्यास\nपढाइ र उदाहरण वाक्य सहितको शब्दावली\nसुनाइ र उच्चारण\nलेखन अभ्यास\nफुरिगाना, रोमाजी र अनुवाद सहयोग",
     storeMonthly: "मासिक",
     store3Months: "३ महिना",
     store6Months: "६ महिना",
@@ -12192,21 +12172,10 @@ const UI_TRANSLATIONS = {
     speed08: "🐢 0.8x गति",
     speed05: "🐌 0.5x गति",
     translateBtn: "अनुवाद गर्नुहोस्",
-    subtitlesTitle: "सबटाइटल → शब्दावली",
-    subtitlesDesc: "तपाईंले पहिले नै हेरिरहनुभएको भिडियोको सबटाइटल वा ट्रान्सक्रिप्ट टाँस्नुहोस् (जस्तै YouTube को आफ्नै \"Show transcript\" प्यानल)। कुनै शब्दमा डबल-क्लिक गर्नुहोस् वा वाक्यांश छनोट गर्न तान्नुहोस्, त्यसपछि यसलाई खोज्नुहोस् र सिधै आफ्नो शब्दावली निर्माता मा सुरक्षित गर्नुहोस्।",
     subtitlesSourceLabel: "भिडियो शीर्षक / स्रोत (वैकल्पिक — फोल्डर नामको रूपमा प्रयोग हुन्छ)",
     subtitlesSourcePlaceholder: "जस्तै NHK news 7/2",
-    subtitlesPasteLabel: "यहाँ सबटाइटल / ट्रान्सक्रिप्ट टाँस्नुहोस्",
     subtitlesPastePlaceholder: "सादा पाठ वा .srt फाइलको सामग्री टाँस्नुहोस् — समय-मुद्रा र क्यू नम्बरहरू स्वतः हटाइनेछन्।",
-    subtitlesLoadBtn: "ट्रान्सक्रिप्ट लोड गर्नुहोस्",
-    subtitlesCopyrightNote: "🔒 तपाईंले यहाँ टाँसेको पाठ पछि जारी राख्न सकिने गरी यो ब्राउजरको लोकल स्टोरेजमा मात्र सुरक्षित हुन्छ — यो कहिल्यै सर्भरमा पठाइँदैन। तपाईंले सुरक्षित गर्न रोजेका विशिष्ट शब्द/वाक्यांशहरू मात्र तपाईंको शब्दावली निर्माता मा थपिन्छन्।",
-    subtitlesDefaultFolder: "सबटाइटल",
     subtitlesLoadNew: "↺ फरक ट्रान्सक्रिप्ट लोड गर्नुहोस्",
-    subtitlesSavedCount: "यस सत्रमा सुरक्षित गरिएको:",
-    subtitlesLookupSaveBtn: "🔍 खोज्नुहोस् र सुरक्षित गर्नुहोस्",
-    subtitlesTooLong: "यो छनोट धेरै लामो छ — कृपया छोटो शब्द वा वाक्यांश छनोट गर्नुहोस् (~६० अक्षरभन्दा कम)।",
-    subtitlesSavedTo: "मा सुरक्षित गरियो",
-    subtitlesLookupError: "खोजी असफल भयो। कृपया फेरि प्रयास गर्नुहोस्।",
     resAnkiPronDesc: "अडियो फ्ल्यासकार्डको साथ ध्वन्यात्मक पहिचान विकास गर्नुहोस्। CLT: सुन्नुहोस् र दोहोर्याउनुहोस्।",
     resMisaPronDesc: "व्यावहारिक उदाहरण वाक्यहरू र उच्चारण अभ्यास। CLT-केन्द्रित।",
     resOnomappuPronDesc: "केवल जापानी भाषामा व्याख्या। बुझ्न सकिने इनपुट — CLT अनुकूलता धेरै उच्च।",
@@ -12347,7 +12316,7 @@ const UI_TRANSLATIONS = {
     // Tutorial feature
     tutorialBtn: "🎓 Tutorial",
     tutorialWelcomeTitle: "Maligayang pagdating sa GAKU Master! 👋",
-    tutorialWelcomeDesc: "Mabilisan lang nating tignan ang 5 pangunahing feature. Isang minuto lang ito — sabay-sabay tayong mag-tap!",
+    tutorialWelcomeDesc: "Mabilisan lang nating tignan ang 4 pangunahing feature. Isang minuto lang ito — sabay-sabay tayong mag-tap!",
     tutorialStartBtn: "Simulan ang Tour",
     tutorialSkipBtn: "Laktawan",
     tutorialStepOf: "Hakbang {current} sa {total}",
@@ -12355,7 +12324,6 @@ const UI_TRANSLATIONS = {
     tutorialNextBtn: "Susunod →",
     tutorialScheduleDesc: "Ito ang iyong personalized na lingguhang study plan. Subukang i-check ang isang gawain sa ibaba — pagkatapos ay panoorin ang iyong progress bar habang tumataas.",
     tutorialVocabularyDesc: "Subukan na ngayon: maghanap ng isang salita (hal. 食べる) at i-save ito sa sarili mong deck. Puwede mong balikan ang mga naka-save na salita anumang oras gamit ang flashcards.",
-    tutorialSubtitlesDesc: "I-paste ang link ng isang video sa ibaba at gawing sarili mong listening at vocabulary practice ang subtitle o audio nito.",
     tutorialResourcesDesc: "Tingnan ang mga hand-picked na resource para sa iyong level sa ibaba, o mag-paste ng content para gumawa ng sarili mong practice.",
     tutorialMilestonesDesc: "Ito ang iyong roadmap patungo sa iyong layunin sa Nihongo. Tingnan kung ano ang susunod.",
     tutModesTitle: "Mga study mode at coach",
@@ -12419,6 +12387,19 @@ const UI_TRANSLATIONS = {
     writeErrNotJa: "Pakisulat ang sagot mo sa Japanese.",
     writeErrFail: "Hindi masuri ang sagot mo. Pakisubukan muli.",
     tutorialWritingDesc: "Subukan ngayon: piliin ang “Pagkopya”, mag-paste ng pangungusap sa Japanese at isulat ang bawat karakter guhit-por-guhit — susuriin ng GAKU ang pagkakasunod-sunod ng mga guhit. O piliin ang “Mga Tanong”, mag-paste ng tanong sa pagsulat, i-type ang sagot mo, at sasabihin ng GAKU kung angkop ito (may halimbawang sagot kung hindi).",
+    readTitle: "Pagbasa",
+    readDesc: "Piliin ang level mo at magbukas ng reading site. Sa computer, ipinapakita ng GAKU Reader ang kahulugan ng mga salitang hindi mo alam.",
+    readYourLevel: "Level mo",
+    readTagQuiz: "May tanong",
+    readTagStory: "Mga kuwento",
+    readTagArticle: "Mga artikulo",
+    readDescTadoku: "Libreng mga aklat ng kuwento ayon sa level. Piliin ang level {lv}.",
+    readDescJNihongo: "Maiikling babasahin na may furigana at mga tanong sa pag-unawa.",
+    readDescWatanoc: "Libreng web magazine tungkol sa Japan na nasa madaling Japanese.",
+    readDescMatchaEasy: "Mga artikulo sa paglalakbay at kultura sa madaling Japanese, may furigana.",
+    readDescMatchaJp: "Mga artikulo sa paglalakbay at kultura sa natural na Japanese.",
+    readDescAozora: "Libreng klasikong kuwento at sanaysay ng Japan. Mahirap pero sulit.",
+    tutorialReadingDesc: "Piliin ang level mo, magbukas ng isang reading site at basahin ang isang maikling teksto.",
     copyDesc: "Mag-paste ng pangungusap sa Japanese at kopyahin ito isa-isang karakter. Isulat ang bawat guhit gamit ang daliri o mouse — susuriin ng GAKU ang pagkakasunod-sunod at hugis ng mga guhit at ipapakita ang tamang paraan ng pagsulat.",
     copyLabel: "Tekstong kokopyahin",
     copyPlaceholder: "I-paste dito ang tekstong Japanese (hanggang 30 karakter ang sinasanay bawat beses)…",
@@ -12443,7 +12424,7 @@ const UI_TRANSLATIONS = {
     copyWeak: "Sanayin muli ang mga ito",
     copyNewText: "Bagong teksto",
     tutorialCompleteTitle: "Tapos na! 🎉",
-    tutorialCompleteDesc: "Nakita mo na ang lahat ng 5 pangunahing feature ng GAKU Master. Puwede mong ulitin ang tour na ito anumang oras gamit ang 🎓 Tutorial button.",
+    tutorialCompleteDesc: "Nakita mo na ang lahat ng 4 pangunahing feature ng GAKU Master.",
     tutorialCompleteBtn: "Simulan ang Pag-aaral",
     tutorialReaderCta: "📬 Kunin ang GAKU Reader mula sa iyong email!",
     featurePickerTitle: "Piliin ang mga feature na gusto mo",
@@ -12483,7 +12464,7 @@ const UI_TRANSLATIONS = {
     ivWarnOk: "OK, seryoso ako",
     ivWarnBack: "Pumili ng ibang mode",
     ivGuideTitle: "Paano basahin ang data ng Intensive mode",
-    ivGuideItems: "🔥 Quota ngayong araw — Ipinapakita kung ilan sa 8 gawaing pag-aaral ngayong araw ang natapos mo. Pagdating sa 8, bubukas ang mga naka-lock na tab.||⏱ Bilis ng pagpihit ng card / Mga salitang nakita ngayon — Ang bilis ng pagpihit ng card ay ang karaniwang oras na kailangan mo para ipihit ang vocabulary card (median ng huling 2 linggo). Mas mababa sa 5 segundo ay maganda; 6 segundo pataas ay mabagal na pag-alala. Binibilang ng “Mga salitang nakita ngayon” ang mga card na tiningnan mo ngayon.||🗣 Pronunciation Practice — Ang bahagi ng mga huling pagsubok mo sa pagbigkas na tama. Mas mababa sa 70% ay kailangan pa ng pagsasanay.||✍️ Writing Practice — Ang bahagi ng mga karakter at nakasulat na sagot na tama at walang mali sa huling 2 linggo.||✏️ Katumpakan ng stroke — Sa lahat ng stroke na isinulat mo, ang bahagi na tama ang ayos at hugis.||🎤 Speaking — Ang bahagi ng mga sagot mong binigkas na walang mali sa grammar o salita.||📋 Bawat salita / Bawat karakter — Buksan ang mga listahang ito para makita ang bilis ng bawat salita at ang katumpakan ng bawat karakter. Ang dilaw ay mahinang bahagi (6 segundo pataas, o mas mababa sa 70%). Ang ×2 ay dalawang beses mong sinubukan.||🎯 Payo ng coach — Batay sa huling 2 linggo, iminumungkahi nito ang pokus ngayon: ang pinakamadalas mong uri ng pagkakamali (particle, conjugation ng pandiwa, pagpili ng salita, ayos ng salita, baybay), salitang paulit-ulit na mali, o karakter na dapat isulat muli. I-tap ang “Let's go” para magsanay agad.||ℹ️ Mabuting malaman — Ang gatlang (–) ay nangangahulugang kulang pa ang data. Nakatago sa device na ito ang mga tala mo. Mababasa mo ulit ang gabay na ito anumang oras gamit ang button na “Paano basahin” sa coach.",
+    ivGuideItems: "🔥 Quota ngayong araw — Ipinapakita kung ilan sa 8 gawaing pag-aaral ngayong araw ang natapos mo. Pagdating sa 8, bubukas ang mga naka-lock na tab.||⏱ Bilis ng pagpihit ng card / Mga salitang nakita ngayon — Ang bilis ng pagpihit ng card ay ang karaniwang oras na kailangan mo para ipihit ang vocabulary card (median ng huling 2 linggo). Mas mababa sa 5 segundo ay maganda; 6 segundo pataas ay mabagal na pag-alala. Binibilang ng “Mga salitang nakita ngayon” ang mga card na tiningnan mo ngayon.||🗣 Pakikinig at Pagbigkas — Ang bahagi ng mga huling pagsubok mo sa pagbigkas na tama. Mas mababa sa 70% ay kailangan pa ng pagsasanay.||✍️ Writing Practice — Ang bahagi ng mga karakter at nakasulat na sagot na tama at walang mali sa huling 2 linggo.||✏️ Katumpakan ng stroke — Sa lahat ng stroke na isinulat mo, ang bahagi na tama ang ayos at hugis.||🎤 Speaking — Ang bahagi ng mga sagot mong binigkas na walang mali sa grammar o salita.||📋 Bawat salita / Bawat karakter — Buksan ang mga listahang ito para makita ang bilis ng bawat salita at ang katumpakan ng bawat karakter. Ang dilaw ay mahinang bahagi (6 segundo pataas, o mas mababa sa 70%). Ang ×2 ay dalawang beses mong sinubukan.||🎯 Payo ng coach — Batay sa huling 2 linggo, iminumungkahi nito ang pokus ngayon: ang pinakamadalas mong uri ng pagkakamali (particle, conjugation ng pandiwa, pagpili ng salita, ayos ng salita, baybay), salitang paulit-ulit na mali, o karakter na dapat isulat muli. I-tap ang “Let's go” para magsanay agad.||ℹ️ Mabuting malaman — Ang gatlang (–) ay nangangahulugang kulang pa ang data. Nakatago sa device na ito ang mga tala mo. Mababasa mo ulit ang gabay na ito anumang oras gamit ang button na “Paano basahin” sa coach.",
     ivGuideOk: "Naintindihan ko, simulan na",
     ivGuideBtn: "ℹ️ Paano basahin",
     coachEnjoyAsk: "Gusto mo bang pagsanayan ito ngayong araw?",
@@ -12495,6 +12476,10 @@ const UI_TRANSLATIONS = {
     pcTitle: "Pagsusuri ng progreso",
     pcIntro: "Isang 3-minutong panimulang pagsusulit (12 tanong). Ulitin ito pagkalipas ng ilang araw para makita kung gaano ka na umunlad.",
     pcStart: "Simulan ang pagsusulit",
+    pcHide: "Itago",
+    pcShowAgain: "Ipakita muli ang progress check",
+    msHideTab: "Itago ang tab na ito",
+    msHideNote: "Maaari mo itong ipakita muli anumang oras sa {c}.",
     pcRetake: "Ulitin ang pagsusulit",
     pcRetakeWait: "Maaari mo itong ulitin sa loob ng {n} araw.",
     pcQ: "Tanong {n} / {total}",
@@ -12521,11 +12506,12 @@ const UI_TRANSLATIONS = {
     trialEndedTitle: "Tapos na ang 3-araw mong Intensive trial. Aling mode na ngayon?",
     modeGuideTitle: "Paano gumagana ang mga study mode",
     modeGuideIntensive: "🔥 Intensive mode: tapusin ang quota ngayong araw na 8 aksyon (pag-check ng task, pagsagot sa comprehension check, pagsasanay, pag-save ng salita, atbp.).",
-    modeGuideLock: "🔒 Hangga't hindi tapos ang quota, naka-lock ang Subtitles, Milestones at JLPT. Pindutin ang naka-lock na tab at babalik ka sa Schedule. Pag umabot ng 8, mabubuksan ang lahat.",
+    modeGuideLock: "🔒 Hangga't hindi tapos ang quota, naka-lock ang Milestones at JLPT. Pindutin ang naka-lock na tab at babalik ka sa Schedule. Pag umabot ng 8, mabubuksan ang lahat.",
     modeGuideEnjoyable: "😊 Enjoyable mode: walang quota, walang babala. Banayad na mungkahi lang ang makikita, tulad ng \"Karaniwan kang magaling sa X, at medyo mahirap ang Y. Subukan ang Y ngayon?\" (kapag may 3 o higit pang tala).",
     modeGuideEscape: "Hindi kailanman nilo-lock ang Feedback tab at ang Mode button. Gusto ng mas magaan? Lumipat sa Enjoyable mode anumang oras gamit ang Mode button.",
     modeGuideOk: "Sige",
     featureCustomizeBtn: "I-customize",
+    menuBtn: "Menu",
     feedbackTitle: "💬 Puna at Opinyon",
     feedbackSubtitle: "Sabihin sa amin kung ano ang gusto mong pagbutihin o anumang bagay na nakakaabala sa iyo tungkol sa app. Binabasa namin ang bawat mensahe.",
     feedbackWarning: "Kung magsulat ka ng paninirang-puri, mapanlait na wika, o mga diskriminasyong termino, agad na sususpindihin ang iyong account. Wala kaming pananagutan kahit magkaroon ng legal na aksyon.",
@@ -12538,10 +12524,8 @@ const UI_TRANSLATIONS = {
     feedbackError: "May naganap na problema sa pagpapadala ng iyong puna. Pakisubukang muli.",
     feedbackSubmitting: "Ipinapadala...",
     feedbackSubmit: "Isumite ang Puna",
-    tabSubtitles: "🎬 Subtitle",
-    navGoConversation: "💬 Pumunta sa Pagsasanay sa Pag-uusap",
-    navGoPronunciation: "🗣️ Pumunta sa Pagsasanay sa Pagbigkas",
-    navGoSubtitles: "📺 Pumunta sa Subtitle",
+    navGoConversation: "💬 Pumunta sa Pakikinig at Pag-uusap",
+    navGoPronunciation: "🗣️ Pumunta sa Pakikinig at Pagbigkas",
     navGoContent: "✨ Pumunta sa Pagsasanay Mula sa Nilalaman",
     navGoVocabulary: "📚 Pumunta sa Bokabularyo",
     savedSetFound: "Mayroon kang naka-save na study set mula noon.",
@@ -12593,6 +12577,7 @@ const UI_TRANSLATIONS = {
     whatWouldYouLike: "Ano ang gusto mong gawin?",
     customizedLesson: "📋 Customized na aralin para ngayon",
     howToUse: "❓ Paano gamitin ang app na ito",
+    howToSection: "Paano gamitin ang seksyong ito",
     back: "← Bumalik",
     howAreYouFeeling: "Kumusta ang pakiramdam mo ngayon?",
     mood: "MOOD", moodPlaceholder: "Pumili...",
@@ -12723,13 +12708,6 @@ const UI_TRANSLATIONS = {
     readerCardCta: "Idagdag sa Chrome (libre)",
     readerCardLater: "Huwag muna",
     howToTitle: "Paano gamitin ang app na ito",
-    howToSchedule: "Ang iyong lingguhang study plan, nahahati sa araw-araw na gawain. I-tap ang gawain upang markahan itong tapos na.",
-    howToPractice: "Mga pagsasanay na ginawa ng AI mula sa Japanese text na iyong idinikit (artikulo, subtitle, caption) — sinasaklaw ang bokabularyo, kanji, gramatika, pagbasa, pakikinig, pag-uusap, at pagbigkas. I-tap ang 'Ipakita ang sagot' upang suriin.",
-    howToVocab: "Maghanap ng anumang paksa upang makakuha ng mga salitang angkop sa iyong antas na may mga halimbawang pangungusap. I-save ang mga salitang gusto mong tandaan.",
-    howToResources: "Libreng (at ilang bayad) na mga tool na tumutugma sa iyong mga piniling kasanayan, direktang bukas dito.",
-    howToMilestones: "Ang iyong roadmap patungo sa iyong layunin. I-tap ang bawat milestone kapag natapos mo na.",
-    howToEditProfile: "I-update ang iyong mga layunin, antas, iskedyul, o kasanayan anumang oras.",
-    howToHelp: "Kumuha ng personalized na plano para ngayon batay sa iyong mood, oras, at enerhiya.",
       vocabBuilderTitle: "📚 VOCABULARY BUILDER",
     vocabBuilderDesc: "Maglagay ng paksa upang makita ang mga kaugnay na salita mula sa diksyunaryong Japanese (English o 日本語 OK)",
     vocabSearchPlaceholder: "hal. pagkain, paglalakbay, damdamin...",
@@ -12774,7 +12752,7 @@ const UI_TRANSLATIONS = {
     contentErrEmpty: "Mag-paste muna ng tekstong Hapon (o subtitle/paglalarawan ng video).",
     contentErrNoAct: "Hindi makagawa ng mga gawain mula sa nilalamang iyon. Subukang mag-paste ng mas maraming teksto.",
     contentErrGeneric: "Hindi masuri ang nilalamang ito sa ngayon. Pakisubukang muli.",
-    convTitle: "Pagsasanay sa Pakikipag-usap",
+    convTitle: "Pakikinig at Pag-uusap",
     convDesc: "I-paste ang subtitle o transcript ng isang video (hal. ang “Ipakita ang transcript” panel ng YouTube). Hahanapin ng GAKU ang tunay na pag-uusap at hahayaan kang hulaan — at sabihin nang malakas — ang susunod na linya bago ipakita ang huwarang sagot.",
     convPasteLabel: "I-paste dito ang subtitle / transcript",
     convGenerating: "Ginagawa ang pagsasanay sa pakikipag-usap...",
@@ -12784,7 +12762,7 @@ const UI_TRANSLATIONS = {
     convRevealBtn: "Ipakita ang huwarang sagot",
     convModelAnswer: "Huwarang sagot",
     convAltResponses: "Ibang paraan ng pagsasabi",
-    pronTitle: "Pagsasanay sa Pagbigkas",
+    pronTitle: "Pakikinig at Pagbigkas",
     pronListenDesc: "I-play ang YouTube o anumang video nang may tunog malapit sa mikropono mo. Nakikinig ang GAKU, isinusulat ang naririnig nito linya por linya, at tinutulungan kang umintindi gamit ang furigana, romaji, at salin.",
     storeSuspendedTitle: "Pansamantalang nakahinto ang GAKU Master",
     storeInviteHint: "Kung may invitation code ka, ilagay ito sa ibaba para magpatuloy.",
@@ -12809,7 +12787,7 @@ const UI_TRANSLATIONS = {
     storeAccess1: "Buong access sa lahat ng features ng GAKU Master sa loob ng 1 buwan",
     storeAccess3: "Buong access sa lahat ng features ng GAKU Master sa loob ng 3 buwan",
     storeAccess6: "Buong access sa lahat ng features ng GAKU Master sa loob ng 6 na buwan",
-    storeIncludesList: "Personalized na lingguhang study plan\nPagsasanay sa pag-uusap\nMga activity mula sa sarili mong content\nVocabulary builder na may pagbasa at halimbawang pangungusap\nPagsasanay sa pagbigkas at pagsulat\nTulong sa furigana, romaji, at salin",
+    storeIncludesList: "Personalized na lingguhang study plan\nPakikinig at Pag-uusap\nMga activity mula sa sarili mong content\nVocabulary builder na may pagbasa at halimbawang pangungusap\nPakikinig at Pagbigkas\nPagsasanay sa Pagsulat\nTulong sa furigana, romaji, at salin",
     storeMonthly: "Buwanan",
     store3Months: "3 buwan",
     store6Months: "6 na buwan",
@@ -12852,21 +12830,10 @@ const UI_TRANSLATIONS = {
     speed08: "🐢 0.8x",
     speed05: "🐌 0.5x",
     translateBtn: "Isalin",
-    subtitlesTitle: "Subtitle → Bokabularyo",
-    subtitlesDesc: "I-paste ang subtitle o transcript mula sa video na pinapanood mo na (hal. ang sariling \"Show transcript\" panel ng YouTube). I-double-click ang isang salita o i-drag para pumili ng parirala, pagkatapos ay hanapin ito at i-save nang direkta sa iyong Vocabulary Builder.",
     subtitlesSourceLabel: "Pamagat / pinagmulan ng video (opsyonal — ginagamit bilang pangalan ng folder)",
     subtitlesSourcePlaceholder: "hal. NHK news 7/2",
-    subtitlesPasteLabel: "I-paste ang subtitle / transcript dito",
     subtitlesPastePlaceholder: "I-paste ang plain text o ang laman ng isang .srt file — awtomatikong aalisin ang mga timestamp at cue number.",
-    subtitlesLoadBtn: "I-load ang transcript",
-    subtitlesCopyrightNote: "🔒 Ang tekstong ini-paste mo dito ay naka-save lamang sa local storage ng browser na ito, para magpatuloy ka sa susunod — hindi ito ipinapadala sa anumang server. Ang mga partikular na salita/parirala lamang na pinili mong i-save ang idadagdag sa iyong Vocabulary Builder.",
-    subtitlesDefaultFolder: "Subtitle",
     subtitlesLoadNew: "↺ Mag-load ng ibang transcript",
-    subtitlesSavedCount: "Na-save sa session na ito:",
-    subtitlesLookupSaveBtn: "🔍 Hanapin at i-save",
-    subtitlesTooLong: "Masyadong mahaba ang napiling bahagi — mangyaring pumili ng mas maikling salita o parirala (mas mababa sa ~60 characters).",
-    subtitlesSavedTo: "na-save sa",
-    subtitlesLookupError: "Nabigo ang paghahanap. Pakisubukang muli.",
     resAnkiPronDesc: "Bumuo ng phonetic recognition gamit ang audio flashcards. CLT: makinig at ulitin.",
     resMisaPronDesc: "Praktikal na halimbawang pangungusap at ehersisyo sa pagbigkas. Nakatuon sa CLT.",
     resOnomappuPronDesc: "Paliwanag sa Hapon lamang. Comprehensible Input — napakataas ng CLT compatibility.",
@@ -13422,9 +13389,9 @@ function JlptResultsPanel({ userId, T }) {
 
   return (
     <div style={{ ...S.card, borderLeft:"3px solid #a855f7" }}>
-      <p style={{ color:"#c4b5fd", fontSize:12, fontWeight:700, margin:"0 0 10px" }}>🎓 {T?.tabJlpt ? T.tabJlpt.replace(/^🎓\s*/, "") : "JLPT Diagnosis Results"}</p>
+      <p style={{ color:"#c4b5fd", fontSize:fz(12), fontWeight:700, margin:"0 0 10px" }}>🎓 {T?.tabJlpt ? T.tabJlpt.replace(/^🎓\s*/, "") : "JLPT Diagnosis Results"}</p>
       {!results.length ? (
-        <p style={{ color:"#64748b", fontSize:13, margin:0 }}>
+        <p style={{ color:"#64748b", fontSize:fz(13), margin:0 }}>
           {T?.jlptNoResults || "No JLPT results yet. Once your teacher sends one, it'll show up here."}
         </p>
       ) : (
@@ -13432,18 +13399,18 @@ function JlptResultsPanel({ userId, T }) {
           {results.map(r => (
             <div key={r.id} style={{ background:"rgba(168,85,247,0.06)", borderRadius:10, padding:"10px 12px", display:"flex", justifyContent:"space-between", alignItems:"center", gap:10, flexWrap:"wrap" }}>
               <div>
-                <p style={{ color:"#f1f5f9", fontSize:13, fontWeight:700, margin:"0 0 2px" }}>
+                <p style={{ color:"#f1f5f9", fontSize:fz(13), fontWeight:700, margin:"0 0 2px" }}>
                   {r.jlpt_level}{r.passed === true ? " — ✅ Pass" : r.passed === false ? " — ❌ Not pass" : ""}
                 </p>
-                <p style={{ color:"#94a3b8", fontSize:11, margin:0 }}>
+                <p style={{ color:"#94a3b8", fontSize:fz(11), margin:0 }}>
                   {r.score ? `Score: ${r.score} · ` : ""}{r.test_date ? `Tested: ${r.test_date}` : new Date(r.created_at).toLocaleDateString()}
                 </p>
               </div>
               <div style={{ display:"flex", gap:8 }}>
-                <button onClick={()=>downloadPdf(r)} style={{ ...S.btn, padding:"7px 14px", fontSize:12, background:"linear-gradient(135deg,#a855f7,#9333ea)", color:"#fff", whiteSpace:"nowrap" }}>
+                <button onClick={()=>downloadPdf(r)} style={{ ...S.btn, padding:"7px 14px", fontSize:fz(12), background:"linear-gradient(135deg,#a855f7,#9333ea)", color:"#fff", whiteSpace:"nowrap" }}>
                   📄 {T?.download || "Download PDF"}
                 </button>
-                <button onClick={()=>deleteResult(r)} disabled={deletingId===r.id} style={{ ...S.btn, padding:"7px 12px", fontSize:12, background:"rgba(248,113,113,0.08)", color:"#f87171", border:"1px solid rgba(248,113,113,0.3)", whiteSpace:"nowrap", opacity:deletingId===r.id?0.6:1 }}>
+                <button onClick={()=>deleteResult(r)} disabled={deletingId===r.id} style={{ ...S.btn, padding:"7px 12px", fontSize:fz(12), background:"rgba(248,113,113,0.08)", color:"#f87171", border:"1px solid rgba(248,113,113,0.3)", whiteSpace:"nowrap", opacity:deletingId===r.id?0.6:1 }}>
                   {deletingId===r.id ? "…" : "🗑️"}
                 </button>
               </div>
@@ -13612,9 +13579,9 @@ function TtsProblemToast({ T }) {
   }, []);
   if (!show) return null;
   return (
-    <div onClick={() => setShow(false)} style={{ background:"rgba(251,191,36,0.12)", border:"1px solid rgba(251,191,36,0.4)", borderRadius:10, padding:"10px 12px", margin:"0 0 12px", color:C.amber, fontSize:12, lineHeight:1.6, cursor:"pointer" }}>
+    <div onClick={() => setShow(false)} style={{ background:"rgba(251,191,36,0.12)", border:"1px solid rgba(251,191,36,0.4)", borderRadius:10, padding:"10px 12px", margin:"0 0 12px", color:C.amber, fontSize:fz(12), lineHeight:1.6, cursor:"pointer" }}>
       {T.ttsProblem || "🔇 No sound? Your phone may not have a Japanese voice. Open Settings → search “Text-to-speech output” → install the Japanese voice data (Google Text-to-speech), then try again."}
-      <div style={{ marginTop:6, fontSize:10, opacity:0.7, wordBreak:"break-all" }}>[{info}]</div>
+      <div style={{ marginTop:6, fontSize:fz(10), opacity:0.7, wordBreak:"break-all" }}>[{info}]</div>
     </div>
   );
 }
@@ -13681,9 +13648,9 @@ function buildRubySegments(word, reading) {
 }
 // A vocab word with furigana always shown above its kanji ("…" while a missing reading is being filled in).
 function FuriganaWord({ word, reading, size = 22, color = "#f1f5f9" }) {
-  const base = { fontSize: size, fontWeight: 900, color };
+  const base = { fontSize: fz(size), fontWeight: 900, color };
   if (!hasKanji(word)) return <span style={base}>{word}</span>;
-  const rtStyle = { fontSize: Math.max(9, Math.round(size * 0.48)), color: C.teal, fontWeight: 700, letterSpacing: 0 };
+  const rtStyle = { fontSize: fz(Math.max(9, Math.round(size * 0.48))), color: C.teal, fontWeight: 700, letterSpacing: 0 };
   const segs = buildRubySegments(word, reading) || [{ text: word, rt: "…" }];
   return (
     <span style={{ ...base, lineHeight: 1.9 }}>
@@ -13857,11 +13824,11 @@ function SpeedButtons({ text, T }) {
   return (
     <>
       <button onClick={()=>speakJapanese(text, 0.8)}
-        style={{ padding:"6px 10px", borderRadius:8, background:"rgba(148,163,184,0.1)", border:"1px solid rgba(148,163,184,0.25)", color:"#94a3b8", fontSize:11, fontWeight:700, cursor:"pointer" }}>
+        style={{ padding:"6px 10px", borderRadius:8, background:"rgba(148,163,184,0.1)", border:"1px solid rgba(148,163,184,0.25)", color:"#94a3b8", fontSize:fz(11), fontWeight:700, cursor:"pointer" }}>
         {T?.speed08 || "🐢 0.8x"}
       </button>
       <button onClick={()=>speakJapanese(text, 0.5)}
-        style={{ padding:"6px 10px", borderRadius:8, background:"rgba(148,163,184,0.1)", border:"1px solid rgba(148,163,184,0.25)", color:"#94a3b8", fontSize:11, fontWeight:700, cursor:"pointer" }}>
+        style={{ padding:"6px 10px", borderRadius:8, background:"rgba(148,163,184,0.1)", border:"1px solid rgba(148,163,184,0.25)", color:"#94a3b8", fontSize:fz(11), fontWeight:700, cursor:"pointer" }}>
         {T?.speed05 || "🐌 0.5x"}
       </button>
     </>
@@ -14057,6 +14024,7 @@ function WordDetailCard({ card: cardProp, onSave, onBack, form, prefLang, onRevi
     }
     saveVocabData(data);
     logLearningEvent("vocab", true);
+    markFirstStep("word");
     if (onSave) onSave(data);
     setSaveModal(false); setSaveMode(""); setNewFolderName(""); setSelectedFolder("");
     showToast(`✓ "${card.word}" を "${folderName}" に保存しました`);
@@ -14067,12 +14035,12 @@ function WordDetailCard({ card: cardProp, onSave, onBack, form, prefLang, onRevi
   return (
     <div style={{ position:"relative" }}>
       {toast && (
-        <div style={{ position:"fixed", bottom:24, left:"50%", transform:"translateX(-50%)", background:"#22c55e", color:"#fff", padding:"10px 20px", borderRadius:12, fontSize:13, fontWeight:700, zIndex:2000, whiteSpace:"nowrap" }}>
+        <div style={{ position:"fixed", bottom:24, left:"50%", transform:"translateX(-50%)", background:"#22c55e", color:"#fff", padding:"10px 20px", borderRadius:12, fontSize:fz(13), fontWeight:700, zIndex:2000, whiteSpace:"nowrap" }}>
           {toast}
         </div>
       )}
 
-      <button onClick={onBack} style={{ background:"none", border:"none", color:"#64748b", fontSize:13, cursor:"pointer", padding:0, marginBottom:14, display:"flex", alignItems:"center", gap:4 }}>
+      <button onClick={onBack} style={{ background:"none", border:"none", color:"#64748b", fontSize:fz(13), cursor:"pointer", padding:0, marginBottom:14, display:"flex", alignItems:"center", gap:4 }}>
         {backLabel || "← Back to search"}
       </button>
 
@@ -14080,50 +14048,50 @@ function WordDetailCard({ card: cardProp, onSave, onBack, form, prefLang, onRevi
       <div style={{ ...S.card, borderLeft:`4px solid ${C.teal}`, marginBottom:12 }}>
         <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-start" }}>
           <div>
-            <p style={{ color:"#f1f5f9", fontSize:32, fontWeight:900, margin:"0 0 4px", letterSpacing:2 }}>{card.word}</p>
-            <p style={{ color:C.teal, fontSize:16, margin:"0 0 4px" }}>{card.reading}</p>
+            <p style={{ color:"#f1f5f9", fontSize:fz(32), fontWeight:900, margin:"0 0 4px", letterSpacing:2 }}>{card.word}</p>
+            <p style={{ color:C.teal, fontSize:fz(16), margin:"0 0 4px" }}>{card.reading}</p>
             <div style={{ display:"flex", gap:6, flexWrap:"wrap" }}>
-              {card.jlpt && <span style={{ background:"rgba(168,85,247,0.2)", color:C.purpleLight, fontSize:11, fontWeight:700, padding:"2px 8px", borderRadius:99 }}>{card.jlpt}</span>}
-              {card.partOfSpeech && <span style={{ background:"rgba(6,182,212,0.15)", color:C.teal, fontSize:11, fontWeight:600, padding:"2px 8px", borderRadius:99 }}>{card.partOfSpeech}</span>}
+              {card.jlpt && <span style={{ background:"rgba(168,85,247,0.2)", color:C.purpleLight, fontSize:fz(11), fontWeight:700, padding:"2px 8px", borderRadius:99 }}>{card.jlpt}</span>}
+              {card.partOfSpeech && <span style={{ background:"rgba(6,182,212,0.15)", color:C.teal, fontSize:fz(11), fontWeight:600, padding:"2px 8px", borderRadius:99 }}>{card.partOfSpeech}</span>}
             </div>
           </div>
-          <button onClick={()=>speakVocabWord(card)} style={{ width:44, height:44, borderRadius:12, background:`rgba(6,182,212,0.15)`, border:`1px solid rgba(6,182,212,0.3)`, color:C.teal, fontSize:20, cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0 }}>
+          <button onClick={()=>speakVocabWord(card)} style={{ width:44, height:44, borderRadius:12, background:`rgba(6,182,212,0.15)`, border:`1px solid rgba(6,182,212,0.3)`, color:C.teal, fontSize:fz(20), cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0 }}>
             🔊
           </button>
         </div>
       </div>
 
       {onReviewFlashcard && (
-        <button onClick={()=>onReviewFlashcard(card)} style={{ width:"100%", ...S.btn, marginBottom:12, background:"linear-gradient(135deg,rgba(34,197,94,0.2),rgba(22,163,74,0.15))", border:"1.5px solid rgba(34,197,94,0.4)", color:"#f1f5f9", fontSize:13, fontWeight:700, padding:"11px 14px" }}>
+        <button onClick={()=>onReviewFlashcard(card)} style={{ width:"100%", ...S.btn, marginBottom:12, background:"linear-gradient(135deg,rgba(34,197,94,0.2),rgba(22,163,74,0.15))", border:"1.5px solid rgba(34,197,94,0.4)", color:"#f1f5f9", fontSize:fz(13), fontWeight:700, padding:"11px 14px" }}>
           {T.reviewThisFlashcard || "🎴 Review this word with Flashcards"}
         </button>
       )}
 
       {/* ── DEFINITION ── */}
       <div style={{ ...S.card, marginBottom:12 }}>
-        <p style={{ color:C.purpleLight, fontSize:11, fontWeight:700, letterSpacing:1, margin:"0 0 8px" }}>📖 DEFINITION</p>
+        <p style={{ color:C.purpleLight, fontSize:fz(11), fontWeight:700, letterSpacing:1, margin:"0 0 8px" }}>📖 DEFINITION</p>
         {filling && !card.meaning
-          ? <p style={{ color:"#475569", fontSize:13, fontStyle:"italic" }}>✨ AI generating...</p>
-          : <p style={{ color:"#f1f5f9", fontSize:14, lineHeight:1.8, margin:0 }}>{card.meaning}</p>
+          ? <p style={{ color:"#475569", fontSize:fz(13), fontStyle:"italic" }}>✨ AI generating...</p>
+          : <p style={{ color:"#f1f5f9", fontSize:fz(14), lineHeight:1.8, margin:0 }}>{card.meaning}</p>
         }
         {card.meaningNative && (
-          <p style={{ color:"#64748b", fontSize:13, lineHeight:1.7, margin:"8px 0 0", borderTop:`1px solid ${C.border}`, paddingTop:8 }}>{card.meaningNative}</p>
+          <p style={{ color:"#64748b", fontSize:fz(13), lineHeight:1.7, margin:"8px 0 0", borderTop:`1px solid ${C.border}`, paddingTop:8 }}>{card.meaningNative}</p>
         )}
       </div>
 
       {/* ── EXAMPLE SENTENCE ── */}
       <div style={{ ...S.card, marginBottom:12 }}>
         <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:8 }}>
-          <p style={{ color:C.amber, fontSize:11, fontWeight:700, letterSpacing:1, margin:0 }}>✏️ EXAMPLE SENTENCE</p>
-          <button onClick={()=>speakJapanese(card.example)} style={{ background:`rgba(245,158,11,0.1)`, border:`1px solid rgba(245,158,11,0.3)`, borderRadius:8, color:C.amber, fontSize:14, padding:"3px 10px", cursor:"pointer" }}>🔊</button>
+          <p style={{ color:C.amber, fontSize:fz(11), fontWeight:700, letterSpacing:1, margin:0 }}>✏️ EXAMPLE SENTENCE</p>
+          <button onClick={()=>speakJapanese(card.example)} style={{ background:`rgba(245,158,11,0.1)`, border:`1px solid rgba(245,158,11,0.3)`, borderRadius:8, color:C.amber, fontSize:fz(14), padding:"3px 10px", cursor:"pointer" }}>🔊</button>
         </div>
         {filling
-          ? <p style={{ color:"#475569", fontSize:13, fontStyle:"italic" }}>✨ AI generating...</p>
+          ? <p style={{ color:"#475569", fontSize:fz(13), fontStyle:"italic" }}>✨ AI generating...</p>
           : <>
-              <p style={{ color:"#f1f5f9", fontSize:14, lineHeight:1.9, margin:"0 0 4px" }}>{card.example}</p>
-              {card.reading_example && <p style={{ color:"#67e8f9", fontSize:12, margin:"0 0 4px", fontStyle:"italic" }}>{card.reading_example}</p>}
+              <p style={{ color:"#f1f5f9", fontSize:fz(14), lineHeight:1.9, margin:"0 0 4px" }}>{card.example}</p>
+              {card.reading_example && <p style={{ color:"#67e8f9", fontSize:fz(12), margin:"0 0 4px", fontStyle:"italic" }}>{card.reading_example}</p>}
               {card.example_translated
-                ? <p style={{ color:"#64748b", fontSize:13, margin:0, fontStyle:"italic" }}>{card.example_translated}</p>
+                ? <p style={{ color:"#64748b", fontSize:fz(13), margin:0, fontStyle:"italic" }}>{card.example_translated}</p>
                 : null
               }
             </>
@@ -14132,35 +14100,35 @@ function WordDetailCard({ card: cardProp, onSave, onBack, form, prefLang, onRevi
 
       {/* ── REAL EXAMPLES (Tatoeba) ── */}
       <div style={{ ...S.card, marginBottom:12 }}>
-        <p style={{ color:C.teal, fontSize:11, fontWeight:700, letterSpacing:1, margin:"0 0 8px" }}>🌐 {T.realExamplesTitle || "REAL EXAMPLES"}</p>
+        <p style={{ color:C.teal, fontSize:fz(11), fontWeight:700, letterSpacing:1, margin:"0 0 8px" }}>🌐 {T.realExamplesTitle || "REAL EXAMPLES"}</p>
         {tatoebaLoading ? (
-          <p style={{ color:"#475569", fontSize:13, fontStyle:"italic", margin:0 }}>{T.realExamplesLoading || "Searching real examples..."}</p>
+          <p style={{ color:"#475569", fontSize:fz(13), fontStyle:"italic", margin:0 }}>{T.realExamplesLoading || "Searching real examples..."}</p>
         ) : tatoebaExamples.length > 0 ? (
           <>
             <div style={{ display:"flex", flexDirection:"column", gap:12 }}>
               {tatoebaExamples.map(ex => (
                 <div key={ex.id} style={{ borderLeft:`2px solid ${C.border}`, paddingLeft:10 }}>
                   <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-start", gap:8 }}>
-                    <p style={{ color:"#f1f5f9", fontSize:14, lineHeight:1.8, margin:"0 0 3px", flex:1 }}>{ex.text}</p>
-                    <button onClick={()=>speakJapanese(ex.text)} style={{ background:"none", border:"none", color:C.teal, fontSize:13, cursor:"pointer", padding:0, flexShrink:0 }}>🔊</button>
+                    <p style={{ color:"#f1f5f9", fontSize:fz(14), lineHeight:1.8, margin:"0 0 3px", flex:1 }}>{ex.text}</p>
+                    <button onClick={()=>speakJapanese(ex.text)} style={{ background:"none", border:"none", color:C.teal, fontSize:fz(13), cursor:"pointer", padding:0, flexShrink:0 }}>🔊</button>
                   </div>
-                  {ex.translation && <p style={{ color:"#ff2d2d", fontWeight:600, fontSize:12, margin:0, fontStyle:"italic" }}>{ex.translation}</p>}
+                  {ex.translation && <p style={{ color:"#ff2d2d", fontWeight:600, fontSize:fz(12), margin:0, fontStyle:"italic" }}>{ex.translation}</p>}
                 </div>
               ))}
             </div>
-            <p style={{ color:"#475569", fontSize:11, margin:"10px 0 0" }}>
+            <p style={{ color:"#475569", fontSize:fz(11), margin:"10px 0 0" }}>
               <a href="https://tatoeba.org" target="_blank" rel="noopener noreferrer" style={{ color:"#ff2d2d", fontWeight:600 }}>{T.realExamplesAttribution || "Example sentences provided by Tatoeba.org"}</a>
             </p>
           </>
         ) : (
-          <p style={{ color:"#475569", fontSize:13, margin:0 }}>—</p>
+          <p style={{ color:"#475569", fontSize:fz(13), margin:0 }}>—</p>
         )}
       </div>
 
       {/* ── IMAGE ASSOCIATION ── */}
       <div style={{ ...S.card, marginBottom:12 }}>
         <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:10 }}>
-          <p style={{ color:"#64748b", fontSize:11, fontWeight:700, letterSpacing:1, margin:0 }}>🖼 {(T.imgAssocTitle || "IMAGE ASSOCIATION").toUpperCase()}</p>
+          <p style={{ color:"#64748b", fontSize:fz(11), fontWeight:700, letterSpacing:1, margin:0 }}>🖼 {(T.imgAssocTitle || "IMAGE ASSOCIATION").toUpperCase()}</p>
           <div style={{ display:"flex", gap:6 }}>
             {imgSrc && !imgError && (
               <button
@@ -14171,20 +14139,20 @@ function WordDetailCard({ card: cardProp, onSave, onBack, form, prefLang, onRevi
                   setCard(prev=>({...prev, imageUrl:imgSrc}));
                   showToast(T.imgSaved || "✓ Image saved");
                 }}
-                style={{ fontSize:11, color:"#22c55e", fontWeight:700, background:"rgba(34,197,94,0.1)", padding:"5px 10px", borderRadius:8, border:"1px solid rgba(34,197,94,0.3)", cursor:"pointer" }}
+                style={{ fontSize:fz(11), color:"#22c55e", fontWeight:700, background:"rgba(34,197,94,0.1)", padding:"5px 10px", borderRadius:8, border:"1px solid rgba(34,197,94,0.3)", cursor:"pointer" }}
               >💾 {T.imgSave || "Save"}</button>
             )}
             {imgSrc && !imgError && (
               <button
                 onClick={searchImage}
                 disabled={imgLoading}
-                style={{ fontSize:11, color:C.amber, fontWeight:700, background:"rgba(245,158,11,0.1)", padding:"5px 10px", borderRadius:8, border:"1px solid rgba(245,158,11,0.3)", cursor:"pointer" }}
+                style={{ fontSize:fz(11), color:C.amber, fontWeight:700, background:"rgba(245,158,11,0.1)", padding:"5px 10px", borderRadius:8, border:"1px solid rgba(245,158,11,0.3)", cursor:"pointer" }}
               >{T.imgNext || "Next image"} →</button>
             )}
             <button
               onClick={searchImage}
               disabled={imgLoading}
-              style={{ fontSize:11, color:C.teal, fontWeight:700, background:"rgba(6,182,212,0.1)", padding:"5px 12px", borderRadius:8, border:`1px solid rgba(6,182,212,0.2)`, cursor:"pointer" }}
+              style={{ fontSize:fz(11), color:C.teal, fontWeight:700, background:"rgba(6,182,212,0.1)", padding:"5px 12px", borderRadius:8, border:`1px solid rgba(6,182,212,0.2)`, cursor:"pointer" }}
             >{imgLoading ? "..." : imgSrc ? "🔍" : "🔍 " + (T.imgSearchBtn || "SEARCH")}</button>
           </div>
         </div>
@@ -14196,37 +14164,37 @@ function WordDetailCard({ card: cardProp, onSave, onBack, form, prefLang, onRevi
               onError={()=>setImgError(true)}
               style={{ width:"100%", borderRadius:10, objectFit:"cover", maxHeight:220, display:"block" }}
             />
-            <p style={{ color:"#475569", fontSize:10, margin:"4px 0 0", textAlign:"center" }}>{(T.imgHelp || "Image {n} · tap “Next image” for another · “Save” keeps it on the word card").split("{n}").join(imgIndex)}</p>
+            <p style={{ color:"#475569", fontSize:fz(10), margin:"4px 0 0", textAlign:"center" }}>{(T.imgHelp || "Image {n} · tap “Next image” for another · “Save” keeps it on the word card").split("{n}").join(imgIndex)}</p>
           </div>
         ) : card.imageUrl ? (
           <div>
             <img src={card.imageUrl} alt={card.word} style={{ width:"100%", borderRadius:10, objectFit:"cover", maxHeight:220, display:"block" }} />
-            <p style={{ color:"#22c55e", fontSize:10, margin:"4px 0 0", textAlign:"center" }}>{T.imgSavedLabel || "✓ Saved"}</p>
+            <p style={{ color:"#22c55e", fontSize:fz(10), margin:"4px 0 0", textAlign:"center" }}>{T.imgSavedLabel || "✓ Saved"}</p>
           </div>
         ) : (
           <div
             onClick={searchImage}
             style={{ width:"100%", height:160, borderRadius:10, background:"rgba(6,182,212,0.06)", display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", border:`1px dashed rgba(6,182,212,0.3)`, cursor:"pointer" }}
           >
-            <span style={{ color:C.teal, fontSize:32, marginBottom:8 }}>🔍</span>
-            <span style={{ color:C.teal, fontSize:13, fontWeight:700 }}>{(T.imgSearchFor || "Search an image for “{word}”").split("{word}").join(card.word)}</span>
-            <span style={{ color:"#475569", fontSize:11, marginTop:4 }}>{T.imgTapSearch || "Tap to search for an image"}</span>
+            <span style={{ color:C.teal, fontSize:fz(32), marginBottom:8 }}>🔍</span>
+            <span style={{ color:C.teal, fontSize:fz(13), fontWeight:700 }}>{(T.imgSearchFor || "Search an image for “{word}”").split("{word}").join(card.word)}</span>
+            <span style={{ color:"#475569", fontSize:fz(11), marginTop:4 }}>{T.imgTapSearch || "Tap to search for an image"}</span>
           </div>
         )}
-        {card.imageDesc && <p style={{ color:"#94a3b8", fontSize:12, margin:"8px 0 0", lineHeight:1.6 }}>{card.imageDesc}</p>}
+        {card.imageDesc && <p style={{ color:"#94a3b8", fontSize:fz(12), margin:"8px 0 0", lineHeight:1.6 }}>{card.imageDesc}</p>}
       </div>
 
 
       {/* ── CLT TIP ── */}
       {card.tip && (
         <div style={{ ...S.card, marginBottom:12, borderLeft:`3px solid ${C.green}` }}>
-          <p style={{ color:C.green, fontSize:11, fontWeight:700, letterSpacing:1, margin:"0 0 6px" }}>💬 CLT USAGE TIP</p>
-          <p style={{ color:"#cbd5e1", fontSize:13, margin:0, lineHeight:1.7 }}>{card.tip}</p>
+          <p style={{ color:C.green, fontSize:fz(11), fontWeight:700, letterSpacing:1, margin:"0 0 6px" }}>💬 CLT USAGE TIP</p>
+          <p style={{ color:"#cbd5e1", fontSize:fz(13), margin:0, lineHeight:1.7 }}>{card.tip}</p>
         </div>
       )}
 
       {/* ── SAVE BUTTON ── */}
-      <button onClick={()=>setSaveModal(true)} style={{ ...S.btn, width:"100%", background:`linear-gradient(135deg,${C.purple},#9333ea)`, color:"#fff", fontSize:15, marginTop:4, marginBottom:32 }}>
+      <button data-guide="vocab-save" onClick={()=>setSaveModal(true)} style={{ ...S.btn, width:"100%", background:`linear-gradient(135deg,${C.purple},#9333ea)`, color:"#fff", fontSize:fz(15), marginTop:4, marginBottom:32 }}>
         💾 {T.saveWord || "Save Word"}
       </button>
 
@@ -14238,21 +14206,21 @@ function WordDetailCard({ card: cardProp, onSave, onBack, form, prefLang, onRevi
 
             {saveMode === "" && (
               <>
-                <p style={{ color:"#f1f5f9", fontSize:16, fontWeight:800, margin:"0 0 18px" }}>{T.saveTitle || "Save"} "{card.word}"</p>
+                <p style={{ color:"#f1f5f9", fontSize:fz(16), fontWeight:800, margin:"0 0 18px" }}>{T.saveTitle || "Save"} "{card.word}"</p>
                 {[
                   { id:"yourVocab", icon:"📚", label: T.saveToYourVocab || "Add to Your Vocabulary", sub: T.saveToYourVocabSub || "Your default vocabulary list" },
                   { id:"addFolder", icon:"📁", label: T.saveAddToFolder || "Add to Folder", sub: T.saveAddToFolderSub || "Choose an existing folder" },
                   { id:"newFolder", icon:"✨", label: T.saveCreateFolder || "Create New Folder", sub: T.saveCreateFolderSub || "Make a new folder for this word" },
                 ].map(opt => (
                   <button key={opt.id} onClick={()=>{ if(opt.id==="yourVocab"){doSave("Your Vocabulary");}else{setSaveMode(opt.id);} }} style={{ display:"flex", alignItems:"center", gap:14, width:"100%", padding:"14px 16px", borderRadius:12, background:C.card, border:`1px solid ${C.border}`, color:"#f1f5f9", textAlign:"left", cursor:"pointer", marginBottom:10 }}>
-                    <span style={{ fontSize:22 }}>{opt.icon}</span>
+                    <span style={{ fontSize:fz(22) }}>{opt.icon}</span>
                     <div>
-                      <p style={{ margin:0, fontWeight:700, fontSize:14 }}>{opt.label}</p>
-                      <p style={{ margin:0, fontSize:12, color:"#64748b" }}>{opt.sub}</p>
+                      <p style={{ margin:0, fontWeight:700, fontSize:fz(14) }}>{opt.label}</p>
+                      <p style={{ margin:0, fontSize:fz(12), color:"#64748b" }}>{opt.sub}</p>
                     </div>
                   </button>
                 ))}
-                <button onClick={()=>{setSaveModal(false);setSaveMode("");}} style={{ width:"100%", padding:"12px", borderRadius:10, background:"none", border:`1px solid ${C.border}`, color:"#64748b", fontSize:13, cursor:"pointer", marginTop:4 }}>{T.saveCancel || "Cancel"}</button>
+                <button onClick={()=>{setSaveModal(false);setSaveMode("");}} style={{ width:"100%", padding:"12px", borderRadius:10, background:"none", border:`1px solid ${C.border}`, color:"#64748b", fontSize:fz(13), cursor:"pointer", marginTop:4 }}>{T.saveCancel || "Cancel"}</button>
               </>
             )}
 
@@ -14261,15 +14229,15 @@ function WordDetailCard({ card: cardProp, onSave, onBack, form, prefLang, onRevi
               const folders = [{ key: "Your Vocabulary", label: T.yourVocabSaved || "Your Vocabulary" }, ...data.folders.map(f=>({ key: f.name, label: f.name }))];
               return (
                 <>
-                  <button onClick={()=>setSaveMode("")} style={{ background:"none", border:"none", color:"#64748b", fontSize:13, cursor:"pointer", padding:0, marginBottom:14 }}>{T.saveBack || "← Back"}</button>
-                  <p style={{ color:"#f1f5f9", fontSize:15, fontWeight:800, margin:"0 0 14px" }}>{T.saveChooseFolder || "Choose a folder"}</p>
+                  <button onClick={()=>setSaveMode("")} style={{ background:"none", border:"none", color:"#64748b", fontSize:fz(13), cursor:"pointer", padding:0, marginBottom:14 }}>{T.saveBack || "← Back"}</button>
+                  <p style={{ color:"#f1f5f9", fontSize:fz(15), fontWeight:800, margin:"0 0 14px" }}>{T.saveChooseFolder || "Choose a folder"}</p>
                   {folders.map(f => (
                     <button key={f.key} onClick={()=>setSelectedFolder(f.key)} style={{ display:"flex", alignItems:"center", justifyContent:"space-between", width:"100%", padding:"13px 16px", borderRadius:12, background:selectedFolder===f.key?"rgba(168,85,247,0.15)":C.card, border:`1.5px solid ${selectedFolder===f.key?C.purpleLight:C.border}`, color:"#f1f5f9", textAlign:"left", cursor:"pointer", marginBottom:8 }}>
-                      <span style={{ fontSize:14, fontWeight:selectedFolder===f.key?700:400 }}>📁 {f.label}</span>
-                      {selectedFolder===f.key && <span style={{ color:C.purpleLight, fontSize:16 }}>✓</span>}
+                      <span style={{ fontSize:fz(14), fontWeight:selectedFolder===f.key?700:400 }}>📁 {f.label}</span>
+                      {selectedFolder===f.key && <span style={{ color:C.purpleLight, fontSize:fz(16) }}>✓</span>}
                     </button>
                   ))}
-                  {folders.length === 1 && <p style={{ color:"#475569", fontSize:12, textAlign:"center", margin:"8px 0" }}>{T.saveNoFolders || "No custom folders yet — create one first!"}</p>}
+                  {folders.length === 1 && <p style={{ color:"#475569", fontSize:fz(12), textAlign:"center", margin:"8px 0" }}>{T.saveNoFolders || "No custom folders yet — create one first!"}</p>}
                   <button onClick={()=>{ if(selectedFolder) doSave(selectedFolder); }} disabled={!selectedFolder} style={{ ...S.btn, width:"100%", marginTop:8, background:selectedFolder?`linear-gradient(135deg,${C.purple},#9333ea)`:"#1e293b", color:selectedFolder?"#fff":"#475569" }}>
                     {T.saveTo || "Save to"} "{folders.find(f=>f.key===selectedFolder)?.label || "..."}"
                   </button>
@@ -14279,8 +14247,8 @@ function WordDetailCard({ card: cardProp, onSave, onBack, form, prefLang, onRevi
 
             {saveMode === "newFolder" && (
               <>
-                <button onClick={()=>setSaveMode("")} style={{ background:"none", border:"none", color:"#64748b", fontSize:13, cursor:"pointer", padding:0, marginBottom:14 }}>{T.saveBack || "← Back"}</button>
-                <p style={{ color:"#f1f5f9", fontSize:15, fontWeight:800, margin:"0 0 14px" }}>{T.saveCreateFolder || "Create New Folder"}</p>
+                <button onClick={()=>setSaveMode("")} style={{ background:"none", border:"none", color:"#64748b", fontSize:fz(13), cursor:"pointer", padding:0, marginBottom:14 }}>{T.saveBack || "← Back"}</button>
+                <p style={{ color:"#f1f5f9", fontSize:fz(15), fontWeight:800, margin:"0 0 14px" }}>{T.saveCreateFolder || "Create New Folder"}</p>
                 <input value={newFolderName} onChange={e=>setNewFolderName(e.target.value)} placeholder={T.saveFolderPlaceholder || "Folder name (e.g. かおりさん 授業)"} style={{ ...S.input, marginBottom:12 }} />
                 <button onClick={()=>{ if(newFolderName.trim()) doSave(newFolderName.trim()); }} disabled={!newFolderName.trim()} style={{ ...S.btn, width:"100%", background:newFolderName.trim()?`linear-gradient(135deg,${C.green},#16a34a)`:"#1e293b", color:newFolderName.trim()?"#fff":"#475569" }}>
                   {T.saveCreateAndSave || "Create & Save"}
@@ -14476,29 +14444,29 @@ Only output the JSON object.` }
 
   if (!cards.length) return (
     <div>
-      <button onClick={onBack} style={{ background:"none", border:"none", color:"#64748b", fontSize:13, cursor:"pointer", padding:0, marginBottom:14 }}>← Back</button>
+      <button onClick={onBack} style={{ background:"none", border:"none", color:"#64748b", fontSize:fz(13), cursor:"pointer", padding:0, marginBottom:14 }}>← Back</button>
       <div style={{ ...S.card, textAlign:"center", padding:"40px 20px" }}>
-        <p style={{ color:"#64748b", fontSize:32, margin:"0 0 12px" }}>📭</p>
-        <p style={{ color:"#94a3b8", fontSize:14 }}>{T.flashcardNoWords || "No saved words yet. Search and save words first!"}</p>
+        <p style={{ color:"#64748b", fontSize:fz(32), margin:"0 0 12px" }}>📭</p>
+        <p style={{ color:"#94a3b8", fontSize:fz(14) }}>{T.flashcardNoWords || "No saved words yet. Search and save words first!"}</p>
       </div>
     </div>
   );
 
   return (
     <div>
-      <button onClick={onBack} style={{ background:"none", border:"none", color:"#64748b", fontSize:13, cursor:"pointer", padding:0, marginBottom:14 }}>← Back</button>
+      <button onClick={onBack} style={{ background:"none", border:"none", color:"#64748b", fontSize:fz(13), cursor:"pointer", padding:0, marginBottom:14 }}>← Back</button>
       <TtsProblemToast T={T} />
       {/* Folder selector (hidden when reviewing a single word) */}
       <div style={{ display:"flex", gap:6, flexWrap:"wrap", marginBottom:12 }}>
         {!focusWord && allFolders.map(f => (
-          <button key={f.name} onClick={()=>handleFolderChange(f.name)} style={{ padding:"5px 12px", borderRadius:20, fontSize:11, fontWeight:700, cursor:"pointer", border:`1px solid ${selectedFolder===f.name ? C.teal : C.border}`, background: selectedFolder===f.name ? `rgba(6,182,212,0.15)` : C.card, color: selectedFolder===f.name ? C.teal : "#64748b" }}>
+          <button key={f.name} onClick={()=>handleFolderChange(f.name)} style={{ padding:"5px 12px", borderRadius:20, fontSize:fz(11), fontWeight:700, cursor:"pointer", border:`1px solid ${selectedFolder===f.name ? C.teal : C.border}`, background: selectedFolder===f.name ? `rgba(6,182,212,0.15)` : C.card, color: selectedFolder===f.name ? C.teal : "#64748b" }}>
             {f.name==="すべて" ? "📚 すべて" : f.name==="Your Vocabulary" ? "📚 Your Vocabulary" : "📁 "+f.name}
           </button>
         ))}
       </div>
       {resumeChoice === null ? (
         <div style={{ ...S.card, textAlign:"center", padding:"32px 20px" }}>
-          <p style={{ color:"#94a3b8", fontSize:13, marginBottom:18 }}>
+          <p style={{ color:"#94a3b8", fontSize:fz(13), marginBottom:18 }}>
             {(T.flashcardResumePrompt || "You stopped at {pos} / {total} last time. Continue?").replace("{pos}", getSavedPos(selectedFolder)+1).replace("{total}", filteredCards.length)}
           </p>
           <div style={{ display:"flex", gap:10, justifyContent:"center" }}>
@@ -14508,36 +14476,36 @@ Only output the JSON object.` }
         </div>
       ) : !card ? (
         <div style={{ ...S.card, textAlign:"center", padding:"40px 20px" }}>
-          <p style={{ color:"#94a3b8", fontSize:14 }}>{selectedFolder !== UNDERSTOOD && understoodWords.size > 0 && cards.some(c => c.folder !== UNDERSTOOD) ? (T.flashAllUnderstood || "🎉 You understood every card here! Check the “Understood” folder.") : (T.flashcardNoWordsInFolder || "No words in this folder")}</p>
+          <p style={{ color:"#94a3b8", fontSize:fz(14) }}>{selectedFolder !== UNDERSTOOD && understoodWords.size > 0 && cards.some(c => c.folder !== UNDERSTOOD) ? (T.flashAllUnderstood || "🎉 You understood every card here! Check the “Understood” folder.") : (T.flashcardNoWordsInFolder || "No words in this folder")}</p>
         </div>
       ) : (
         <>
-          <p style={{ color:"#64748b", fontSize:12, textAlign:"center", margin:"0 0 16px" }}>{idx+1} / {displayCards.length}</p>
+          <p style={{ color:"#64748b", fontSize:fz(12), textAlign:"center", margin:"0 0 16px" }}>{idx+1} / {displayCards.length}</p>
           <div onClick={handleFlip} style={{ ...S.card, minHeight:220, display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", cursor:"pointer", textAlign:"center", borderLeft:`4px solid ${C.teal}`, marginBottom:16 }}>
             {!flipped ? (
               <>
-                <p style={{ color:"#f1f5f9", fontSize:44, fontWeight:900, margin:"0 0 6px", letterSpacing:2 }}>{card.word}</p>
-                {showHint && card.reading && <p style={{ color:C.teal, fontSize:20, margin:"0 0 2px", fontWeight:700 }}>{card.reading}</p>}
-                {showHint && card.reading && <p style={{ color:"#67e8f9", fontSize:13, margin:"0 0 6px", fontStyle:"italic" }}>{card.reading.split("").map(c=>{const hMap={"あ":"a","い":"i","う":"u","え":"e","お":"o","か":"ka","き":"ki","く":"ku","け":"ke","こ":"ko","さ":"sa","し":"shi","す":"su","せ":"se","そ":"so","た":"ta","ち":"chi","つ":"tsu","て":"te","と":"to","な":"na","に":"ni","ぬ":"nu","ね":"ne","の":"no","は":"ha","ひ":"hi","ふ":"fu","へ":"he","ほ":"ho","ま":"ma","み":"mi","む":"mu","め":"me","も":"mo","や":"ya","ゆ":"yu","よ":"yo","ら":"ra","り":"ri","る":"ru","れ":"re","ろ":"ro","わ":"wa","を":"wo","ん":"n","が":"ga","ぎ":"gi","ぐ":"gu","げ":"ge","ご":"go","ざ":"za","じ":"ji","ず":"zu","ぜ":"ze","ぞ":"zo","だ":"da","ぢ":"di","づ":"du","で":"de","ど":"do","ば":"ba","び":"bi","ぶ":"bu","べ":"be","ぼ":"bo","ぱ":"pa","ぴ":"pi","ぷ":"pu","ぺ":"pe","ぽ":"po","きゃ":"kya","きゅ":"kyu","きょ":"kyo","しゃ":"sha","しゅ":"shu","しょ":"sho","ちゃ":"cha","ちゅ":"chu","ちょ":"cho","にゃ":"nya","にゅ":"nyu","にょ":"nyo","ひゃ":"hya","ひゅ":"hyu","ひょ":"hyo","みゃ":"mya","みゅ":"myu","みょ":"myo","りゃ":"rya","りゅ":"ryu","りょ":"ryo","ぎゃ":"gya","ぎゅ":"gyu","ぎょ":"gyo","じゃ":"ja","じゅ":"ju","じょ":"jo","びゃ":"bya","びゅ":"byu","びょ":"byo","ぴゃ":"pya","ぴゅ":"pyu","ぴょ":"pyo","っ":"(t)","ー":"-","、":""," ":"","　":""};return hMap[c]||c;}).join("")}</p>}
-                <p style={{ color:"#ff0844", fontSize:11, fontWeight:700 }}>{T.flashTapToCheck || "Tap to check"}</p>
+                <p style={{ color:"#f1f5f9", fontSize:fz(44), fontWeight:900, margin:"0 0 6px", letterSpacing:2 }}>{card.word}</p>
+                {showHint && card.reading && <p style={{ color:C.teal, fontSize:fz(20), margin:"0 0 2px", fontWeight:700 }}>{card.reading}</p>}
+                {showHint && card.reading && <p style={{ color:"#67e8f9", fontSize:fz(13), margin:"0 0 6px", fontStyle:"italic" }}>{card.reading.split("").map(c=>{const hMap={"あ":"a","い":"i","う":"u","え":"e","お":"o","か":"ka","き":"ki","く":"ku","け":"ke","こ":"ko","さ":"sa","し":"shi","す":"su","せ":"se","そ":"so","た":"ta","ち":"chi","つ":"tsu","て":"te","と":"to","な":"na","に":"ni","ぬ":"nu","ね":"ne","の":"no","は":"ha","ひ":"hi","ふ":"fu","へ":"he","ほ":"ho","ま":"ma","み":"mi","む":"mu","め":"me","も":"mo","や":"ya","ゆ":"yu","よ":"yo","ら":"ra","り":"ri","る":"ru","れ":"re","ろ":"ro","わ":"wa","を":"wo","ん":"n","が":"ga","ぎ":"gi","ぐ":"gu","げ":"ge","ご":"go","ざ":"za","じ":"ji","ず":"zu","ぜ":"ze","ぞ":"zo","だ":"da","ぢ":"di","づ":"du","で":"de","ど":"do","ば":"ba","び":"bi","ぶ":"bu","べ":"be","ぼ":"bo","ぱ":"pa","ぴ":"pi","ぷ":"pu","ぺ":"pe","ぽ":"po","きゃ":"kya","きゅ":"kyu","きょ":"kyo","しゃ":"sha","しゅ":"shu","しょ":"sho","ちゃ":"cha","ちゅ":"chu","ちょ":"cho","にゃ":"nya","にゅ":"nyu","にょ":"nyo","ひゃ":"hya","ひゅ":"hyu","ひょ":"hyo","みゃ":"mya","みゅ":"myu","みょ":"myo","りゃ":"rya","りゅ":"ryu","りょ":"ryo","ぎゃ":"gya","ぎゅ":"gyu","ぎょ":"gyo","じゃ":"ja","じゅ":"ju","じょ":"jo","びゃ":"bya","びゅ":"byu","びょ":"byo","ぴゃ":"pya","ぴゅ":"pyu","ぴょ":"pyo","っ":"(t)","ー":"-","、":""," ":"","　":""};return hMap[c]||c;}).join("")}</p>}
+                <p style={{ color:"#ff0844", fontSize:fz(11), fontWeight:700 }}>{T.flashTapToCheck || "Tap to check"}</p>
               </>
             ) : (
               <>
                 {(card.imageUrl || flipImages[card.word]) && (
                   <img src={card.imageUrl || flipImages[card.word]} alt={card.word} style={{ width:"100%", maxWidth:260, borderRadius:10, objectFit:"cover", maxHeight:150, display:"block", margin:"0 auto 12px" }} />
                 )}
-                <p style={{ color:"#f1f5f9", fontSize:28, fontWeight:900, margin:"0 0 4px", letterSpacing:1 }}>{card.word}</p>
-                {card.reading && <p style={{ color:C.teal, fontSize:18, margin:"0 0 4px", fontWeight:700 }}>{card.reading}</p>}
-                {card.meaning && <p style={{ color:"#94a3b8", fontSize:12, margin:"0 0 10px" }}>{card.meaning}</p>}
-                {card.meaningNative && <p style={{ color:"#475569", fontSize:11, margin:"0 0 8px", fontStyle:"italic" }}>{card.meaningNative}</p>}
-                {card.example && <p style={{ color:"#cbd5e1", fontSize:13, lineHeight:1.7, maxWidth:280, margin:"0 0 2px" }}>{card.example}</p>}
+                <p style={{ color:"#f1f5f9", fontSize:fz(28), fontWeight:900, margin:"0 0 4px", letterSpacing:1 }}>{card.word}</p>
+                {card.reading && <p style={{ color:C.teal, fontSize:fz(18), margin:"0 0 4px", fontWeight:700 }}>{card.reading}</p>}
+                {card.meaning && <p style={{ color:"#94a3b8", fontSize:fz(12), margin:"0 0 10px" }}>{card.meaning}</p>}
+                {card.meaningNative && <p style={{ color:"#475569", fontSize:fz(11), margin:"0 0 8px", fontStyle:"italic" }}>{card.meaningNative}</p>}
+                {card.example && <p style={{ color:"#cbd5e1", fontSize:fz(13), lineHeight:1.7, maxWidth:280, margin:"0 0 2px" }}>{card.example}</p>}
                 {card.reading_example
-                  ? <p style={{ color:"#67e8f9", fontSize:11, fontStyle:"italic", maxWidth:280, margin:"0 0 2px" }}>{card.reading_example}</p>
-                  : fillingCard ? <p style={{ color:"#475569", fontSize:11, margin:"0 0 2px" }}>✨ {T.flashGenRomaji || "Generating romaji…"}</p> : null}
+                  ? <p style={{ color:"#67e8f9", fontSize:fz(11), fontStyle:"italic", maxWidth:280, margin:"0 0 2px" }}>{card.reading_example}</p>
+                  : fillingCard ? <p style={{ color:"#475569", fontSize:fz(11), margin:"0 0 2px" }}>✨ {T.flashGenRomaji || "Generating romaji…"}</p> : null}
                 {card.example_translated
-                  ? <p style={{ color:"#64748b", fontSize:11, fontStyle:"italic", maxWidth:280, margin:"0 0 10px" }}>{card.example_translated}</p>
-                  : fillingCard ? <p style={{ color:"#475569", fontSize:11, margin:"0 0 10px" }}>✨ {T.flashGenTranslation || "Generating translation…"}</p> : null}
-                <button onClick={e=>{e.stopPropagation();speakJapanese(card.example);}} style={{ background:"rgba(245,158,11,0.1)", border:"1px solid rgba(245,158,11,0.3)", borderRadius:8, color:C.amber, fontSize:12, padding:"4px 12px", cursor:"pointer" }}>🔊 {T.flashListenExample || "Listen to the example"}</button>
+                  ? <p style={{ color:"#64748b", fontSize:fz(11), fontStyle:"italic", maxWidth:280, margin:"0 0 10px" }}>{card.example_translated}</p>
+                  : fillingCard ? <p style={{ color:"#475569", fontSize:fz(11), margin:"0 0 10px" }}>✨ {T.flashGenTranslation || "Generating translation…"}</p> : null}
+                <button onClick={e=>{e.stopPropagation();speakJapanese(card.example);}} style={{ background:"rgba(245,158,11,0.1)", border:"1px solid rgba(245,158,11,0.3)", borderRadius:8, color:C.amber, fontSize:fz(12), padding:"4px 12px", cursor:"pointer" }}>🔊 {T.flashListenExample || "Listen to the example"}</button>
               </>
             )}
           </div>
@@ -14552,7 +14520,7 @@ Only output the JSON object.` }
           ) : (
             <button onClick={markUnderstood} style={{ width:"100%", ...S.btn, background:"rgba(34,197,94,0.12)", border:"1.5px solid rgba(34,197,94,0.5)", color:C.green, fontWeight:800 }}>{T.flashUnderstand || "✅ Understand"}</button>
           )}
-          {understoodMsg && <p style={{ color:C.green, fontSize:12, textAlign:"center", margin:"10px 0 0" }}>{understoodMsg}</p>}
+          {understoodMsg && <p style={{ color:C.green, fontSize:fz(12), textAlign:"center", margin:"10px 0 0" }}>{understoodMsg}</p>}
         </>
       )}
     </div>
@@ -14584,7 +14552,7 @@ function VocabSearchBox({ value, onChange, placeholder }) {
         style={{ ...S.input, width:"100%", boxSizing:"border-box", paddingRight:36 }}
       />
       {value && (
-        <button onClick={()=>onChange("")} aria-label="Clear search" style={{ position:"absolute", right:8, top:"50%", transform:"translateY(-50%)", background:"none", border:"none", color:"#94a3b8", fontSize:16, cursor:"pointer" }}>✕</button>
+        <button onClick={()=>onChange("")} aria-label="Clear search" style={{ position:"absolute", right:8, top:"50%", transform:"translateY(-50%)", background:"none", border:"none", color:"#94a3b8", fontSize:fz(16), cursor:"pointer" }}>✕</button>
       )}
     </div>
   );
@@ -14640,23 +14608,23 @@ function LibraryView({ onBack, onSelectFolder, onCreateCard, onViewCard, onQuick
 
   return (
     <div>
-      <button onClick={onBack} style={{ background:"none", border:"none", color:"#64748b", fontSize:13, cursor:"pointer", padding:0, marginBottom:14 }}>← Back to Vocabulary</button>
+      <button onClick={onBack} style={{ background:"none", border:"none", color:"#64748b", fontSize:fz(13), cursor:"pointer", padding:0, marginBottom:14 }}>← Back to Vocabulary</button>
       <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:16 }}>
-        <p style={{ color:C.teal, fontSize:14, fontWeight:800, margin:0 }}>📚 Your Vocabulary Library</p>
-        <button onClick={()=>setShowNewFolder(s=>!s)} style={{ padding:"7px 14px", borderRadius:10, background:`rgba(6,182,212,0.1)`, border:`1px solid rgba(6,182,212,0.3)`, color:C.teal, fontSize:12, fontWeight:700, cursor:"pointer" }}>
+        <p style={{ color:C.teal, fontSize:fz(14), fontWeight:800, margin:0 }}>📚 Your Vocabulary Library</p>
+        <button onClick={()=>setShowNewFolder(s=>!s)} style={{ padding:"7px 14px", borderRadius:10, background:`rgba(6,182,212,0.1)`, border:`1px solid rgba(6,182,212,0.3)`, color:C.teal, fontSize:fz(12), fontWeight:700, cursor:"pointer" }}>
           + New Folder
         </button>
       </div>
 
       {onQuickReview && (
-        <button onClick={onQuickReview} style={{ width:"100%", ...S.btn, marginBottom:14, background:"linear-gradient(135deg,rgba(34,197,94,0.2),rgba(22,163,74,0.15))", border:"1.5px solid rgba(34,197,94,0.4)", color:"#f1f5f9", fontSize:14, fontWeight:700, padding:"12px 14px" }}>
+        <button onClick={onQuickReview} style={{ width:"100%", ...S.btn, marginBottom:14, background:"linear-gradient(135deg,rgba(34,197,94,0.2),rgba(22,163,74,0.15))", border:"1.5px solid rgba(34,197,94,0.4)", color:"#f1f5f9", fontSize:fz(14), fontWeight:700, padding:"12px 14px" }}>
           {(T && T.quickReviewFlashcards) || "🎴 Quick review with Flashcards"}
         </button>
       )}
 
       {showNewFolder && (
         <div style={{ ...S.card, marginBottom:14, borderLeft:`3px solid ${C.teal}` }}>
-          <p style={{ color:C.teal, fontSize:12, fontWeight:700, margin:"0 0 8px" }}>NEW FOLDER</p>
+          <p style={{ color:C.teal, fontSize:fz(12), fontWeight:700, margin:"0 0 8px" }}>NEW FOLDER</p>
           <div style={{ display:"flex", gap:8 }}>
             <input value={newFolderName} onChange={e=>setNewFolderName(e.target.value)} onKeyDown={e=>e.key==="Enter"&&createFolder()} placeholder="e.g. かおりさん 授業" style={{ ...S.input, flex:1 }} />
             <button onClick={createFolder} disabled={!newFolderName.trim()} style={{ ...S.btn, padding:"12px 16px", background:newFolderName.trim()?`linear-gradient(135deg,${C.teal},#0891b2)`:"#1e293b", color:newFolderName.trim()?"#fff":"#475569" }}>Create</button>
@@ -14670,10 +14638,10 @@ function LibraryView({ onBack, onSelectFolder, onCreateCard, onViewCard, onQuick
         const found = data.cards.filter(c => vocabCardMatches(c, librarySearch));
         return (
           <div style={{ display:"flex", flexDirection:"column", gap:10 }}>
-            <p style={{ color:"#64748b", fontSize:12, margin:"0 0 2px" }}>{found.length} {found.length===1?"word":"words"} found / 見つかった単語</p>
+            <p style={{ color:"#64748b", fontSize:fz(12), margin:"0 0 2px" }}>{found.length} {found.length===1?"word":"words"} found / 見つかった単語</p>
             {found.length === 0 && (
               <div style={{ ...S.card, textAlign:"center", padding:"30px 20px" }}>
-                <p style={{ color:"#94a3b8", fontSize:14, margin:0 }}>該当する単語がありません / No matching words.</p>
+                <p style={{ color:"#94a3b8", fontSize:fz(14), margin:0 }}>該当する単語がありません / No matching words.</p>
               </div>
             )}
             {found.map((c, idx) => (
@@ -14681,10 +14649,10 @@ function LibraryView({ onBack, onSelectFolder, onCreateCard, onViewCard, onQuick
                 <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-start", gap:10 }}>
                   <div style={{ cursor:onViewCard?"pointer":"default", flex:1 }} onClick={()=>onViewCard && onViewCard(c)}>
                     <p style={{ margin:"0 0 2px" }}><FuriganaWord word={c.word} reading={c.reading} size={22} /></p>
-                    <p style={{ color:"#94a3b8", fontSize:12, margin:0 }}>{c.meaning}</p>
-                    <p style={{ color:"#475569", fontSize:11, margin:"4px 0 0" }}>{c.folder==="Your Vocabulary"?"📚":"📁"} {c.folder}</p>
+                    <p style={{ color:"#94a3b8", fontSize:fz(12), margin:0 }}>{c.meaning}</p>
+                    <p style={{ color:"#475569", fontSize:fz(11), margin:"4px 0 0" }}>{c.folder==="Your Vocabulary"?"📚":"📁"} {c.folder}</p>
                   </div>
-                  <button onClick={()=>speakVocabWord(c)} style={{ padding:"6px 10px", borderRadius:8, background:"rgba(6,182,212,0.1)", border:`1px solid rgba(6,182,212,0.2)`, color:C.teal, fontSize:14, cursor:"pointer", flexShrink:0 }}>🔊</button>
+                  <button onClick={()=>speakVocabWord(c)} style={{ padding:"6px 10px", borderRadius:8, background:"rgba(6,182,212,0.1)", border:`1px solid rgba(6,182,212,0.2)`, color:C.teal, fontSize:fz(14), cursor:"pointer", flexShrink:0 }}>🔊</button>
                 </div>
               </div>
             ))}
@@ -14698,10 +14666,10 @@ function LibraryView({ onBack, onSelectFolder, onCreateCard, onViewCard, onQuick
           return (
             <div key={f.name} style={{ ...S.card, display:"flex", alignItems:"center", justifyContent:"space-between", cursor:"pointer" }} onClick={()=>onSelectFolder(f.name)}>
               <div style={{ display:"flex", alignItems:"center", gap:12 }}>
-                <span style={{ fontSize:26 }}>{f.name==="Your Vocabulary"?"📚":"📁"}</span>
+                <span style={{ fontSize:fz(26) }}>{f.name==="Your Vocabulary"?"📚":"📁"}</span>
                 <div>
-                  <p style={{ color:"#f1f5f9", fontSize:14, fontWeight:700, margin:"0 0 2px" }}>{f.name}</p>
-                  <p style={{ color:"#64748b", fontSize:12, margin:0 }}>{count} {count===1?"word":"words"}</p>
+                  <p style={{ color:"#f1f5f9", fontSize:fz(14), fontWeight:700, margin:"0 0 2px" }}>{f.name}</p>
+                  <p style={{ color:"#64748b", fontSize:fz(12), margin:0 }}>{count} {count===1?"word":"words"}</p>
                 </div>
               </div>
               <div style={{ display:"flex", alignItems:"center", gap:8 }}>
@@ -14711,16 +14679,16 @@ function LibraryView({ onBack, onSelectFolder, onCreateCard, onViewCard, onQuick
                   disabled={count===0}
                   title={playingFolder===f.name ? "Stop" : "Play all words in this folder"}
                   aria-label={playingFolder===f.name ? "Stop" : "Play all words in this folder"}
-                  style={{ width:36, height:36, borderRadius:10, background:playingFolder===f.name?"rgba(6,182,212,0.3)":"rgba(6,182,212,0.1)", border:`1px solid rgba(6,182,212,${playingFolder===f.name?0.6:0.25})`, color:C.teal, fontSize:16, cursor:count===0?"not-allowed":"pointer", opacity:count===0?0.4:1, display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0 }}>
+                  style={{ width:36, height:36, borderRadius:10, background:playingFolder===f.name?"rgba(6,182,212,0.3)":"rgba(6,182,212,0.1)", border:`1px solid rgba(6,182,212,${playingFolder===f.name?0.6:0.25})`, color:C.teal, fontSize:fz(16), cursor:count===0?"not-allowed":"pointer", opacity:count===0?0.4:1, display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0 }}>
                   {playingFolder===f.name ? "⏹" : "🔊"}
                 </button>
                 {f.name !== "Your Vocabulary" && (
-                  <button onClick={e=>{e.stopPropagation();setRenaming(f.name);setRenameValue(f.name);setRenameError("");}} title="Rename folder / フォルダ名を変更" aria-label="Rename folder" style={{ padding:"4px 10px", borderRadius:6, background:"rgba(6,182,212,0.1)", border:"1px solid rgba(6,182,212,0.25)", color:C.teal, fontSize:11, cursor:"pointer", fontWeight:600 }}>✏️ 名前</button>
+                  <button onClick={e=>{e.stopPropagation();setRenaming(f.name);setRenameValue(f.name);setRenameError("");}} title="Rename folder / フォルダ名を変更" aria-label="Rename folder" style={{ padding:"4px 10px", borderRadius:6, background:"rgba(6,182,212,0.1)", border:"1px solid rgba(6,182,212,0.25)", color:C.teal, fontSize:fz(11), cursor:"pointer", fontWeight:600 }}>✏️ 名前</button>
                 )}
                 {f.name !== "Your Vocabulary" && (
-                  <button onClick={e=>{e.stopPropagation();setConfirmDelete(f.name);}} style={{ padding:"4px 10px", borderRadius:6, background:"rgba(239,68,68,0.1)", border:`1px solid rgba(239,68,68,0.2)`, color:"#ef4444", fontSize:11, cursor:"pointer", fontWeight:600 }}>🗑 削除</button>
+                  <button onClick={e=>{e.stopPropagation();setConfirmDelete(f.name);}} style={{ padding:"4px 10px", borderRadius:6, background:"rgba(239,68,68,0.1)", border:`1px solid rgba(239,68,68,0.2)`, color:"#ef4444", fontSize:fz(11), cursor:"pointer", fontWeight:600 }}>🗑 削除</button>
                 )}
-                <span style={{ color:"#475569", fontSize:16 }}>→</span>
+                <span style={{ color:"#475569", fontSize:fz(16) }}>→</span>
               </div>
             </div>
           );
@@ -14731,13 +14699,13 @@ function LibraryView({ onBack, onSelectFolder, onCreateCard, onViewCard, onQuick
       {renaming && (
         <div style={{ position:"fixed", inset:0, background:"rgba(0,0,0,0.7)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1000 }}>
           <div style={{ ...S.card, maxWidth:340, width:"90%" }}>
-            <p style={{ color:"#f1f5f9", fontSize:15, fontWeight:700, margin:"0 0 4px", textAlign:"center" }}>✏️ フォルダ名を変更 / Rename folder</p>
-            <p style={{ color:"#64748b", fontSize:12, margin:"0 0 12px", textAlign:"center" }}>単語はそのまま残ります / Your words stay in the folder.</p>
+            <p style={{ color:"#f1f5f9", fontSize:fz(15), fontWeight:700, margin:"0 0 4px", textAlign:"center" }}>✏️ フォルダ名を変更 / Rename folder</p>
+            <p style={{ color:"#64748b", fontSize:fz(12), margin:"0 0 12px", textAlign:"center" }}>単語はそのまま残ります / Your words stay in the folder.</p>
             <input autoFocus value={renameValue} maxLength={60} onChange={e=>{setRenameValue(e.target.value);setRenameError("");}} onKeyDown={e=>e.key==="Enter"&&submitRename()} style={{ ...S.input, width:"100%", boxSizing:"border-box" }} />
-            {renameError && <p style={{ color:"#f87171", fontSize:12, margin:"8px 0 0" }}>{renameError}</p>}
+            {renameError && <p style={{ color:"#f87171", fontSize:fz(12), margin:"8px 0 0" }}>{renameError}</p>}
             <div style={{ display:"flex", gap:10, marginTop:14 }}>
-              <button onClick={()=>{setRenaming(null);setRenameError("");}} style={{ flex:1, ...S.btn, background:C.card, border:`1px solid ${C.border}`, color:"#94a3b8", fontSize:13 }}>キャンセル / Cancel</button>
-              <button onClick={submitRename} disabled={!renameValue.trim()} style={{ flex:1, ...S.btn, background:renameValue.trim()?`linear-gradient(135deg,${C.teal},#0891b2)`:"#1e293b", color:renameValue.trim()?"#fff":"#475569", fontSize:13, fontWeight:700 }}>保存 / Save</button>
+              <button onClick={()=>{setRenaming(null);setRenameError("");}} style={{ flex:1, ...S.btn, background:C.card, border:`1px solid ${C.border}`, color:"#94a3b8", fontSize:fz(13) }}>キャンセル / Cancel</button>
+              <button onClick={submitRename} disabled={!renameValue.trim()} style={{ flex:1, ...S.btn, background:renameValue.trim()?`linear-gradient(135deg,${C.teal},#0891b2)`:"#1e293b", color:renameValue.trim()?"#fff":"#475569", fontSize:fz(13), fontWeight:700 }}>保存 / Save</button>
             </div>
           </div>
         </div>
@@ -14747,13 +14715,13 @@ function LibraryView({ onBack, onSelectFolder, onCreateCard, onViewCard, onQuick
       {confirmDelete && (
         <div style={{ position:"fixed", inset:0, background:"rgba(0,0,0,0.7)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1000 }}>
           <div style={{ ...S.card, maxWidth:320, width:"90%", textAlign:"center" }}>
-            <p style={{ fontSize:28, margin:"0 0 10px" }}>🗑</p>
-            <p style={{ color:"#f1f5f9", fontSize:15, fontWeight:700, margin:"0 0 6px" }}>フォルダを削除しますか？</p>
-            <p style={{ color:"#94a3b8", fontSize:13, margin:"0 0 6px" }}>「{confirmDelete}」</p>
-            <p style={{ color:C.red, fontSize:12, margin:"0 0 18px" }}>このフォルダ内の単語もすべて削除されます。</p>
+            <p style={{ fontSize:fz(28), margin:"0 0 10px" }}>🗑</p>
+            <p style={{ color:"#f1f5f9", fontSize:fz(15), fontWeight:700, margin:"0 0 6px" }}>フォルダを削除しますか？</p>
+            <p style={{ color:"#94a3b8", fontSize:fz(13), margin:"0 0 6px" }}>「{confirmDelete}」</p>
+            <p style={{ color:C.red, fontSize:fz(12), margin:"0 0 18px" }}>このフォルダ内の単語もすべて削除されます。</p>
             <div style={{ display:"flex", gap:10 }}>
-              <button onClick={()=>setConfirmDelete(null)} style={{ flex:1, ...S.btn, background:C.card, border:`1px solid ${C.border}`, color:"#94a3b8", fontSize:13 }}>キャンセル</button>
-              <button onClick={()=>deleteFolder(confirmDelete)} style={{ flex:1, ...S.btn, background:"rgba(239,68,68,0.15)", border:`1px solid rgba(239,68,68,0.4)`, color:C.red, fontSize:13, fontWeight:700 }}>削除する</button>
+              <button onClick={()=>setConfirmDelete(null)} style={{ flex:1, ...S.btn, background:C.card, border:`1px solid ${C.border}`, color:"#94a3b8", fontSize:fz(13) }}>キャンセル</button>
+              <button onClick={()=>deleteFolder(confirmDelete)} style={{ flex:1, ...S.btn, background:"rgba(239,68,68,0.15)", border:`1px solid rgba(239,68,68,0.4)`, color:C.red, fontSize:fz(13), fontWeight:700 }}>削除する</button>
             </div>
           </div>
         </div>
@@ -14819,28 +14787,28 @@ function FolderDetailView({ folderName, onBack, onViewCard, onRenamed, onReviewC
 
   return (
     <div>
-      <button onClick={()=>{ stopFolderPlayback(); onBack(); }} style={{ background:"none", border:"none", color:"#64748b", fontSize:13, cursor:"pointer", padding:0, marginBottom:14 }}>← Library</button>
+      <button onClick={()=>{ stopFolderPlayback(); onBack(); }} style={{ background:"none", border:"none", color:"#64748b", fontSize:fz(13), cursor:"pointer", padding:0, marginBottom:14 }}>← Library</button>
       <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-start", gap:10, marginBottom:16 }}>
         <div>
           {renaming ? (
             <div>
               <div style={{ display:"flex", gap:6 }}>
                 <input autoFocus value={renameValue} maxLength={60} onChange={e=>{setRenameValue(e.target.value);setRenameError("");}} onKeyDown={e=>e.key==="Enter"&&submitRename()} style={{ ...S.input, flex:1, padding:"8px 10px" }} />
-                <button onClick={submitRename} disabled={!renameValue.trim()} style={{ ...S.btn, padding:"8px 12px", fontSize:12, background:`linear-gradient(135deg,${C.teal},#0891b2)`, color:"#fff" }}>保存</button>
-                <button onClick={()=>{setRenaming(false);setRenameError("");}} style={{ ...S.btn, padding:"8px 12px", fontSize:12, background:C.card, border:`1px solid ${C.border}`, color:"#94a3b8" }}>✕</button>
+                <button onClick={submitRename} disabled={!renameValue.trim()} style={{ ...S.btn, padding:"8px 12px", fontSize:fz(12), background:`linear-gradient(135deg,${C.teal},#0891b2)`, color:"#fff" }}>保存</button>
+                <button onClick={()=>{setRenaming(false);setRenameError("");}} style={{ ...S.btn, padding:"8px 12px", fontSize:fz(12), background:C.card, border:`1px solid ${C.border}`, color:"#94a3b8" }}>✕</button>
               </div>
-              {renameError && <p style={{ color:"#f87171", fontSize:12, margin:"6px 0 0" }}>{renameError}</p>}
+              {renameError && <p style={{ color:"#f87171", fontSize:fz(12), margin:"6px 0 0" }}>{renameError}</p>}
             </div>
           ) : (
-            <p style={{ color:"#f1f5f9", fontSize:15, fontWeight:800, margin:"0 0 4px" }}>📁 {folderName}
-              {folderName !== "Your Vocabulary" && <button onClick={()=>{setRenaming(true);setRenameValue(folderName);setRenameError("");}} title="Rename folder / フォルダ名を変更" aria-label="Rename folder" style={{ marginLeft:8, padding:"2px 8px", borderRadius:6, background:"rgba(6,182,212,0.1)", border:"1px solid rgba(6,182,212,0.25)", color:C.teal, fontSize:11, cursor:"pointer", fontWeight:600, verticalAlign:"middle" }}>✏️ 名前を変更</button>}
+            <p style={{ color:"#f1f5f9", fontSize:fz(15), fontWeight:800, margin:"0 0 4px" }}>📁 {folderName}
+              {folderName !== "Your Vocabulary" && <button onClick={()=>{setRenaming(true);setRenameValue(folderName);setRenameError("");}} title="Rename folder / フォルダ名を変更" aria-label="Rename folder" style={{ marginLeft:8, padding:"2px 8px", borderRadius:6, background:"rgba(6,182,212,0.1)", border:"1px solid rgba(6,182,212,0.25)", color:C.teal, fontSize:fz(11), cursor:"pointer", fontWeight:600, verticalAlign:"middle" }}>✏️ 名前を変更</button>}
             </p>
           )}
-          <p style={{ color:"#64748b", fontSize:12, margin:0 }}>{cards.length} {cards.length===1?"word":"words"}</p>
+          <p style={{ color:"#64748b", fontSize:fz(12), margin:0 }}>{cards.length} {cards.length===1?"word":"words"}</p>
         </div>
         {cards.length > 0 && (
           <button onClick={togglePlayAll} title={playingIdx>=0 ? "Stop" : "Play all words"} aria-label={playingIdx>=0 ? "Stop" : "Play all words"}
-            style={{ padding:"8px 14px", borderRadius:10, background:playingIdx>=0?"rgba(6,182,212,0.3)":"rgba(6,182,212,0.1)", border:`1px solid rgba(6,182,212,${playingIdx>=0?0.6:0.3})`, color:C.teal, fontSize:13, fontWeight:700, cursor:"pointer", whiteSpace:"nowrap", flexShrink:0 }}>
+            style={{ padding:"8px 14px", borderRadius:10, background:playingIdx>=0?"rgba(6,182,212,0.3)":"rgba(6,182,212,0.1)", border:`1px solid rgba(6,182,212,${playingIdx>=0?0.6:0.3})`, color:C.teal, fontSize:fz(13), fontWeight:700, cursor:"pointer", whiteSpace:"nowrap", flexShrink:0 }}>
             {playingIdx>=0 ? "⏹ Stop" : "🔊 ▶ All"}
           </button>
         )}
@@ -14850,25 +14818,25 @@ function FolderDetailView({ folderName, onBack, onViewCard, onRenamed, onReviewC
 
       {allFolderCards.length === 0 && (
         <div style={{ ...S.card, textAlign:"center", padding:"40px 20px" }}>
-          <p style={{ color:"#64748b", fontSize:32, margin:"0 0 12px" }}>📭</p>
-          <p style={{ color:"#94a3b8", fontSize:14 }}>This folder is empty. Search and save words!</p>
+          <p style={{ color:"#64748b", fontSize:fz(32), margin:"0 0 12px" }}>📭</p>
+          <p style={{ color:"#94a3b8", fontSize:fz(14) }}>This folder is empty. Search and save words!</p>
         </div>
       )}
       {allFolderCards.length > 0 && cards.length === 0 && (
         <div style={{ ...S.card, textAlign:"center", padding:"30px 20px" }}>
-          <p style={{ color:"#94a3b8", fontSize:14, margin:0 }}>該当する単語がありません / No matching words.</p>
+          <p style={{ color:"#94a3b8", fontSize:fz(14), margin:0 }}>該当する単語がありません / No matching words.</p>
         </div>
       )}
 
-      {copyMsg && <p style={{ color:C.green, fontSize:12, margin:"0 0 10px", lineHeight:1.6 }}>{copyMsg}</p>}
+      {copyMsg && <p style={{ color:C.green, fontSize:fz(12), margin:"0 0 10px", lineHeight:1.6 }}>{copyMsg}</p>}
       {cards.length > 0 && (
         <div style={{ display:"flex", gap:8, alignItems:"center", flexWrap:"wrap", marginBottom:12 }}>
-          <button onClick={()=>{ setSelecting(v=>!v); setSel({}); }} style={{ padding:"7px 12px", borderRadius:10, fontSize:12, fontWeight:700, cursor:"pointer", background:selecting?"rgba(168,85,247,0.15)":"transparent", border:`1px solid ${selecting?"rgba(168,85,247,0.5)":C.border}`, color:selecting?"#c084fc":"#94a3b8" }}>
+          <button onClick={()=>{ setSelecting(v=>!v); setSel({}); }} style={{ padding:"7px 12px", borderRadius:10, fontSize:fz(12), fontWeight:700, cursor:"pointer", background:selecting?"rgba(168,85,247,0.15)":"transparent", border:`1px solid ${selecting?"rgba(168,85,247,0.5)":C.border}`, color:selecting?"#c084fc":"#94a3b8" }}>
             {selecting ? "✕ 選択をやめる" : "📋 別のフォルダへコピー / Copy to folder"}
           </button>
           {selecting && (<>
-            <button onClick={()=>{ const all={}; cards.forEach((c,i)=>{all[String(c.id||`${c.word}-${i}`)]=true;}); setSel(all); }} style={{ padding:"7px 10px", borderRadius:10, fontSize:11, fontWeight:700, cursor:"pointer", background:"transparent", border:`1px solid ${C.border}`, color:"#94a3b8" }}>すべて選択</button>
-            <button onClick={()=>{ setCopyErr(""); setCopyOpen(true); }} disabled={!Object.values(sel).some(Boolean)} style={{ padding:"7px 12px", borderRadius:10, fontSize:12, fontWeight:700, cursor:"pointer", border:"none", background:Object.values(sel).some(Boolean)?`linear-gradient(135deg,${C.teal},#0891b2)`:"#1e293b", color:Object.values(sel).some(Boolean)?"#fff":"#475569" }}>
+            <button onClick={()=>{ const all={}; cards.forEach((c,i)=>{all[String(c.id||`${c.word}-${i}`)]=true;}); setSel(all); }} style={{ padding:"7px 10px", borderRadius:10, fontSize:fz(11), fontWeight:700, cursor:"pointer", background:"transparent", border:`1px solid ${C.border}`, color:"#94a3b8" }}>すべて選択</button>
+            <button onClick={()=>{ setCopyErr(""); setCopyOpen(true); }} disabled={!Object.values(sel).some(Boolean)} style={{ padding:"7px 12px", borderRadius:10, fontSize:fz(12), fontWeight:700, cursor:"pointer", border:"none", background:Object.values(sel).some(Boolean)?`linear-gradient(135deg,${C.teal},#0891b2)`:"#1e293b", color:Object.values(sel).some(Boolean)?"#fff":"#475569" }}>
               コピー先を選ぶ ({Object.values(sel).filter(Boolean).length})
             </button>
           </>)}
@@ -14879,17 +14847,17 @@ function FolderDetailView({ folderName, onBack, onViewCard, onRenamed, onReviewC
         {cards.map((c, idx) => (
           <div key={c.id || `${c.word}-${idx}`} onClick={selecting ? ()=>{ const k=String(c.id||`${c.word}-${idx}`); setSel(p=>({ ...p, [k]: !p[k] })); } : undefined} style={{ ...S.card, borderLeft:`3px solid ${C.teal}`, cursor:selecting?"pointer":"default", outline: selecting && sel[String(c.id||`${c.word}-${idx}`)] ? `2px solid ${C.teal}` : "none", background: playingIdx===idx ? "rgba(6,182,212,0.12)" : S.card.background }}>
             <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-start", gap:10 }}>
-              {selecting && <span style={{ color: sel[String(c.id||`${c.word}-${idx}`)] ? C.teal : "#475569", fontSize:20, lineHeight:1 }}>{sel[String(c.id||`${c.word}-${idx}`)] ? "☑" : "☐"}</span>}
+              {selecting && <span style={{ color: sel[String(c.id||`${c.word}-${idx}`)] ? C.teal : "#475569", fontSize:fz(20), lineHeight:1 }}>{sel[String(c.id||`${c.word}-${idx}`)] ? "☑" : "☐"}</span>}
               <div style={{ cursor:"pointer", flex:1 }} onClick={selecting ? undefined : ()=>onViewCard(c)}>
                 <p style={{ margin:"0 0 2px" }}><FuriganaWord word={c.word} reading={c.reading} size={22} /></p>
-                <p style={{ color:"#94a3b8", fontSize:12, margin:0 }}>{c.meaning}</p>
+                <p style={{ color:"#94a3b8", fontSize:fz(12), margin:0 }}>{c.meaning}</p>
               </div>
               <div style={{ display:"flex", gap:6, flexShrink:0 }}>
-                <button onClick={()=>speakVocabWord(c)} style={{ padding:"6px 10px", borderRadius:8, background:"rgba(6,182,212,0.1)", border:`1px solid rgba(6,182,212,0.2)`, color:C.teal, fontSize:14, cursor:"pointer" }}>🔊</button>
+                <button onClick={()=>speakVocabWord(c)} style={{ padding:"6px 10px", borderRadius:8, background:"rgba(6,182,212,0.1)", border:`1px solid rgba(6,182,212,0.2)`, color:C.teal, fontSize:fz(14), cursor:"pointer" }}>🔊</button>
                 {onReviewCard && !selecting && (
-                  <button onClick={e=>{ e.stopPropagation(); onReviewCard(c); }} title="Go Flashcard" aria-label="Go Flashcard" style={{ padding:"6px 8px", borderRadius:8, background:"rgba(34,197,94,0.1)", border:"1px solid rgba(34,197,94,0.35)", color:"#4ade80", fontSize:11, fontWeight:700, cursor:"pointer", whiteSpace:"nowrap" }}>🎴 Go Flashcard</button>
+                  <button data-guide="folder-go-flash" onClick={e=>{ e.stopPropagation(); onReviewCard(c); }} title="Go Flashcard" aria-label="Go Flashcard" style={{ padding:"6px 8px", borderRadius:8, background:"rgba(34,197,94,0.1)", border:"1px solid rgba(34,197,94,0.35)", color:"#4ade80", fontSize:fz(11), fontWeight:700, cursor:"pointer", whiteSpace:"nowrap" }}>🎴 Go Flashcard</button>
                 )}
-                <button onClick={()=>removeCard(c.id)} style={{ padding:"6px 10px", borderRadius:8, background:"rgba(239,68,68,0.08)", border:`1px solid rgba(239,68,68,0.2)`, color:"#ef4444", fontSize:14, cursor:"pointer" }}>🗑</button>
+                <button onClick={()=>removeCard(c.id)} style={{ padding:"6px 10px", borderRadius:8, background:"rgba(239,68,68,0.08)", border:`1px solid rgba(239,68,68,0.2)`, color:"#ef4444", fontSize:fz(14), cursor:"pointer" }}>🗑</button>
               </div>
             </div>
           </div>
@@ -14903,20 +14871,20 @@ function FolderDetailView({ folderName, onBack, onViewCard, onRenamed, onReviewC
         return (
           <div style={{ position:"fixed", inset:0, background:"rgba(0,0,0,0.7)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1000 }}>
             <div style={{ ...S.card, maxWidth:360, width:"92%", maxHeight:"85vh", overflowY:"auto" }}>
-              <p style={{ color:"#f1f5f9", fontSize:15, fontWeight:700, margin:"0 0 4px", textAlign:"center" }}>📋 {n}語をコピー / Copy {n} word(s)</p>
-              <p style={{ color:"#64748b", fontSize:12, margin:"0 0 12px", textAlign:"center" }}>「{folderName}」の単語はそのまま残ります / Originals stay in this folder.</p>
-              <p style={{ color:"#94a3b8", fontSize:11, fontWeight:700, letterSpacing:1, margin:"0 0 6px" }}>既存のフォルダ / EXISTING FOLDER</p>
+              <p style={{ color:"#f1f5f9", fontSize:fz(15), fontWeight:700, margin:"0 0 4px", textAlign:"center" }}>📋 {n}語をコピー / Copy {n} word(s)</p>
+              <p style={{ color:"#64748b", fontSize:fz(12), margin:"0 0 12px", textAlign:"center" }}>「{folderName}」の単語はそのまま残ります / Originals stay in this folder.</p>
+              <p style={{ color:"#94a3b8", fontSize:fz(11), fontWeight:700, letterSpacing:1, margin:"0 0 6px" }}>既存のフォルダ / EXISTING FOLDER</p>
               {others.map(name => (
-                <button key={name} onClick={()=>{ setTargetFolder(name); setNewTarget(""); setCopyErr(""); }} style={{ display:"block", width:"100%", textAlign:"left", padding:"10px 12px", marginBottom:6, borderRadius:10, cursor:"pointer", fontSize:13, color:"#f1f5f9", border:`1.5px solid ${targetFolder===name&&!newTarget.trim()?C.teal:C.border}`, background:targetFolder===name&&!newTarget.trim()?"rgba(6,182,212,0.12)":C.card }}>
+                <button key={name} onClick={()=>{ setTargetFolder(name); setNewTarget(""); setCopyErr(""); }} style={{ display:"block", width:"100%", textAlign:"left", padding:"10px 12px", marginBottom:6, borderRadius:10, cursor:"pointer", fontSize:fz(13), color:"#f1f5f9", border:`1.5px solid ${targetFolder===name&&!newTarget.trim()?C.teal:C.border}`, background:targetFolder===name&&!newTarget.trim()?"rgba(6,182,212,0.12)":C.card }}>
                   {name==="Your Vocabulary"?"📚":"📁"} {name}
                 </button>
               ))}
-              <p style={{ color:"#94a3b8", fontSize:11, fontWeight:700, letterSpacing:1, margin:"10px 0 6px" }}>新しいフォルダ / NEW FOLDER</p>
+              <p style={{ color:"#94a3b8", fontSize:fz(11), fontWeight:700, letterSpacing:1, margin:"10px 0 6px" }}>新しいフォルダ / NEW FOLDER</p>
               <input value={newTarget} maxLength={60} onChange={e=>{ setNewTarget(e.target.value); setCopyErr(""); }} placeholder="e.g. かおりさん 授業" style={{ ...S.input, width:"100%", boxSizing:"border-box" }} />
-              {copyErr && <p style={{ color:"#f87171", fontSize:12, margin:"8px 0 0" }}>{copyErr}</p>}
+              {copyErr && <p style={{ color:"#f87171", fontSize:fz(12), margin:"8px 0 0" }}>{copyErr}</p>}
               <div style={{ display:"flex", gap:10, marginTop:14 }}>
-                <button onClick={()=>{ setCopyOpen(false); setCopyErr(""); }} style={{ flex:1, ...S.btn, background:C.card, border:`1px solid ${C.border}`, color:"#94a3b8", fontSize:13 }}>キャンセル</button>
-                <button onClick={doCopy} disabled={!newTarget.trim() && !targetFolder} style={{ flex:1, ...S.btn, background:(newTarget.trim()||targetFolder)?`linear-gradient(135deg,${C.teal},#0891b2)`:"#1e293b", color:(newTarget.trim()||targetFolder)?"#fff":"#475569", fontSize:13, fontWeight:700 }}>コピーする</button>
+                <button onClick={()=>{ setCopyOpen(false); setCopyErr(""); }} style={{ flex:1, ...S.btn, background:C.card, border:`1px solid ${C.border}`, color:"#94a3b8", fontSize:fz(13) }}>キャンセル</button>
+                <button onClick={doCopy} disabled={!newTarget.trim() && !targetFolder} style={{ flex:1, ...S.btn, background:(newTarget.trim()||targetFolder)?`linear-gradient(135deg,${C.teal},#0891b2)`:"#1e293b", color:(newTarget.trim()||targetFolder)?"#fff":"#475569", fontSize:fz(13), fontWeight:700 }}>コピーする</button>
               </div>
             </div>
           </div>
@@ -14975,11 +14943,11 @@ Respond ONLY in valid JSON array format (no markdown, no backticks, no preamble)
 
   return (
     <div>
-      <button onClick={onBack} style={{ background:"none", border:"none", color:"#ffffff", fontSize:13, cursor:"pointer", padding:0, marginBottom:14 }}>← Back</button>
+      <button onClick={onBack} style={{ background:"none", border:"none", color:"#ffffff", fontSize:fz(13), cursor:"pointer", padding:0, marginBottom:14 }}>← Back</button>
 
       <div style={{ ...S.card, marginBottom:16 }}>
-        <p style={{ color:C.teal, fontSize:12, fontWeight:700, letterSpacing:1, marginBottom:4 }}>🔍 WORD SEARCH</p>
-        <p style={{ color:"#ffffff", fontSize:12, marginBottom:12 }}>
+        <p style={{ color:C.teal, fontSize:fz(12), fontWeight:700, letterSpacing:1, marginBottom:4 }}>🔍 WORD SEARCH</p>
+        <p style={{ color:"#ffffff", fontSize:fz(12), marginBottom:12 }}>
           Search any Japanese word, kanji, or topic — N5 to N1 & native level
         </p>
         <div style={{ display:"flex", gap:8 }}>
@@ -14997,37 +14965,37 @@ Respond ONLY in valid JSON array format (no markdown, no backticks, no preamble)
         </div>
       </div>
 
-      {error && <p style={{ color:C.red, fontSize:13, textAlign:"center", margin:"12px 0" }}>{error}</p>}
+      {error && <p style={{ color:C.red, fontSize:fz(13), textAlign:"center", margin:"12px 0" }}>{error}</p>}
 
       {loading && (
         <div style={{ textAlign:"center", padding:"30px 0" }}>
-          <p style={{ color:C.teal, fontSize:28, margin:"0 0 10px", animation:"spin 1.2s linear infinite" }}>🔍</p>
-          <p style={{ color:"#64748b", fontSize:13 }}>Searching Japanese dictionary...</p>
+          <p style={{ color:C.teal, fontSize:fz(28), margin:"0 0 10px", animation:"spin 1.2s linear infinite" }}>🔍</p>
+          <p style={{ color:"#64748b", fontSize:fz(13) }}>Searching Japanese dictionary...</p>
         </div>
       )}
 
       {results.length > 0 && (
         <div style={{ display:"flex", flexDirection:"column", gap:10 }}>
-          <p style={{ color:"#64748b", fontSize:12, margin:"0 0 6px" }}>{results.length} result{results.length>1?"s":""} found</p>
+          <p style={{ color:"#64748b", fontSize:fz(12), margin:"0 0 6px" }}>{results.length} result{results.length>1?"s":""} found</p>
           {results.map((w,i) => (
             <div key={i} style={{ ...S.card, cursor:"pointer", borderLeft:`3px solid ${C.teal}`, transition:"all 0.15s" }} onClick={()=>onSelectWord(w)}>
               <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-start" }}>
                 <div style={{ flex:1 }}>
                   <div style={{ display:"flex", alignItems:"baseline", gap:8, marginBottom:4 }}>
-                    <p style={{ color:"#f1f5f9", fontSize:22, fontWeight:900, margin:0 }}>{w.word}</p>
-                    <p style={{ color:C.teal, fontSize:14, margin:0 }}>{w.reading}</p>
+                    <p style={{ color:"#f1f5f9", fontSize:fz(22), fontWeight:900, margin:0 }}>{w.word}</p>
+                    <p style={{ color:C.teal, fontSize:fz(14), margin:0 }}>{w.reading}</p>
                   </div>
                   <div style={{ display:"flex", gap:6, marginBottom:6 }}>
-                    {w.jlpt && <span style={{ background:"rgba(168,85,247,0.2)", color:C.purpleLight, fontSize:10, fontWeight:700, padding:"1px 7px", borderRadius:99 }}>{w.jlpt}</span>}
-                    {w.partOfSpeech && <span style={{ background:"rgba(6,182,212,0.12)", color:C.teal, fontSize:10, fontWeight:600, padding:"1px 7px", borderRadius:99 }}>{w.partOfSpeech}</span>}
+                    {w.jlpt && <span style={{ background:"rgba(168,85,247,0.2)", color:C.purpleLight, fontSize:fz(10), fontWeight:700, padding:"1px 7px", borderRadius:99 }}>{w.jlpt}</span>}
+                    {w.partOfSpeech && <span style={{ background:"rgba(6,182,212,0.12)", color:C.teal, fontSize:fz(10), fontWeight:600, padding:"1px 7px", borderRadius:99 }}>{w.partOfSpeech}</span>}
                   </div>
-                  <p style={{ color:"#94a3b8", fontSize:13, margin:0, lineHeight:1.5 }}>{w.meaning}</p>
+                  <p style={{ color:"#94a3b8", fontSize:fz(13), margin:0, lineHeight:1.5 }}>{w.meaning}</p>
                 </div>
-                <button onClick={e=>{e.stopPropagation();speakVocabWord(w);}} style={{ width:36, height:36, borderRadius:10, background:`rgba(6,182,212,0.1)`, border:`1px solid rgba(6,182,212,0.2)`, color:C.teal, fontSize:16, cursor:"pointer", flexShrink:0, display:"flex", alignItems:"center", justifyContent:"center" }}>
+                <button onClick={e=>{e.stopPropagation();speakVocabWord(w);}} style={{ width:36, height:36, borderRadius:10, background:`rgba(6,182,212,0.1)`, border:`1px solid rgba(6,182,212,0.2)`, color:C.teal, fontSize:fz(16), cursor:"pointer", flexShrink:0, display:"flex", alignItems:"center", justifyContent:"center" }}>
                   🔊
                 </button>
               </div>
-              <p style={{ color:"#475569", fontSize:11, margin:"8px 0 0", textAlign:"right" }}>Tap for full details →</p>
+              <p style={{ color:"#475569", fontSize:fz(11), margin:"8px 0 0", textAlign:"right" }}>Tap for full details →</p>
             </div>
           ))}
         </div>
@@ -15171,7 +15139,7 @@ function pickRandomIdioms(n = 8) {
   return picked;
 }
 
-function VocabBuilder({ form }) {
+function VocabBuilder({ form, helpAuto = true }) {
   const T = useUITranslations(form?.preferredLang || "English");
   // vocabView: "main" | "library" | "folderDetail" | "wordSearch" | "wordDetail" | "flashcard"
   const [vocabView, setVocabView] = useState("main");
@@ -15199,6 +15167,7 @@ function VocabBuilder({ form }) {
 
   const findWords = async (retryCount = 0) => {
     if (!search.trim()) return;
+    lsSetScoped("gaku_hint_vocab_search", "1"); // the first-time hint bubble has done its job
     setLoading(true);
     setFindError("");
     setWords([]);
@@ -15286,9 +15255,11 @@ function VocabBuilder({ form }) {
   const totalSaved = vocabData.cards.length;
 
   // ── RENDER SUBVIEWS ──
-  if (vocabView === "library") return <LibraryView onBack={()=>setVocabView("main")} onSelectFolder={name=>{setSelectedFolder(name);setVocabView("folderDetail");}} onCreateCard={()=>setVocabView("wordSearch")} onViewCard={w=>{setSelectedWord(w);setWordFrom("library");setVocabView("wordDetail");}} onQuickReview={()=>{setFlashFocus(null);setFlashBack("library");setVocabView("flashcard");}} T={T} />;
-  if (vocabView === "folderDetail") return <FolderDetailView folderName={selectedFolder} onRenamed={setSelectedFolder} onBack={()=>setVocabView("library")} onViewCard={w=>{setSelectedWord(w);setWordFrom("folder");setVocabView("wordDetail");}} onReviewCard={c=>{ setFlashFocus(c); setFlashBack("folderDetail"); setVocabView("flashcard"); }} />;
-  if (vocabView === "wordSearch") return <WordSearchScreen form={form} onBack={()=>setVocabView("main")} onSelectWord={w=>{setSelectedWord(w);setWordFrom("search");setVocabView("wordDetail");}} />;
+  const helpFor = (hid, withAction) => <SectionHelp id={hid} lang={form?.preferredLang} autoOpen={helpAuto}
+    onAction={withAction ? (() => { try { window.dispatchEvent(new CustomEvent("gaku_open_mode_picker")); } catch {} }) : undefined} />;
+  if (vocabView === "library") return <>{helpFor("vocab_library")}<LibraryView onBack={()=>setVocabView("main")} onSelectFolder={name=>{setSelectedFolder(name);setVocabView("folderDetail");}} onCreateCard={()=>setVocabView("wordSearch")} onViewCard={w=>{setSelectedWord(w);setWordFrom("library");setVocabView("wordDetail");}} onQuickReview={()=>{setFlashFocus(null);setFlashBack("library");setVocabView("flashcard");}} T={T} /></>;
+  if (vocabView === "folderDetail") return <>{helpFor("vocab_folder")}<FolderDetailView folderName={selectedFolder} onRenamed={setSelectedFolder} onBack={()=>setVocabView("library")} onViewCard={w=>{setSelectedWord(w);setWordFrom("folder");setVocabView("wordDetail");}} onReviewCard={c=>{ setFlashFocus(c); setFlashBack("folderDetail"); setVocabView("flashcard"); }} /></>;
+  if (vocabView === "wordSearch") return <>{helpFor("vocab_wordcards")}<WordSearchScreen form={form} onBack={()=>setVocabView("main")} onSelectWord={w=>{setSelectedWord(w);setWordFrom("search");setVocabView("wordDetail");}} /></>;
   if (vocabView === "wordDetail") {
     const fromSaved = wordFrom === "library" || wordFrom === "folder";
     return <WordDetailCard card={selectedWord} form={form}
@@ -15297,42 +15268,45 @@ function VocabBuilder({ form }) {
       onReviewFlashcard={fromSaved ? (c=>{ setFlashFocus(c); setFlashBack("wordDetail"); setVocabView("flashcard"); }) : undefined}
       onSave={refreshVocab} prefLang={form.preferredLang} />;
   }
-  if (vocabView === "flashcard") return <FlashcardView form={form} focusWord={flashFocus} onBack={()=>setVocabView(flashBack)} />;
+  if (vocabView === "flashcard") return <>{helpFor("vocab_flashcard", true)}<FlashcardView form={form} focusWord={flashFocus} onBack={()=>setVocabView(flashBack)} /></>;
 
   // ── MAIN VIEW ──
   return (
     <div>
+      {helpFor("vocabulary")}
       {/* ── TOP ACTION BAR ── */}
       <div style={{ display:"flex", gap:8, marginBottom:16, flexWrap:"wrap" }}>
         <button onClick={()=>setVocabView("library")} style={{ flex:1, ...S.btn, background:C.card, border:`1.5px solid ${C.border}`, color:"#f1f5f9", textAlign:"left", padding:"12px 14px" }}>
-          <p style={{ margin:0, fontSize:13, fontWeight:700 }}>{T.libraryLabel}</p>
-          <p style={{ margin:"2px 0 0", fontSize:11, color:"#ffffff" }}>{T.yourVocabSaved} · {totalSaved} {T.savedSuffix}</p>
+          <p style={{ margin:0, fontSize:fz(13), fontWeight:700 }}>{T.libraryLabel}</p>
+          <p style={{ margin:"2px 0 0", fontSize:fz(11), color:"#ffffff" }}>{T.yourVocabSaved} · {totalSaved} {T.savedSuffix}</p>
         </button>
         <button onClick={()=>setVocabView("wordSearch")} style={{ flex:1, ...S.btn, background:`linear-gradient(135deg,rgba(168,85,247,0.2),rgba(124,58,237,0.15))`, border:`1.5px solid rgba(168,85,247,0.3)`, color:"#f1f5f9", textAlign:"left", padding:"12px 14px" }}>
-          <p style={{ margin:0, fontSize:13, fontWeight:700 }}>{T.wordCardsLabel}</p>
-          <p style={{ margin:"2px 0 0", fontSize:11, color:C.purpleLight }}>{T.searchCreateCards}</p>
+          <p style={{ margin:0, fontSize:fz(13), fontWeight:700 }}>{T.wordCardsLabel}</p>
+          <p style={{ margin:"2px 0 0", fontSize:fz(11), color:C.purpleLight }}>{T.searchCreateCards}</p>
         </button>
         <button onClick={()=>{setFlashFocus(null);setFlashBack("main");setVocabView("flashcard");}} style={{ flex:1, ...S.btn, background:`linear-gradient(135deg,rgba(34,197,94,0.15),rgba(22,163,74,0.1))`, border:`1.5px solid rgba(34,197,94,0.3)`, color:"#f1f5f9", textAlign:"left", padding:"12px 14px" }}>
-          <p style={{ margin:0, fontSize:13, fontWeight:700 }}>{T.flashcardsLabel}</p>
-          <p style={{ margin:"2px 0 0", fontSize:11, color:C.green }}>{T.reviewSavedWords}</p>
+          <p style={{ margin:0, fontSize:fz(13), fontWeight:700 }}>{T.flashcardsLabel}</p>
+          <p style={{ margin:"2px 0 0", fontSize:fz(11), color:C.green }}>{T.reviewSavedWords}</p>
         </button>
       </div>
 
       {/* ── VOCABULARY BUILDER (quick find) ── */}
       <div style={{ ...S.card, marginBottom:16 }}>
-        <p style={{ color:C.teal, fontSize:12, fontWeight:700, letterSpacing:1, marginBottom:4 }}>{T.vocabBuilderTitle}</p>
-        <p style={{ color:"#ffffff", fontSize:12, marginBottom:14 }}>{T.vocabBuilderDesc}</p>
+        <p style={{ color:C.teal, fontSize:fz(12), fontWeight:700, letterSpacing:1, marginBottom:4 }}>{T.vocabBuilderTitle}</p>
+        <p style={{ color:"#ffffff", fontSize:fz(12), marginBottom:14 }}>{T.vocabBuilderDesc}</p>
+        <FirstTapHint id="vocab_search" show={!loading && !words.length && !isFirstWordDone()}
+          text={form?.preferredLang === "Japanese" ? "単語を1つ入力して検索 → 出てきた単語を保存してみましょう。" : (HELP_I18N[form?.preferredLang]?.hints?.vocab_search || "Type one word and search — then save it to your Library.")} />
         <div style={{ display:"flex", gap:8 }}>
-          <input value={search} onChange={e=>setSearch(e.target.value)} onKeyDown={e=>e.key==="Enter"&&findWords()} placeholder={T.vocabSearchPlaceholder} style={{ ...S.input, flex:1 }} />
-          <button onClick={findWords} disabled={!search.trim()||loading} style={{ ...S.btn, background:search.trim()?`linear-gradient(135deg,${C.teal},#0891b2)`:"#1e293b", color:search.trim()?"#fff":"#ffffff", whiteSpace:"nowrap", padding:"12px 18px" }}>
+          <input data-guide="vocab-search" value={search} onChange={e=>setSearch(e.target.value)} onKeyDown={e=>e.key==="Enter"&&findWords()} placeholder={T.vocabSearchPlaceholder} style={{ ...S.input, flex:1 }} />
+          <button data-guide="vocab-find" onClick={findWords} disabled={!search.trim()||loading} style={{ ...S.btn, background:search.trim()?`linear-gradient(135deg,${C.teal},#0891b2)`:"#1e293b", color:search.trim()?"#fff":"#ffffff", whiteSpace:"nowrap", padding:"12px 18px" }}>
             {loading?"...":T.findWordsBtn}
           </button>
         </div>
         {findError && (
           <div style={{ display:"flex", alignItems:"center", gap:8, marginTop:8 }}>
-            <p style={{ color:C.red, fontSize:12, margin:0, flex:1 }}>{findError}</p>
+            <p style={{ color:C.red, fontSize:fz(12), margin:0, flex:1 }}>{findError}</p>
             {!findError.includes("⏳ Rate") && (
-              <button onClick={()=>findWords(0)} style={{ ...S.btn, padding:"6px 12px", fontSize:11, background:`linear-gradient(135deg,${C.teal},#0891b2)`, color:"#fff" }}>{T.retryBtn}</button>
+              <button onClick={()=>findWords(0)} style={{ ...S.btn, padding:"6px 12px", fontSize:fz(11), background:`linear-gradient(135deg,${C.teal},#0891b2)`, color:"#fff" }}>{T.retryBtn}</button>
             )}
           </div>
         )}
@@ -15340,44 +15314,44 @@ function VocabBuilder({ form }) {
 
       {loading && (
         <div style={{ textAlign:"center", padding:"24px 0" }}>
-          <p style={{ color:C.teal, fontSize:24, margin:"0 0 8px" }}>🔍</p>
-          <p style={{ color:"#64748b", fontSize:13 }}>{T.searchingDictionary}</p>
+          <p style={{ color:C.teal, fontSize:fz(24), margin:"0 0 8px" }}>🔍</p>
+          <p style={{ color:"#64748b", fontSize:fz(13) }}>{T.searchingDictionary}</p>
         </div>
       )}
 
       {!loading && words.length > 0 && (
         <div style={{ display:"flex", flexDirection:"column", gap:12, marginBottom:16 }}>
           {words.map((w,i) => (
-            <div key={i} style={{ ...S.card, borderLeft:`3px solid ${C.teal}` }}>
+            <div key={i} data-guide={i===0?"vocab-result":undefined} style={{ ...S.card, borderLeft:`3px solid ${C.teal}` }}>
               {/* ── Word Header ── */}
               <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-start", marginBottom:8 }}>
                 <div style={{ flex:1, cursor:"pointer" }} onClick={()=>{setSelectedWord(w);setWordFrom("search");setVocabView("wordDetail");}}>
                   <div style={{ display:"flex", alignItems:"baseline", gap:8, marginBottom:4 }}>
-                    <p style={{ color:"#f1f5f9", fontSize:22, fontWeight:900, margin:0 }}>{w.word}</p>
-                    <p style={{ color:C.teal, fontSize:14, margin:0 }}>{w.reading}</p>
-                    {w.jlpt && <span style={{ background:"rgba(168,85,247,0.2)", color:C.purpleLight, fontSize:10, fontWeight:700, padding:"1px 7px", borderRadius:99 }}>{w.jlpt}</span>}
-                    {w.partOfSpeech && <span style={{ background:"rgba(6,182,212,0.12)", color:C.teal, fontSize:10, fontWeight:600, padding:"1px 7px", borderRadius:99 }}>{w.partOfSpeech}</span>}
+                    <p style={{ color:"#f1f5f9", fontSize:fz(22), fontWeight:900, margin:0 }}>{w.word}</p>
+                    <p style={{ color:C.teal, fontSize:fz(14), margin:0 }}>{w.reading}</p>
+                    {w.jlpt && <span style={{ background:"rgba(168,85,247,0.2)", color:C.purpleLight, fontSize:fz(10), fontWeight:700, padding:"1px 7px", borderRadius:99 }}>{w.jlpt}</span>}
+                    {w.partOfSpeech && <span style={{ background:"rgba(6,182,212,0.12)", color:C.teal, fontSize:fz(10), fontWeight:600, padding:"1px 7px", borderRadius:99 }}>{w.partOfSpeech}</span>}
                   </div>
-                  <p style={{ color:"#94a3b8", fontSize:13, margin:0 }}>{w.meaning}</p>
+                  <p style={{ color:"#94a3b8", fontSize:fz(13), margin:0 }}>{w.meaning}</p>
                 </div>
                 {/* 単語音声ボタン */}
-                <button onClick={e=>{e.stopPropagation();speakVocabWord(w);}} title={T.speakWord} style={{ width:40, height:40, borderRadius:10, background:"rgba(6,182,212,0.1)", border:`1px solid rgba(6,182,212,0.2)`, color:C.teal, fontSize:18, cursor:"pointer", flexShrink:0, marginLeft:8, display:"flex", alignItems:"center", justifyContent:"center" }}>🔊</button>
+                <button onClick={e=>{e.stopPropagation();speakVocabWord(w);}} title={T.speakWord} style={{ width:40, height:40, borderRadius:10, background:"rgba(6,182,212,0.1)", border:`1px solid rgba(6,182,212,0.2)`, color:C.teal, fontSize:fz(18), cursor:"pointer", flexShrink:0, marginLeft:8, display:"flex", alignItems:"center", justifyContent:"center" }}>🔊</button>
               </div>
 
               {/* ── Japanese Definition ── */}
               {w.meaningNative && (
-                <p style={{ color:"#64748b", fontSize:12, lineHeight:1.7, margin:"0 0 8px", borderLeft:`2px solid ${C.border}`, paddingLeft:8 }}>{w.meaningNative}</p>
+                <p style={{ color:"#64748b", fontSize:fz(12), lineHeight:1.7, margin:"0 0 8px", borderLeft:`2px solid ${C.border}`, paddingLeft:8 }}>{w.meaningNative}</p>
               )}
 
               {/* ── Example Sentence with audio ── */}
               <div style={{ background:"rgba(6,182,212,0.06)", borderRadius:8, padding:"8px 10px", marginBottom:10 }}>
                 <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-start", gap:8 }}>
                   <div style={{ flex:1 }}>
-                    <p style={{ color:"#f1f5f9", fontSize:12, margin:"0 0 3px", lineHeight:1.8 }}>{w.example}</p>
-                    <p style={{ color:"#64748b", fontSize:11, margin:0, fontStyle:"italic" }}>{w.example_translated}</p>
+                    <p style={{ color:"#f1f5f9", fontSize:fz(12), margin:"0 0 3px", lineHeight:1.8 }}>{w.example}</p>
+                    <p style={{ color:"#64748b", fontSize:fz(11), margin:0, fontStyle:"italic" }}>{w.example_translated}</p>
                   </div>
                   {/* 例文音声ボタン */}
-                  <button onClick={e=>{e.stopPropagation();speakJapanese(w.example);}} title={T.speakExample} style={{ width:34, height:34, borderRadius:8, background:"rgba(245,158,11,0.1)", border:`1px solid rgba(245,158,11,0.25)`, color:C.amber, fontSize:15, cursor:"pointer", flexShrink:0, display:"flex", alignItems:"center", justifyContent:"center" }}>🔊</button>
+                  <button onClick={e=>{e.stopPropagation();speakJapanese(w.example);}} title={T.speakExample} style={{ width:34, height:34, borderRadius:8, background:"rgba(245,158,11,0.1)", border:`1px solid rgba(245,158,11,0.25)`, color:C.amber, fontSize:fz(15), cursor:"pointer", flexShrink:0, display:"flex", alignItems:"center", justifyContent:"center" }}>🔊</button>
                 </div>
               </div>
 
@@ -15387,7 +15361,7 @@ function VocabBuilder({ form }) {
                   href={`https://www.weblio.jp/content/${encodeURIComponent(w.word)}`}
                   target="_blank" rel="noopener noreferrer"
                   onClick={e=>e.stopPropagation()}
-                  style={{ flex:1, display:"flex", alignItems:"center", justifyContent:"center", gap:4, padding:"7px 10px", borderRadius:8, background:"rgba(232,93,4,0.1)", border:"1px solid rgba(232,93,4,0.25)", color:"#e85d04", fontSize:11, fontWeight:700, textDecoration:"none", whiteSpace:"nowrap" }}
+                  style={{ flex:1, display:"flex", alignItems:"center", justifyContent:"center", gap:4, padding:"7px 10px", borderRadius:8, background:"rgba(232,93,4,0.1)", border:"1px solid rgba(232,93,4,0.25)", color:"#e85d04", fontSize:fz(11), fontWeight:700, textDecoration:"none", whiteSpace:"nowrap" }}
                 >
                   {T.weblioDict}
                 </a>
@@ -15395,275 +15369,19 @@ function VocabBuilder({ form }) {
                   href={`https://www.bing.com/images/search?q=${encodeURIComponent(w.word + " " + (w.imageQuery || ""))}&FORM=IRSBH0`}
                   target="_blank" rel="noopener noreferrer"
                   onClick={e=>e.stopPropagation()}
-                  style={{ flex:1, display:"flex", alignItems:"center", justifyContent:"center", gap:4, padding:"7px 10px", borderRadius:8, background:"rgba(6,182,212,0.08)", border:`1px solid rgba(6,182,212,0.2)`, color:C.teal, fontSize:11, fontWeight:700, textDecoration:"none", whiteSpace:"nowrap" }}
+                  style={{ flex:1, display:"flex", alignItems:"center", justifyContent:"center", gap:4, padding:"7px 10px", borderRadius:8, background:"rgba(6,182,212,0.08)", border:`1px solid rgba(6,182,212,0.2)`, color:C.teal, fontSize:fz(11), fontWeight:700, textDecoration:"none", whiteSpace:"nowrap" }}
                 >
                   {T.googleImages}
                 </a>
                 <button
                   onClick={()=>{setSelectedWord(w);setWordFrom("search");setVocabView("wordDetail");}}
-                  style={{ flex:1, display:"flex", alignItems:"center", justifyContent:"center", gap:4, padding:"7px 10px", borderRadius:8, background:"rgba(168,85,247,0.1)", border:"1px solid rgba(168,85,247,0.25)", color:C.purpleLight, fontSize:11, fontWeight:700, cursor:"pointer", whiteSpace:"nowrap" }}
+                  style={{ flex:1, display:"flex", alignItems:"center", justifyContent:"center", gap:4, padding:"7px 10px", borderRadius:8, background:"rgba(168,85,247,0.1)", border:"1px solid rgba(168,85,247,0.25)", color:C.purpleLight, fontSize:fz(11), fontWeight:700, cursor:"pointer", whiteSpace:"nowrap" }}
                 >
                   {T.detailCard}
                 </button>
               </div>
             </div>
           ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-// ─── SUBTITLE VOCAB BUILDER (student pastes subtitles THEY already
-// have access to — we never fetch/scrape captions ourselves — then selects a
-// word/phrase to look up and save. The full pasted transcript is never written to
-// localStorage or any server; only the short word/phrase the student explicitly
-// selects gets saved, exactly like a normal Vocabulary Builder card). ──────────
-function parseSubtitleText(raw) {
-  const rawLines = (raw || "").split(/\r?\n/);
-  const timeRe = /\d{1,2}:\d{2}:\d{2}[,.]\d{3}\s*-->\s*\d{1,2}:\d{2}:\d{2}[,.]\d{3}/;
-  const idxRe = /^\d+$/;
-  const cues = [];
-  let buffer = [];
-  for (const line of rawLines) {
-    const trimmed = line.trim();
-    if (!trimmed) {
-      if (buffer.length) { cues.push(buffer.join(" ")); buffer = []; }
-      continue;
-    }
-    if (idxRe.test(trimmed) || timeRe.test(trimmed)) continue;
-    buffer.push(trimmed);
-  }
-  if (buffer.length) cues.push(buffer.join(" "));
-  const deduped = [];
-  for (const c of cues) { if (deduped[deduped.length - 1] !== c) deduped.push(c); }
-  return deduped.filter(Boolean);
-}
-
-function SubtitleVocabBuilder({ form }) {
-  const T = useUITranslations(form?.preferredLang || "English");
-  const lang = form?.preferredLang || "English";
-  const [raw, setRaw] = useState("");
-  const [sourceTitle, setSourceTitle] = useState("");
-  const [lines, setLines] = useState(null); // null = not loaded yet
-  const [selection, setSelection] = useState(null); // { text, contextLine }
-  const [lookupLoading, setLookupLoading] = useState(false);
-  const [lookupError, setLookupError] = useState("");
-  const [sessionSaved, setSessionSaved] = useState([]);
-  const [toast, setToast] = useState("");
-  const [savedSet, setSavedSet] = useState(null); // a previously-loaded transcript found in this browser, offered via Resume/Reset
-  const containerRef = useRef(null);
-
-  const SUBTITLES_STORAGE_KEY = "gaku_subtitles_study_set";
-
-  // On first mount, check for a transcript left over from before navigating away — but don't
-  // auto-load it; let the student choose Resume or Reset so nothing appears unexpectedly.
-  useEffect(() => {
-    try {
-      const raw = localStorage.getItem(scopedKey(SUBTITLES_STORAGE_KEY));
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (parsed && Array.isArray(parsed.lines) && parsed.lines.length) setSavedSet(parsed);
-      }
-    } catch {}
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  // Persist whenever a transcript is loaded, so it survives navigating to another tab and back.
-  useEffect(() => {
-    if (lines && lines.length) {
-      try { localStorage.setItem(scopedKey(SUBTITLES_STORAGE_KEY), JSON.stringify({ raw, sourceTitle, lines })); } catch {}
-    }
-  }, [lines, raw, sourceTitle]);
-
-  const showToast = (msg) => { setToast(msg); setTimeout(() => setToast(""), 2200); };
-
-  const handleLoad = () => {
-    const parsed = parseSubtitleText(raw);
-    setLines(parsed);
-    setSelection(null);
-  };
-
-  const handleResume = () => {
-    if (savedSet) {
-      setRaw(savedSet.raw || "");
-      setSourceTitle(savedSet.sourceTitle || "");
-      setLines(savedSet.lines || null);
-    }
-    setSavedSet(null);
-  };
-  const handleResetSaved = () => {
-    try { localStorage.removeItem(scopedKey(SUBTITLES_STORAGE_KEY)); } catch {}
-    setSavedSet(null);
-  };
-
-  const handleReset = () => {
-    setLines(null); setRaw(""); setSelection(null); setLookupError("");
-    try { localStorage.removeItem(scopedKey(SUBTITLES_STORAGE_KEY)); } catch {}
-  };
-
-  const handleMouseUp = () => {
-    const sel = window.getSelection ? window.getSelection() : null;
-    const text = sel ? sel.toString().trim() : "";
-    if (!text) return;
-    if (text.length > 60) {
-      setSelection(null);
-      setLookupError(T.subtitlesTooLong || "That selection is too long — please select a shorter word or phrase (under ~60 characters).");
-      return;
-    }
-    let contextLine = text;
-    try {
-      let node = sel.anchorNode;
-      while (node && node.nodeType !== 1) node = node.parentNode;
-      const p = node && node.closest ? node.closest("p[data-subtitle-line]") : null;
-      if (p) contextLine = p.textContent;
-    } catch {}
-    setSelection({ text, contextLine });
-    setLookupError("");
-  };
-
-  const lookupAndSave = async () => {
-    if (!selection) return;
-    setLookupLoading(true); setLookupError("");
-    try {
-      const res = await fetch("/api/claude", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          max_tokens: 700,
-          messages: [
-            { role: "system", content: `You are a multilingual Japanese dictionary expert. You MUST write the "meaning", "example_translated", and "tip" fields EXCLUSIVELY in ${lang}. Never use English for these fields unless the student's native language IS English. Respond ONLY with a raw JSON object, no markdown, no backticks.` },
-            { role: "user", content: `A student watching a Japanese video selected this text from the subtitles: "${selection.text}"\nThe full subtitle line it came from (for context only): "${selection.contextLine}"\n\nDecide whether the selection is a single dictionary word or a multi-word phrase/expression, then return a JSON object with these exact keys:\n- word: the selection in its natural dictionary/citation form (kanji/kana). If it's an inflected verb/adjective, convert to dictionary form. If it's a phrase, keep it as a natural chunk.\n- reading: hiragana reading of "word"\n- jlpt: JLPT level (N5/N4/N3/N2/N1) or "" if unclear\n- partOfSpeech: part of speech in English, or "phrase" / "expression" for multi-word selections\n- meaning: translation in ${lang}\n- meaningNative: simple Japanese definition\n- example: "${selection.contextLine}"\n- example_translated: translation of that exact line into ${lang}\n- tip: a short usage note in ${lang}, mentioning it was picked up from a video's subtitles\n- imageQuery: 2-3 English words suitable for an image search\nOutput ONLY the JSON object.` }
-          ]
-        })
-      });
-      const data = await res.json();
-      const text = data?.content?.[0]?.text || data?.content?.map(c => c.text || "").join("") || "";
-      const clean = text.replace(/```json|```/g, "").trim();
-      const parsed = JSON.parse(clean);
-      const folder = sourceTitle.trim() || (T.subtitlesDefaultFolder || "Subtitles");
-      const card = {
-        word: parsed.word || selection.text,
-        reading: parsed.reading || "",
-        jlpt: parsed.jlpt || "",
-        partOfSpeech: parsed.partOfSpeech || "",
-        meaning: parsed.meaning || "",
-        meaningNative: parsed.meaningNative || "",
-        example: parsed.example || selection.contextLine,
-        example_translated: parsed.example_translated || "",
-        tip: parsed.tip || "",
-        imageQuery: parsed.imageQuery || parsed.word || selection.text,
-        imageDesc: "",
-        folder, addedAt: Date.now(), id: Date.now(), savedAt: new Date().toISOString(),
-      };
-      const vocabData = loadVocabData();
-      if (folder !== "Your Vocabulary" && !vocabData.folders.find(f => (typeof f === "string" ? f : f.name) === folder)) {
-        vocabData.folders.push({ name: folder, createdAt: new Date().toISOString() });
-      }
-      if (!vocabData.cards.find(c => c.word === card.word && c.folder === folder)) {
-        vocabData.cards.push(card);
-        saveVocabData(vocabData);
-        window.dispatchEvent(new CustomEvent("gaku_vocab_updated"));
-      }
-      setSessionSaved(prev => [card, ...prev]);
-      showToast(`✓ "${card.word}" ${T.subtitlesSavedTo || "saved to"} "${folder}"`);
-      setSelection(null);
-      try { window.getSelection()?.removeAllRanges(); } catch {}
-    } catch (e) {
-      console.error("subtitle lookup error:", e);
-      setLookupError(T.subtitlesLookupError || "Lookup failed. Please try again.");
-    }
-    setLookupLoading(false);
-  };
-
-  // ── STEP 1: paste screen ──
-  if (!lines) {
-    return (
-      <div>
-        {savedSet && (
-          <div style={{ ...S.card, marginBottom:16, borderLeft:`3px solid ${C.purpleLight}` }}>
-            <p style={{ color:C.purpleLight, fontSize:12, fontWeight:700, margin:"0 0 8px" }}>{T.savedSetFound || "You have a saved study set from before."}</p>
-            <div style={{ display:"flex", gap:8 }}>
-              <button onClick={handleResume} style={{ ...S.btn, flex:1, background:`linear-gradient(135deg,${C.purple},#9333ea)`, color:"#fff" }}>
-                {T.resumeStudySet || "▶ Resume study set"}
-              </button>
-              <button onClick={handleResetSaved} style={{ ...S.btn, flex:1, background:C.card, border:`1px solid ${C.border}`, color:"#94a3b8" }}>
-                {T.resetStudySet || "Reset"}
-              </button>
-            </div>
-          </div>
-        )}
-        <div style={{ ...S.card, marginBottom:16 }}>
-          <p style={{ color:C.purpleLight, fontSize:12, fontWeight:700, letterSpacing:1, marginBottom:6 }}>🎬 {T.subtitlesTitle || "Subtitles → Vocabulary"}</p>
-          <p style={{ color:"#39ff14", fontSize:12, lineHeight:1.7, marginBottom:14 }}>
-            {T.subtitlesDesc || "Paste subtitles or a transcript from a video you're already watching (e.g. YouTube's own \"Show transcript\" panel). Double-click a word or drag to select a phrase, then look it up and save it straight to your Vocabulary Builder."}
-          </p>
-          <label style={{ ...S.label, color:"#ffffff" }}>{T.subtitlesSourceLabel || "Video title / source (optional — used as the folder name)"}</label>
-          <input value={sourceTitle} onChange={e => setSourceTitle(e.target.value)} placeholder={T.subtitlesSourcePlaceholder || "e.g. NHK news 7/2"} style={{ ...S.input, marginBottom:12 }} />
-          <label style={{ ...S.label, color:"#ffffff" }}>{T.subtitlesPasteLabel || "Paste subtitles / transcript here"}</label>
-          <textarea value={raw} onChange={e => setRaw(e.target.value)} rows={10}
-            placeholder={T.subtitlesPastePlaceholder || "Paste plain text or an .srt file's contents — timestamps and cue numbers are removed automatically."}
-            style={{ ...S.input, resize:"vertical", fontFamily:"inherit", lineHeight:1.7, marginBottom:14 }} />
-          <button onClick={handleLoad} disabled={!raw.trim()} style={{ ...S.btn, width:"100%", background: raw.trim() ? `linear-gradient(135deg,${C.purple},#9333ea)` : "#1e293b", color: raw.trim() ? "#fff" : "#ffffff" }}>
-            {T.subtitlesLoadBtn || "Load transcript"}
-          </button>
-        </div>
-        <p style={{ color:"#475569", fontSize:11, lineHeight:1.6 }}>
-          {T.subtitlesCopyrightNote || "🔒 Text you paste here is saved only in this browser's local storage, so you can resume later — it's never sent to a server. Only the specific words/phrases you choose to save are added to your Vocabulary Builder."}
-        </p>
-      </div>
-    );
-  }
-
-  // ── STEP 2: interactive transcript ──
-  return (
-    <div style={{ position:"relative" }}>
-      {toast && (
-        <div style={{ position:"fixed", top:70, left:"50%", transform:"translateX(-50%)", background:C.green, color:"#fff", padding:"9px 18px", borderRadius:99, fontSize:12, fontWeight:700, zIndex:9999, boxShadow:"0 4px 16px rgba(34,197,94,0.4)" }}>
-          {toast}
-        </div>
-      )}
-      <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:12 }}>
-        <p style={{ color:C.purpleLight, fontSize:12, fontWeight:700, letterSpacing:1, margin:0 }}>
-          🎬 {sourceTitle.trim() || (T.subtitlesDefaultFolder || "Subtitles")}
-        </p>
-        <button onClick={handleReset} style={{ ...S.btn, padding:"6px 12px", fontSize:11, background:C.card, border:`1px solid ${C.border}`, color:"#94a3b8" }}>
-          {T.subtitlesLoadNew || "↺ Load a different transcript"}
-        </button>
-      </div>
-
-      {sessionSaved.length > 0 && (
-        <p style={{ color:"#64748b", fontSize:11, marginBottom:10 }}>
-          {T.subtitlesSavedCount || "Saved this session:"} {sessionSaved.map(c => c.word).join("、")}
-        </p>
-      )}
-
-      {lookupError && !selection && (
-        <div style={{ background:"rgba(239,68,68,0.1)", border:`1px solid rgba(239,68,68,0.3)`, borderRadius:10, padding:"9px 14px", marginBottom:12 }}>
-          <p style={{ color:C.red, fontSize:12, margin:0 }}>{lookupError}</p>
-        </div>
-      )}
-
-      <div ref={containerRef} onMouseUp={handleMouseUp} style={{ ...S.card, marginBottom: selection ? 90 : 20 }}>
-        {lines.map((line, i) => (
-          <p key={i} data-subtitle-line
-            style={{ color:"#e2e8f0", fontSize:15, lineHeight:2.1, margin:"0 0 6px", cursor:"text", userSelect:"text" }}>
-            {line}
-          </p>
-        ))}
-      </div>
-
-      {selection && (
-        <div style={{ position:"fixed", left:"50%", bottom:16, transform:"translateX(-50%)", width:"92%", maxWidth:560, background:"linear-gradient(135deg,#1e1b4b,#0f172a)", border:`1.5px solid ${C.purpleLight}`, borderRadius:14, padding:"14px 16px", boxShadow:"0 8px 30px rgba(0,0,0,0.5)", zIndex:9998 }}>
-          <p style={{ color:"#f1f5f9", fontSize:13, margin:"0 0 4px" }}>「<b>{selection.text}</b>」</p>
-          {lookupError && <p style={{ color:C.red, fontSize:11, margin:"0 0 8px" }}>{lookupError}</p>}
-          <div style={{ display:"flex", gap:8 }}>
-            <button onClick={() => setSelection(null)} style={{ ...S.btn, flex:1, padding:"9px 12px", fontSize:12, background:C.card, border:`1px solid ${C.border}`, color:"#94a3b8" }}>
-              {T.cancel || "Cancel"}
-            </button>
-            <button onClick={lookupAndSave} disabled={lookupLoading} style={{ ...S.btn, flex:2, padding:"9px 12px", fontSize:12, background:lookupLoading?"rgba(139,92,246,0.15)":`linear-gradient(135deg,${C.purple},#9333ea)`, color:lookupLoading?"#64748b":"#fff" }}>
-              {lookupLoading ? "⏳ …" : (T.subtitlesLookupSaveBtn || "🔍 Look up & save")}
-            </button>
-          </div>
         </div>
       )}
     </div>
@@ -15755,7 +15473,7 @@ function FuriganaRichText({ text }) {
   while ((m = re.exec(text)) !== null) {
     if (m.index > last) parts.push(text.slice(last, m.index));
     parts.push(
-      <ruby key={k++}>{m[1]}<rp>(</rp><rt style={{ fontSize:9, color:C.teal, fontWeight:700, letterSpacing:0 }}>{m[2]}</rt><rp>)</rp></ruby>
+      <ruby key={k++}>{m[1]}<rp>(</rp><rt style={{ fontSize:fz(9), color:C.teal, fontWeight:700, letterSpacing:0 }}>{m[2]}</rt><rp>)</rp></ruby>
     );
     last = m.index + m[0].length;
   }
@@ -15770,11 +15488,11 @@ function QuestionFuriganaToggle({ T }) {
       <button onClick={() => setOn(!on)} role="switch" aria-checked={on}
         style={{ width:"100%", display:"flex", alignItems:"center", gap:10, padding:"8px 10px", borderRadius:10, cursor:"pointer",
           background: on ? "rgba(103,232,249,0.15)" : C.card, border:`1px solid ${on ? "rgba(103,232,249,0.5)" : C.border}`,
-          color: on ? "#67e8f9" : "#94a3b8", fontSize:13, fontWeight:700, textAlign:"left" }}>
-        <span style={{ fontSize:16 }}>{on ? "✅" : "⬜"}</span>
+          color: on ? "#67e8f9" : "#94a3b8", fontSize:fz(13), fontWeight:700, textAlign:"left" }}>
+        <span style={{ fontSize:fz(16) }}>{on ? "✅" : "⬜"}</span>
         <span>ふりがな — {T?.questionFuriganaLabel || "Furigana on questions"}</span>
       </button>
-      <p style={{ color:"#94a3b8", fontSize:11, lineHeight:1.6, margin:"6px 2px 0" }}>
+      <p style={{ color:"#94a3b8", fontSize:fz(11), lineHeight:1.6, margin:"6px 2px 0" }}>
         {T?.questionFuriganaDesc || "Shows furigana above the kanji in the question text only. Answers stay without furigana, and kanji-reading questions keep their target word plain so the answer isn't given away."}
       </p>
     </div>
@@ -15823,19 +15541,19 @@ function ExerciseCard({ item, revealed, onReveal, T, lang }) {
   return (
     <div style={{ ...S.card, borderLeft:`3px solid ${color}` }}>
       <div style={{ display:"flex", justifyContent:"space-between", marginBottom:6 }}>
-        <span style={{ color, fontSize:11, fontWeight:700 }}>{SKILL_LABELS[item.skill] || item.skill}</span>
-        <span style={{ color:"#ffffff", fontSize:11 }}>{item.type}</span>
+        <span style={{ color, fontSize:fz(11), fontWeight:700 }}>{SKILL_LABELS[item.skill] || item.skill}</span>
+        <span style={{ color:"#ffffff", fontSize:fz(11) }}>{item.type}</span>
       </div>
       <div style={{ display:"flex", alignItems:"flex-start", gap:8, margin:"0 0 6px" }}>
-        <p style={{ color:"#f1f5f9", fontSize:14, lineHeight: qFuriOn ? 2.4 : 1.8, margin:0, whiteSpace:"pre-wrap", flex:1 }}>
+        <p style={{ color:"#f1f5f9", fontSize:fz(14), lineHeight: qFuriOn ? 2.4 : 1.8, margin:0, whiteSpace:"pre-wrap", flex:1 }}>
           {qFuriOn && qFuri ? <FuriganaRichText text={qFuri} /> : item.prompt}
-          {qFuriOn && !qFuri && hasKanji(item.prompt) && <span style={{ color:"#67e8f9", fontSize:11 }}> ⏳</span>}
+          {qFuriOn && !qFuri && hasKanji(item.prompt) && <span style={{ color:"#67e8f9", fontSize:fz(11) }}> ⏳</span>}
         </p>
       </div>
       {(item.skill === "listening" || item.skill === "pronunciation") && (
         <div style={{ display:"flex", gap:8, marginBottom:8, flexWrap:"wrap" }}>
           <button onClick={()=>speakJapanese(stripForSpeech(item.skill === "listening" ? getListeningAudioText(item) : item.prompt), 1)}
-            style={{ display:"flex", alignItems:"center", gap:6, padding:"6px 12px", borderRadius:8, background:"rgba(6,182,212,0.12)", border:`1px solid rgba(6,182,212,0.3)`, color:C.teal, fontSize:12, fontWeight:700, cursor:"pointer" }}>
+            style={{ display:"flex", alignItems:"center", gap:6, padding:"6px 12px", borderRadius:8, background:"rgba(6,182,212,0.12)", border:`1px solid rgba(6,182,212,0.3)`, color:C.teal, fontSize:fz(12), fontWeight:700, cursor:"pointer" }}>
             🔊 {T?.listenAudio || "Listen"}
           </button>
           <SpeedButtons text={stripForSpeech(item.skill === "listening" ? getListeningAudioText(item) : item.prompt)} T={T} />
@@ -15844,14 +15562,14 @@ function ExerciseCard({ item, revealed, onReveal, T, lang }) {
       {item.skill === "pronunciation" && (
         <div style={{ marginBottom:8 }}>
           <button onClick={toggleRecording}
-            style={{ display:"flex", alignItems:"center", gap:6, padding:"6px 12px", borderRadius:8, background:recording?"rgba(239,68,68,0.15)":"rgba(168,85,247,0.12)", border:`1px solid ${recording?"rgba(239,68,68,0.4)":"rgba(168,85,247,0.3)"}`, color:recording?"#f87171":C.purpleLight, fontSize:12, fontWeight:700, cursor:"pointer" }}>
+            style={{ display:"flex", alignItems:"center", gap:6, padding:"6px 12px", borderRadius:8, background:recording?"rgba(239,68,68,0.15)":"rgba(168,85,247,0.12)", border:`1px solid ${recording?"rgba(239,68,68,0.4)":"rgba(168,85,247,0.3)"}`, color:recording?"#f87171":C.purpleLight, fontSize:fz(12), fontWeight:700, cursor:"pointer" }}>
             {recording ? `⏺ ${T?.recordingInProgress || "Recording..."}` : `🎤 ${T?.recordVoice || "Record"}`}
           </button>
-          {!recogSupported && <p style={{ color:C.red, fontSize:11, marginTop:6 }}>{IS_STORE_APP ? STORE_NO_VOICE_MSG : "Voice input isn't supported in this browser — try Chrome."}</p>}
+          {!recogSupported && <p style={{ color:C.red, fontSize:fz(11), marginTop:6 }}>{IS_STORE_APP ? STORE_NO_VOICE_MSG : "Voice input isn't supported in this browser — try Chrome."}</p>}
           {transcript && (
             <div style={{ background:"rgba(168,85,247,0.06)", borderRadius:8, padding:"8px 10px", marginTop:6 }}>
-              <p style={{ color:C.purpleLight, fontSize:11, fontWeight:700, margin:"0 0 3px" }}>{T?.yourSpokenAnswer || "Your spoken answer:"}</p>
-              <p style={{ color:"#f1f5f9", fontSize:13, margin:0 }}>{transcript}</p>
+              <p style={{ color:C.purpleLight, fontSize:fz(11), fontWeight:700, margin:"0 0 3px" }}>{T?.yourSpokenAnswer || "Your spoken answer:"}</p>
+              <p style={{ color:"#f1f5f9", fontSize:fz(13), margin:0 }}>{transcript}</p>
             </div>
           )}
         </div>
@@ -15862,17 +15580,17 @@ function ExerciseCard({ item, revealed, onReveal, T, lang }) {
         </div>
       )}
       <JLineTools text={item.prompt} lang={lang} T={T} />
-      <button onClick={onReveal} style={{ padding:"6px 14px", borderRadius:8, background:C.card, border:`1px solid ${C.border}`, color:"#ff1a1a", fontSize:11, cursor:"pointer", marginBottom: revealed?10:0 }}>
+      <button onClick={onReveal} style={{ padding:"6px 14px", borderRadius:8, background:C.card, border:`1px solid ${C.border}`, color:"#ff1a1a", fontSize:fz(11), cursor:"pointer", marginBottom: revealed?10:0 }}>
         {revealed ? (T?.hideAnswerBtn || "Hide answer") : (T?.showAnswerBtn || "Show answer")}
       </button>
       {revealed && (
         <div style={{ background:"rgba(34,197,94,0.06)", borderRadius:10, padding:"10px 12px" }}>
-          <p style={{ color:C.green, fontSize:11, fontWeight:700, margin:"0 0 4px" }}>✅ ANSWER</p>
-          <p style={{ color:"#f1f5f9", fontSize:13, margin:"0 0 6px" }}>{item.answer}</p>
-          {item.tip && <p style={{ color:"#ffffff", fontSize:12, margin:"0 0 6px", fontStyle:"italic" }}>💬 {item.tip}</p>}
+          <p style={{ color:C.green, fontSize:fz(11), fontWeight:700, margin:"0 0 4px" }}>✅ ANSWER</p>
+          <p style={{ color:"#f1f5f9", fontSize:fz(13), margin:"0 0 6px" }}>{item.answer}</p>
+          {item.tip && <p style={{ color:"#ffffff", fontSize:fz(12), margin:"0 0 6px", fontStyle:"italic" }}>💬 {item.tip}</p>}
           {item.source_url && (
             <a href={item.source_url} target="_blank" rel="noopener noreferrer"
-              style={{ display:"inline-block", color:C.teal, fontSize:11, textDecoration:"none", background:"rgba(6,182,212,0.08)", border:"1px solid rgba(6,182,212,0.2)", padding:"3px 10px", borderRadius:6, fontWeight:600 }}>
+              style={{ display:"inline-block", color:C.teal, fontSize:fz(11), textDecoration:"none", background:"rgba(6,182,212,0.08)", border:"1px solid rgba(6,182,212,0.2)", padding:"3px 10px", borderRadius:6, fontWeight:600 }}>
               🔗 {item.source_url.replace(/https?:\/\/(www\.)?/,"").split("/")[0]}
             </a>
           )}
@@ -15895,20 +15613,28 @@ function ContentAnalyzer({ form, onLevelUp }) {
   const [sourceFurigana, setSourceFurigana] = useState("");
   const [sourceFuriganaLoading, setSourceFuriganaLoading] = useState(false);
   const [savedSet, setSavedSet] = useState(null); // a previously-generated study set found in this browser, offered via Resume/Reset
+  const [samplePrefilled, setSamplePrefilled] = useState(false); // the paste box was pre-filled with a sample (first-time students only)
   const contentCheck = useComprehensionCheck("content");
 
   const CONTENT_STORAGE_KEY = "gaku_content_study_set";
 
   // On first mount, check for a study set left over from before navigating away — but don't
   // auto-load it; let the student choose Resume or Reset so nothing appears unexpectedly.
+  // A student who has never used Create From Content (and has nothing saved) gets a sample text in the
+  // box, so their first "I did it" is a single tap on Analyze.
   useEffect(() => {
+    let hasSaved = false;
     try {
       const raw = localStorage.getItem(scopedKey(CONTENT_STORAGE_KEY));
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (parsed && Array.isArray(parsed.items) && parsed.items.length) setSavedSet(parsed);
+        if (parsed && Array.isArray(parsed.items) && parsed.items.length) { setSavedSet(parsed); hasSaved = true; }
       }
     } catch {}
+    if (!hasSaved && !isFirstContentDone()) {
+      setSource(pickSampleText(form?.jlpt));
+      setSamplePrefilled(true);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -16014,7 +15740,7 @@ Respond ONLY with a valid JSON array, no markdown, no backticks:
         const cleaned = cleanGeneratedItems(parsed, !!kanaOnlyMode);
         const verified = cleaned.length ? await verifyChoiceItems(cleaned) : [];
         const finalItems = verified.length ? verified : cleaned;
-        if (finalItems.length) setItems(finalItems);
+        if (finalItems.length) { setItems(finalItems); markFirstStep("content"); }
         else setError(T.contentErrNoAct || "Couldn't generate activities from that content. Try pasting more text.");
       } else {
         setError(T.contentErrNoAct || "Couldn't generate activities from that content. Try pasting more text.");
@@ -16040,7 +15766,7 @@ Respond ONLY with a valid JSON array, no markdown, no backticks:
     <div>
       {!items.length && savedSet && (
         <div style={{ ...S.card, marginBottom:16, borderLeft:`3px solid ${C.purpleLight}` }}>
-          <p style={{ color:C.purpleLight, fontSize:12, fontWeight:700, margin:"0 0 8px" }}>{T.savedSetFound || "You have a saved study set from before."}</p>
+          <p style={{ color:C.purpleLight, fontSize:fz(12), fontWeight:700, margin:"0 0 8px" }}>{T.savedSetFound || "You have a saved study set from before."}</p>
           <div style={{ display:"flex", gap:8 }}>
             <button onClick={handleResume} style={{ ...S.btn, flex:1, background:`linear-gradient(135deg,${C.teal},#0891b2)`, color:"#fff" }}>
               {T.resumeStudySet || "▶ Resume study set"}
@@ -16052,20 +15778,28 @@ Respond ONLY with a valid JSON array, no markdown, no backticks:
         </div>
       )}
       <div style={{ ...S.card, marginBottom:16 }}>
-        <p style={{ color:C.teal, fontSize:12, fontWeight:700, letterSpacing:1, marginBottom:4 }}>✨ {T.contentTitle || "CREATE FROM CONTENT"}</p>
-        <p style={{ color:"#ffffff", fontSize:12, marginBottom:12, lineHeight:1.7 }}>
+        <p style={{ color:C.teal, fontSize:fz(12), fontWeight:700, letterSpacing:1, marginBottom:4 }}>✨ {T.contentTitle || "CREATE FROM CONTENT"}</p>
+        <p style={{ color:"#ffffff", fontSize:fz(12), marginBottom:12, lineHeight:1.7 }}>
           {(T.contentDesc || "Paste Japanese text you're reading or watching — an article, video subtitles/description, a caption, a message — and GAKU will build {jlpt}-level activities from it, just like GAKU Reader does on the web.").replace("{jlpt}", form.jlpt)}
         </p>
+        {samplePrefilled && (
+          <p style={{ color:"#67e8f9", fontSize:fz(12), fontWeight:700, lineHeight:1.6, margin:"0 0 8px" }}>
+            ✨ {form?.preferredLang === "Japanese" ? "サンプルの文章を入れておきました。下のボタンを押すだけでOK。自分の文章に貼り替えてもOKです。" : (HELP_I18N[form?.preferredLang]?.hints?.content_sample || "We added a sample text for you. Just tap the button below — or paste your own.")}
+          </p>
+        )}
         <textarea
+          data-guide="content-text"
           value={source}
-          onChange={e=>{ setSource(e.target.value.slice(0, 6000)); setSourceFurigana(""); setSourceFuriganaOn(false); }}
+          onChange={e=>{ setSource(e.target.value.slice(0, 6000)); setSourceFurigana(""); setSourceFuriganaOn(false); setSamplePrefilled(false); }}
           placeholder={`日本語のテキストをここに貼り付けてください... (${T.contentPlaceholder || "paste Japanese text, subtitles, or a caption here"})`}
           rows={6}
           maxLength={6000}
-          style={{ width:"100%", boxSizing:"border-box", background:"rgba(255,255,255,0.03)", border:`1px solid ${C.border}`, borderRadius:10, color:"#f1f5f9", fontSize:13, padding:"10px 12px", resize:"vertical", fontFamily:"inherit" }}
+          style={{ width:"100%", boxSizing:"border-box", background:"rgba(255,255,255,0.03)", border:`1px solid ${C.border}`, borderRadius:10, color:"#f1f5f9", fontSize:fz(13), padding:"10px 12px", resize:"vertical", fontFamily:"inherit" }}
         />
-        <p style={{ color: source.length >= 6000 ? C.red : "#64748b", fontSize:11, textAlign:"right", margin:"4px 0 12px" }}>{source.length}/6000</p>
-        <button onClick={analyze} disabled={loading} style={{ ...S.btn, width:"100%", background:loading?"rgba(6,182,212,0.15)":`linear-gradient(135deg,${C.teal},#0891b2)`, color:loading?"#64748b":"#fff" }}>
+        <p style={{ color: source.length >= 6000 ? C.red : "#64748b", fontSize:fz(11), textAlign:"right", margin:"4px 0 12px" }}>{source.length}/6000</p>
+        <FirstTapHint id="content_analyze" show={!loading && !items.length && !isFirstContentDone()}
+          text={form?.preferredLang === "Japanese" ? "ここを押すと、1分以内に最初の練習問題ができます。" : (HELP_I18N[form?.preferredLang]?.hints?.content_analyze || "Tap here — your first activities will be ready in about a minute.")} />
+        <button data-guide="content-analyze" onClick={() => { lsSetScoped("gaku_hint_content_analyze", "1"); analyze(); }} disabled={loading} style={{ ...S.btn, width:"100%", background:loading?"rgba(6,182,212,0.15)":`linear-gradient(135deg,${C.teal},#0891b2)`, color:loading?"#64748b":"#fff" }}>
           {loading ? `⏳ ${T.contentAnalyzing || "Analyzing content..."}` : (items.length ? `🔄 ${T.contentAnalyzeAgain || "Analyze again"}` : `${T.contentAnalyzeButton || "Analyze & Generate Activities"} ✨`)}
         </button>
         <button onClick={toggleSourceFurigana} disabled={!source.trim() || sourceFuriganaLoading}
@@ -16074,10 +15808,10 @@ Respond ONLY with a valid JSON array, no markdown, no backticks:
         </button>
         {sourceFuriganaOn && sourceFurigana && (
           <div style={{ background:"rgba(103,232,249,0.06)", borderRadius:10, padding:"10px 12px", marginTop:10 }}>
-            <p style={{ color:"#67e8f9", fontSize:13, lineHeight:1.9, margin:0, whiteSpace:"pre-wrap" }}>{sourceFurigana}</p>
+            <p style={{ color:"#67e8f9", fontSize:fz(13), lineHeight:1.9, margin:0, whiteSpace:"pre-wrap" }}>{sourceFurigana}</p>
           </div>
         )}
-        {error && <p style={{ color:C.red, fontSize:12, marginTop:10 }}>{error}</p>}
+        {error && <p style={{ color:C.red, fontSize:fz(12), marginTop:10 }}>{error}</p>}
       </div>
 
       {items.length > 0 && (
@@ -16085,11 +15819,11 @@ Respond ONLY with a valid JSON array, no markdown, no backticks:
           {contentCheck.eligible && <LevelUpOffer T={T} currentLevel={form.jlpt} onConfirm={onLevelUp} onDismiss={contentCheck.dismiss} />}
           <QuestionFuriganaToggle T={T} />
           <div style={{ display:"flex", gap:6, flexWrap:"wrap", marginBottom:12 }}>
-            <button onClick={()=>setActiveSkillFilter("all")} style={{ padding:"4px 10px", borderRadius:20, fontSize:11, fontWeight:700, cursor:"pointer", border:`1px solid ${activeSkillFilter==="all"?C.purpleLight:C.border}`, background:activeSkillFilter==="all"?"rgba(168,85,247,0.15)":C.card, color:activeSkillFilter==="all"?C.purpleLight:"#64748b" }}>
+            <button onClick={()=>setActiveSkillFilter("all")} style={{ padding:"4px 10px", borderRadius:20, fontSize:fz(11), fontWeight:700, cursor:"pointer", border:`1px solid ${activeSkillFilter==="all"?C.purpleLight:C.border}`, background:activeSkillFilter==="all"?"rgba(168,85,247,0.15)":C.card, color:activeSkillFilter==="all"?C.purpleLight:"#64748b" }}>
               すべて ({items.length})
             </button>
             {skillsInResult.map(s => (
-              <button key={s} onClick={()=>setActiveSkillFilter(s)} style={{ padding:"4px 10px", borderRadius:20, fontSize:11, fontWeight:700, cursor:"pointer", border:`1px solid ${activeSkillFilter===s?(SKILL_COLORS[s]||C.purpleLight):C.border}`, background:activeSkillFilter===s?"rgba(0,0,0,0.15)":C.card, color:activeSkillFilter===s?(SKILL_COLORS[s]||C.purpleLight):"#64748b" }}>
+              <button key={s} onClick={()=>setActiveSkillFilter(s)} style={{ padding:"4px 10px", borderRadius:20, fontSize:fz(11), fontWeight:700, cursor:"pointer", border:`1px solid ${activeSkillFilter===s?(SKILL_COLORS[s]||C.purpleLight):C.border}`, background:activeSkillFilter===s?"rgba(0,0,0,0.15)":C.card, color:activeSkillFilter===s?(SKILL_COLORS[s]||C.purpleLight):"#64748b" }}>
                 {SKILL_LABELS[s]||s} ({items.filter(it=>it.skill===s).length})
               </button>
             ))}
@@ -16502,19 +16236,19 @@ function JLineTools({ text, lang, T }) {
   return (
     <div style={{ marginTop:6, marginBottom:6 }}>
       <div style={{ display:"flex", gap:6, marginBottom:6 }}>
-        <button onClick={()=>toggleVariant("furigana")} disabled={loadingType!==null} style={{ fontSize:11, color:"#67e8f9", fontWeight:700, background:visible.furigana?"rgba(103,232,249,0.22)":"rgba(103,232,249,0.1)", padding:"4px 10px", borderRadius:8, border:"1px solid rgba(103,232,249,0.3)", cursor:"pointer" }}>
+        <button onClick={()=>toggleVariant("furigana")} disabled={loadingType!==null} style={{ fontSize:fz(11), color:"#67e8f9", fontWeight:700, background:visible.furigana?"rgba(103,232,249,0.22)":"rgba(103,232,249,0.1)", padding:"4px 10px", borderRadius:8, border:"1px solid rgba(103,232,249,0.3)", cursor:"pointer" }}>
           {loadingType==="furigana" ? "⏳" : (T?.furiganaBtn || "ふりがな")}
         </button>
-        <button onClick={()=>toggleVariant("romaji")} disabled={loadingType!==null} style={{ fontSize:11, color:"#c4b5fd", fontWeight:700, background:visible.romaji?"rgba(196,181,253,0.22)":"rgba(196,181,253,0.1)", padding:"4px 10px", borderRadius:8, border:"1px solid rgba(196,181,253,0.3)", cursor:"pointer" }}>
+        <button onClick={()=>toggleVariant("romaji")} disabled={loadingType!==null} style={{ fontSize:fz(11), color:"#c4b5fd", fontWeight:700, background:visible.romaji?"rgba(196,181,253,0.22)":"rgba(196,181,253,0.1)", padding:"4px 10px", borderRadius:8, border:"1px solid rgba(196,181,253,0.3)", cursor:"pointer" }}>
           {loadingType==="romaji" ? "⏳" : (T?.romajiBtn || "Romaji")}
         </button>
-        <button onClick={()=>toggleVariant("translate")} disabled={loadingType!==null} style={{ fontSize:11, color:"#fbbf24", fontWeight:700, background:visible.translate?"rgba(251,191,36,0.22)":"rgba(251,191,36,0.1)", padding:"4px 10px", borderRadius:8, border:"1px solid rgba(251,191,36,0.3)", cursor:"pointer" }}>
+        <button onClick={()=>toggleVariant("translate")} disabled={loadingType!==null} style={{ fontSize:fz(11), color:"#fbbf24", fontWeight:700, background:visible.translate?"rgba(251,191,36,0.22)":"rgba(251,191,36,0.1)", padding:"4px 10px", borderRadius:8, border:"1px solid rgba(251,191,36,0.3)", cursor:"pointer" }}>
           {loadingType==="translate" ? "⏳" : (T?.translateBtn || "Translate")}
         </button>
       </div>
-      {visible.furigana && furigana && <p style={{ color:"#67e8f9", fontSize:12, margin:"0 0 4px", fontStyle:"italic", whiteSpace:"pre-wrap" }}>{furigana}</p>}
-      {visible.romaji && romaji && <p style={{ color:"#c4b5fd", fontSize:12, margin:"0 0 4px", fontStyle:"italic", whiteSpace:"pre-wrap" }}>{romaji}</p>}
-      {visible.translate && translation && <p style={{ color:"#fbbf24", fontSize:12, margin:"0 0 4px", fontStyle:"italic", whiteSpace:"pre-wrap" }}>{translation}</p>}
+      {visible.furigana && furigana && <p style={{ color:"#67e8f9", fontSize:fz(12), margin:"0 0 4px", fontStyle:"italic", whiteSpace:"pre-wrap" }}>{furigana}</p>}
+      {visible.romaji && romaji && <p style={{ color:"#c4b5fd", fontSize:fz(12), margin:"0 0 4px", fontStyle:"italic", whiteSpace:"pre-wrap" }}>{romaji}</p>}
+      {visible.translate && translation && <p style={{ color:"#fbbf24", fontSize:fz(12), margin:"0 0 4px", fontStyle:"italic", whiteSpace:"pre-wrap" }}>{translation}</p>}
     </div>
   );
 }
@@ -16583,39 +16317,39 @@ Respond ONLY with valid JSON, no markdown, no backticks, nothing else.`;
   return (
     <div>
       <button onClick={toggleRecording}
-        style={{ display:"flex", alignItems:"center", gap:6, padding:"6px 12px", borderRadius:8, background:recording?"rgba(239,68,68,0.15)":"rgba(168,85,247,0.12)", border:`1px solid ${recording?"rgba(239,68,68,0.4)":"rgba(168,85,247,0.3)"}`, color:recording?"#f87171":C.purpleLight, fontSize:12, fontWeight:700, cursor:"pointer" }}>
+        style={{ display:"flex", alignItems:"center", gap:6, padding:"6px 12px", borderRadius:8, background:recording?"rgba(239,68,68,0.15)":"rgba(168,85,247,0.12)", border:`1px solid ${recording?"rgba(239,68,68,0.4)":"rgba(168,85,247,0.3)"}`, color:recording?"#f87171":C.purpleLight, fontSize:fz(12), fontWeight:700, cursor:"pointer" }}>
         {recording ? `⏺ ${T?.recordingInProgress || "Recording..."}` : `🎤 ${T?.recordVoice || "Record"}`}
       </button>
-      {!recogSupported && <p style={{ color:C.red, fontSize:11, marginTop:6 }}>{IS_STORE_APP ? STORE_NO_VOICE_MSG : "Voice input isn't supported in this browser — try Chrome."}</p>}
+      {!recogSupported && <p style={{ color:C.red, fontSize:fz(11), marginTop:6 }}>{IS_STORE_APP ? STORE_NO_VOICE_MSG : "Voice input isn't supported in this browser — try Chrome."}</p>}
       {transcript && (
         <div style={{ background:"rgba(168,85,247,0.06)", borderRadius:8, padding:"8px 10px", marginTop:8 }}>
-          <p style={{ color:C.purpleLight, fontSize:11, fontWeight:700, margin:"0 0 3px" }}>{T?.yourSpokenAnswer || "Your spoken answer:"}</p>
-          <p style={{ color:"#f1f5f9", fontSize:13, margin:0 }}>{transcript}</p>
+          <p style={{ color:C.purpleLight, fontSize:fz(11), fontWeight:700, margin:"0 0 3px" }}>{T?.yourSpokenAnswer || "Your spoken answer:"}</p>
+          <p style={{ color:"#f1f5f9", fontSize:fz(13), margin:0 }}>{transcript}</p>
         </div>
       )}
       {feedbackLoading && (
-        <p style={{ color:"#94a3b8", fontSize:11, marginTop:8 }}>⏳ {T?.convCheckingGrammar || "AIフィードバック / Checking your grammar..."}</p>
+        <p style={{ color:"#94a3b8", fontSize:fz(11), marginTop:8 }}>⏳ {T?.convCheckingGrammar || "AIフィードバック / Checking your grammar..."}</p>
       )}
       {!feedbackLoading && feedback && (
         feedback.hasError ? (
           <div style={{ background:"rgba(239,68,68,0.06)", borderRadius:8, padding:"10px 12px", marginTop:8, border:"1px solid rgba(239,68,68,0.2)" }}>
-            <p style={{ color:"#f87171", fontSize:13, margin:"0 0 4px" }}>⚠️ {feedback.incorrect}</p>
-            <p style={{ color:C.green, fontSize:13, margin:"0 0 4px" }}>✅ {feedback.corrected}</p>
-            {feedback.translation && <p style={{ color:"#94a3b8", fontSize:11, margin:"0 0 8px", fontStyle:"italic" }}>{feedback.translation}</p>}
-            <p style={{ color:C.amber, fontSize:11, fontWeight:700, margin:"0 0 3px" }}>ていせい / Correction</p>
-            {feedback.explanation && <p style={{ color:"#cbd5e1", fontSize:12, margin:"0 0 8px" }}>{feedback.explanation}</p>}
+            <p style={{ color:"#f87171", fontSize:fz(13), margin:"0 0 4px" }}>⚠️ {feedback.incorrect}</p>
+            <p style={{ color:C.green, fontSize:fz(13), margin:"0 0 4px" }}>✅ {feedback.corrected}</p>
+            {feedback.translation && <p style={{ color:"#94a3b8", fontSize:fz(11), margin:"0 0 8px", fontStyle:"italic" }}>{feedback.translation}</p>}
+            <p style={{ color:C.amber, fontSize:fz(11), fontWeight:700, margin:"0 0 3px" }}>ていせい / Correction</p>
+            {feedback.explanation && <p style={{ color:"#cbd5e1", fontSize:fz(12), margin:"0 0 8px" }}>{feedback.explanation}</p>}
             {feedback.example && (
               <>
-                <p style={{ color:C.amber, fontSize:11, fontWeight:700, margin:"0 0 3px" }}>れい / Example</p>
-                <p style={{ color:"#f1f5f9", fontSize:12, margin:"0 0 4px" }}>{feedback.example}</p>
-                {feedback.exampleTranslation && <p style={{ color:"#94a3b8", fontSize:11, margin:"0 0 4px" }}>{feedback.exampleTranslation}</p>}
+                <p style={{ color:C.amber, fontSize:fz(11), fontWeight:700, margin:"0 0 3px" }}>れい / Example</p>
+                <p style={{ color:"#f1f5f9", fontSize:fz(12), margin:"0 0 4px" }}>{feedback.example}</p>
+                {feedback.exampleTranslation && <p style={{ color:"#94a3b8", fontSize:fz(11), margin:"0 0 4px" }}>{feedback.exampleTranslation}</p>}
                 <JLineTools text={feedback.example} lang={lang} T={T} />
               </>
             )}
           </div>
         ) : (
           <div style={{ background:"rgba(34,197,94,0.06)", borderRadius:8, padding:"8px 10px", marginTop:8 }}>
-            <p style={{ color:C.green, fontSize:12, margin:0 }}>✅ {T?.convGrammarOk || "Great — no mistakes found!"}</p>
+            <p style={{ color:C.green, fontSize:fz(12), margin:0 }}>✅ {T?.convGrammarOk || "Great — no mistakes found!"}</p>
           </div>
         )
       )}
@@ -16768,21 +16502,21 @@ function TabAudioListenBlock({ tab, T, onBeforeStart }) {
   };
   return (
     <div style={{ marginBottom:12 }}>
-      <button onClick={handle} style={{ display:"flex", alignItems:"center", justifyContent:"center", gap:8, width:"100%", padding:"12px 12px", borderRadius:10, border:`1px solid ${tab.active?"rgba(239,68,68,0.4)":"rgba(34,197,94,0.45)"}`, background:tab.active?"rgba(239,68,68,0.12)":"rgba(34,197,94,0.12)", color:tab.active?"#f87171":C.green, fontSize:14, fontWeight:700, cursor:"pointer" }}>
+      <button data-guide="conv-tab-listen" onClick={handle} style={{ display:"flex", alignItems:"center", justifyContent:"center", gap:8, width:"100%", padding:"12px 12px", borderRadius:10, border:`1px solid ${tab.active?"rgba(239,68,68,0.4)":"rgba(34,197,94,0.45)"}`, background:tab.active?"rgba(239,68,68,0.12)":"rgba(34,197,94,0.12)", color:tab.active?"#f87171":C.green, fontSize:fz(14), fontWeight:700, cursor:"pointer" }}>
         {tab.active ? `⏺ ${T.tabListenStop || "Stop listening to the tab"}` : `🖥️ ${T.tabListenBtn || "Listen to a video tab (recommended)"}`}
       </button>
       {!tab.active && (
-        <p style={{ color:"#94a3b8", fontSize:11, lineHeight:1.6, margin:"8px 0 0" }}>
+        <p style={{ color:"#94a3b8", fontSize:fz(11), lineHeight:1.6, margin:"8px 0 0" }}>
           {T.tabListenHelp || "Choose the tab that is playing your video and tick “Share tab audio”. GAKU hears the video directly — no echo or background noise. (Chrome / Edge on a computer only)"}
         </p>
       )}
       {tab.active && (
-        <p style={{ color:"#94a3b8", fontSize:12, margin:"8px 0 0", fontStyle:"italic" }}>
+        <p style={{ color:"#94a3b8", fontSize:fz(12), margin:"8px 0 0", fontStyle:"italic" }}>
           {tab.pending > 0 ? (T.tabListenTranscribing || "Transcribing…") : (T.convListening || "Listening…")}
         </p>
       )}
-      {tab.status === "noaudio" && <p style={{ color:C.red, fontSize:11, lineHeight:1.6, margin:"8px 0 0" }}>{T.tabListenNoAudio || "No audio was shared. Choose the video's tab, tick “Share tab audio”, and try again."}</p>}
-      {tab.status === "busy" && <p style={{ color:C.amber, fontSize:11, lineHeight:1.6, margin:"8px 0 0" }}>{T.tabListenBusy || "The transcription service is busy right now. GAKU will try again with the next sentence."}</p>}
+      {tab.status === "noaudio" && <p style={{ color:C.red, fontSize:fz(11), lineHeight:1.6, margin:"8px 0 0" }}>{T.tabListenNoAudio || "No audio was shared. Choose the video's tab, tick “Share tab audio”, and try again."}</p>}
+      {tab.status === "busy" && <p style={{ color:C.amber, fontSize:fz(11), lineHeight:1.6, margin:"8px 0 0" }}>{T.tabListenBusy || "The transcription service is busy right now. GAKU will try again with the next sentence."}</p>}
     </div>
   );
 }
@@ -16819,12 +16553,12 @@ Respond ONLY with valid JSON, no markdown, no backticks:
   return (
     <div style={{ ...S.card, borderLeft:`3px solid ${C.purpleLight}` }}>
       <div style={{ display:"flex", alignItems:"flex-start", gap:8, marginBottom:10 }}>
-        <span style={{ color:C.teal, fontSize:13, flexShrink:0 }}>🎧</span>
-        <p style={{ color:"#f1f5f9", fontSize:14, lineHeight:1.8, margin:0, flex:1 }}>{line.text}</p>
+        <span style={{ color:C.teal, fontSize:fz(13), flexShrink:0 }}>🎧</span>
+        <p style={{ color:"#f1f5f9", fontSize:fz(14), lineHeight:1.8, margin:0, flex:1 }}>{line.text}</p>
       </div>
       <div style={{ display:"flex", gap:8, marginBottom:8, flexWrap:"wrap" }}>
         <button onClick={()=>speakJapanese(stripForSpeech(line.text), 1)}
-          style={{ display:"flex", alignItems:"center", gap:6, padding:"6px 12px", borderRadius:8, background:"rgba(6,182,212,0.12)", border:`1px solid rgba(6,182,212,0.3)`, color:C.teal, fontSize:12, fontWeight:700, cursor:"pointer" }}>
+          style={{ display:"flex", alignItems:"center", gap:6, padding:"6px 12px", borderRadius:8, background:"rgba(6,182,212,0.12)", border:`1px solid rgba(6,182,212,0.3)`, color:C.teal, fontSize:fz(12), fontWeight:700, cursor:"pointer" }}>
           🔊 {T?.listenAudio || "Listen"}
         </button>
         <SpeedButtons text={stripForSpeech(line.text)} T={T} />
@@ -16832,22 +16566,22 @@ Respond ONLY with valid JSON, no markdown, no backticks:
       <JLineTools text={line.text} lang={lang} T={T} />
 
       <div style={{ marginTop:12 }}>
-        <p style={{ color:C.purpleLight, fontSize:12, fontWeight:700, margin:"0 0 8px" }}>{T?.convYourTurn || "How would you respond?"}</p>
+        <p style={{ color:C.purpleLight, fontSize:fz(12), fontWeight:700, margin:"0 0 8px" }}>{T?.convYourTurn || "How would you respond?"}</p>
         <VoiceGrammarCheck promptContext={line.text} lang={lang} T={T} />
       </div>
 
       <div style={{ marginTop:14 }}>
         <div style={{ display:"flex", alignItems:"center", gap:10, margin:"0 0 12px" }}>
           <div style={{ flex:1, height:1, background:C.border }} />
-          <span style={{ color:"#64748b", fontSize:11, fontWeight:700 }}>{T?.convOrDivider || "OR"}</span>
+          <span style={{ color:"#64748b", fontSize:fz(11), fontWeight:700 }}>{T?.convOrDivider || "OR"}</span>
           <div style={{ flex:1, height:1, background:C.border }} />
         </div>
         {!hint && (
-          <button onClick={getHint} disabled={loadingHint} style={{ ...S.btn, background:loadingHint?"rgba(168,85,247,0.15)":`linear-gradient(135deg,${C.purple},#9333ea)`, color:loadingHint?"#64748b":"#fff", fontSize:12, padding:"9px 14px", width:"100%" }}>
+          <button data-guide="conv-hint" onClick={getHint} disabled={loadingHint} style={{ ...S.btn, background:loadingHint?"rgba(168,85,247,0.15)":`linear-gradient(135deg,${C.purple},#9333ea)`, color:loadingHint?"#64748b":"#fff", fontSize:fz(12), padding:"9px 14px", width:"100%" }}>
             {loadingHint ? `⏳ ${T?.convHintLoading || "Thinking of response hints..."}` : `💡 ${T?.convHintBtn || "See 4 response ideas"}`}
           </button>
         )}
-        {hintError && <p style={{ color:C.red, fontSize:12, marginTop:8 }}>{hintError}</p>}
+        {hintError && <p style={{ color:C.red, fontSize:fz(12), marginTop:8 }}>{hintError}</p>}
         {hint && (
           <div style={{ marginTop:6 }}>
             <div style={{ display:"flex", flexDirection:"column", gap:8 }}>
@@ -16860,18 +16594,18 @@ Respond ONLY with valid JSON, no markdown, no backticks:
                     <button onClick={()=>setSelectedIdx(i)} disabled={showFeedback}
                       style={{ width:"100%", textAlign:"left", padding:"10px 12px", borderRadius:10,
                         background: showFeedback && opt.best ? "rgba(34,197,94,0.1)" : (showFeedback && isSelected ? "rgba(239,68,68,0.1)" : "rgba(255,255,255,0.03)"),
-                        border:`1px solid ${borderColor}`, color:"#f1f5f9", fontSize:13, cursor:showFeedback?"default":"pointer" }}>
+                        border:`1px solid ${borderColor}`, color:"#f1f5f9", fontSize:fz(13), cursor:showFeedback?"default":"pointer" }}>
                       {opt.text}{showFeedback && opt.best ? " ✅" : ""}{showFeedback && isSelected && !opt.best ? " ❌" : ""}
                     </button>
                     {showFeedback && (isSelected || opt.best) && opt.note && (
-                      <p style={{ color:"#94a3b8", fontSize:11, margin:"4px 0 0 12px", fontStyle:"italic" }}>{opt.note}</p>
+                      <p style={{ color:"#94a3b8", fontSize:fz(11), margin:"4px 0 0 12px", fontStyle:"italic" }}>{opt.note}</p>
                     )}
                   </div>
                 );
               })}
             </div>
             {selectedIdx !== null && (
-              <button onClick={()=>setSelectedIdx(null)} style={{ marginTop:10, padding:"6px 12px", borderRadius:8, background:C.card, border:`1px solid ${C.border}`, color:"#94a3b8", fontSize:11, cursor:"pointer" }}>
+              <button onClick={()=>setSelectedIdx(null)} style={{ marginTop:10, padding:"6px 12px", borderRadius:8, background:C.card, border:`1px solid ${C.border}`, color:"#94a3b8", fontSize:fz(11), cursor:"pointer" }}>
                 {T?.convTryAgain || "↺ Try again"}
               </button>
             )}
@@ -16981,17 +16715,17 @@ function ConversationPredictor({ form, onLevelUp }) {
   return (
     <div>
       <div style={{ ...S.card, marginBottom:16 }}>
-        <p style={{ color:C.purpleLight, fontSize:12, fontWeight:700, letterSpacing:1, marginBottom:6 }}>🎙️ {T.convTitle || "Conversation Practice"}</p>
-        <p style={{ color:"#39ff14", fontSize:12, lineHeight:1.7, marginBottom:14 }}>
+        <p style={{ color:C.purpleLight, fontSize:fz(12), fontWeight:700, letterSpacing:1, marginBottom:6 }}>🎙️ {T.convTitle || "Listening & Conversation"}</p>
+        <p style={{ color:"#39ff14", fontSize:fz(12), lineHeight:1.7, marginBottom:14 }}>
           {T.convDescLive || "Play a YouTube/video with the sound on near your mic. GAKU listens to the real dialogue and, line by line, helps you understand it and hints at how you could respond."}
         </p>
         <TabAudioListenBlock tab={tab} T={T} onBeforeStart={() => { if (listening) toggleListening(); }} />
-        <button onClick={toggleListening} style={{ display:"flex", alignItems:"center", justifyContent:"center", gap:8, width:"100%", padding:"12px 12px", borderRadius:10, border:`1px solid ${listening?"rgba(239,68,68,0.4)":"rgba(6,182,212,0.35)"}`, background:listening?"rgba(239,68,68,0.12)":"rgba(6,182,212,0.1)", color:listening?"#f87171":C.teal, fontSize:14, fontWeight:700, cursor:"pointer" }}>
+        <button data-guide="conv-listen" onClick={toggleListening} style={{ display:"flex", alignItems:"center", justifyContent:"center", gap:8, width:"100%", padding:"12px 12px", borderRadius:10, border:`1px solid ${listening?"rgba(239,68,68,0.4)":"rgba(6,182,212,0.35)"}`, background:listening?"rgba(239,68,68,0.12)":"rgba(6,182,212,0.1)", color:listening?"#f87171":C.teal, fontSize:fz(14), fontWeight:700, cursor:"pointer" }}>
           {listening ? `⏺ ${T.convListenStop || "Stop listening"}` : `🎤 ${T.convListenStart || "Start listening"}`}
         </button>
-        {!recogSupported && <p style={{ color:C.red, fontSize:11, marginTop:8 }}>{IS_STORE_APP ? STORE_NO_VOICE_MSG : (T.convListenUnsupported || "Live listening isn't supported in this browser — try Chrome on desktop or Android.")}</p>}
+        {!recogSupported && <p style={{ color:C.red, fontSize:fz(11), marginTop:8 }}>{IS_STORE_APP ? STORE_NO_VOICE_MSG : (T.convListenUnsupported || "Live listening isn't supported in this browser — try Chrome on desktop or Android.")}</p>}
         {listening && (
-          <p style={{ color:"#94a3b8", fontSize:12, marginTop:10, fontStyle:"italic", minHeight:16 }}>
+          <p style={{ color:"#94a3b8", fontSize:fz(12), marginTop:10, fontStyle:"italic", minHeight:16 }}>
             {interimText || (T.convListening || "Listening…")}
           </p>
         )}
@@ -17000,14 +16734,14 @@ function ConversationPredictor({ form, onLevelUp }) {
       {heardLines.length > 0 && (
         <>
           <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:12 }}>
-            <p style={{ color:C.purpleLight, fontSize:12, fontWeight:700, letterSpacing:1, margin:0 }}>
+            <p style={{ color:C.purpleLight, fontSize:fz(12), fontWeight:700, letterSpacing:1, margin:0 }}>
               {T.convHeardTitle || "What GAKU heard"}
             </p>
-            <button onClick={handleClear} style={{ ...S.btn, padding:"6px 12px", fontSize:11, background:C.card, border:`1px solid ${C.border}`, color:"#94a3b8" }}>
+            <button onClick={handleClear} style={{ ...S.btn, padding:"6px 12px", fontSize:fz(11), background:C.card, border:`1px solid ${C.border}`, color:"#94a3b8" }}>
               {T.convClearBtn || "🗑 Clear"}
             </button>
           </div>
-          <p style={{ color:C.amber, fontSize:12, lineHeight:1.7, margin:"0 0 12px" }}>
+          <p style={{ color:C.amber, fontSize:fz(12), lineHeight:1.7, margin:"0 0 12px" }}>
             🐢 {T.pronSlowTip || "Can't catch it? Slow the video down (for example YouTube speed 0.5× or 0.75×) and listen again. Your teacher is the video — GAKU just writes it down."}
           </p>
           {conversationCheck.eligible && <LevelUpOffer T={T} currentLevel={form.jlpt} onConfirm={onLevelUp} onDismiss={conversationCheck.dismiss} />}
@@ -17017,7 +16751,7 @@ function ConversationPredictor({ form, onLevelUp }) {
                 <LiveHeardLineCard line={line} T={T} lang={form?.preferredLang || "English"} jlpt={form?.jlpt} />
                 <ComprehensionCheck itemId={`heard-${line.id}`} checkins={conversationCheck.checkins} onRecord={(id, u) => { conversationCheck.record(id, u); }} T={T} />
                 {conversationCheck.checkins[`heard-${line.id}`] === false && (
-                  <p style={{ color:C.amber, fontSize:12, lineHeight:1.7, margin:"8px 0 0" }}>🐢 {T.pronSlowNo || "No problem. Slow the video down and listen to that part again — GAKU will write it down once more."}</p>
+                  <p style={{ color:C.amber, fontSize:fz(12), lineHeight:1.7, margin:"8px 0 0" }}>🐢 {T.pronSlowNo || "No problem. Slow the video down and listen to that part again — GAKU will write it down once more."}</p>
                 )}
               </div>
             ))}
@@ -17161,64 +16895,64 @@ function PronunciationTurnCard({ item, T, lang, onBreak }) {
   return (
     <div style={{ ...S.card, borderLeft:`3px solid ${C.teal}` }}>
       <div style={{ display:"flex", gap:6, marginBottom:12 }}>
-        <button onClick={()=>switchMode("read")} style={{ padding:"5px 12px", borderRadius:20, border:`1.5px solid ${mode==="read"?C.teal:C.border}`, background:mode==="read"?"rgba(6,182,212,0.12)":"transparent", color:mode==="read"?C.teal:"#64748b", fontSize:11, fontWeight:700, cursor:"pointer" }}>
+        <button onClick={()=>switchMode("read")} style={{ padding:"5px 12px", borderRadius:20, border:`1.5px solid ${mode==="read"?C.teal:C.border}`, background:mode==="read"?"rgba(6,182,212,0.12)":"transparent", color:mode==="read"?C.teal:"#64748b", fontSize:fz(11), fontWeight:700, cursor:"pointer" }}>
           {T?.pronReadMode || "👀 Read"}
         </button>
-        <button onClick={()=>switchMode("listen")} style={{ padding:"5px 12px", borderRadius:20, border:`1.5px solid ${mode==="listen"?C.teal:C.border}`, background:mode==="listen"?"rgba(6,182,212,0.12)":"transparent", color:mode==="listen"?C.teal:"#64748b", fontSize:11, fontWeight:700, cursor:"pointer" }}>
+        <button onClick={()=>switchMode("listen")} style={{ padding:"5px 12px", borderRadius:20, border:`1.5px solid ${mode==="listen"?C.teal:C.border}`, background:mode==="listen"?"rgba(6,182,212,0.12)":"transparent", color:mode==="listen"?C.teal:"#64748b", fontSize:fz(11), fontWeight:700, cursor:"pointer" }}>
           {T?.pronListenMode || "👂 Listen"}
         </button>
       </div>
 
       {(mode === "read" || textRevealed) ? (
-        <p style={{ color:"#f1f5f9", fontSize:15, lineHeight:1.8, margin:"0 0 10px" }}>{item.text}</p>
+        <p style={{ color:"#f1f5f9", fontSize:fz(15), lineHeight:1.8, margin:"0 0 10px" }}>{item.text}</p>
       ) : (
-        <p style={{ color:"#64748b", fontSize:12, fontStyle:"italic", margin:"0 0 10px" }}>{T?.pronListenFirst || "Tap Listen, then try repeating it back."}</p>
+        <p style={{ color:"#64748b", fontSize:fz(12), fontStyle:"italic", margin:"0 0 10px" }}>{T?.pronListenFirst || "Tap Listen, then try repeating it back."}</p>
       )}
 
       <div style={{ display:"flex", gap:8, marginBottom:10, flexWrap:"wrap" }}>
-        <button onClick={()=>speakJapanese(stripForSpeech(item.text), 1)}
-          style={{ display:"flex", alignItems:"center", gap:6, padding:"6px 12px", borderRadius:8, background:"rgba(6,182,212,0.12)", border:`1px solid rgba(6,182,212,0.3)`, color:C.teal, fontSize:12, fontWeight:700, cursor:"pointer" }}>
+        <button data-guide="pron-listen" onClick={()=>speakJapanese(stripForSpeech(item.text), 1)}
+          style={{ display:"flex", alignItems:"center", gap:6, padding:"6px 12px", borderRadius:8, background:"rgba(6,182,212,0.12)", border:`1px solid rgba(6,182,212,0.3)`, color:C.teal, fontSize:fz(12), fontWeight:700, cursor:"pointer" }}>
           🔊 {T?.listenAudio || "Listen"}
         </button>
         <SpeedButtons text={stripForSpeech(item.text)} T={T} />
         {mode === "listen" && (
           <button onClick={()=>setTextRevealed(r=>!r)}
-            style={{ padding:"6px 12px", borderRadius:8, background:C.card, border:`1px solid ${C.border}`, color:"#94a3b8", fontSize:12, cursor:"pointer" }}>
+            style={{ padding:"6px 12px", borderRadius:8, background:C.card, border:`1px solid ${C.border}`, color:"#94a3b8", fontSize:fz(12), cursor:"pointer" }}>
             {textRevealed ? (T?.pronHideTextBtn || "Hide text") : (T?.pronRevealText || "Show text")}
           </button>
         )}
         {showBreakBtn && (
           <button onClick={handleBreak} disabled={breaking}
-            style={{ padding:"6px 12px", borderRadius:8, background:breaking?"rgba(168,85,247,0.1)":"rgba(168,85,247,0.15)", border:`1px solid rgba(168,85,247,0.3)`, color:C.purpleLight, fontSize:12, fontWeight:700, cursor:"pointer" }}>
+            style={{ padding:"6px 12px", borderRadius:8, background:breaking?"rgba(168,85,247,0.1)":"rgba(168,85,247,0.15)", border:`1px solid rgba(168,85,247,0.3)`, color:C.purpleLight, fontSize:fz(12), fontWeight:700, cursor:"pointer" }}>
             {breaking ? `⏳ ${T?.pronBreaking || "Breaking down..."}` : (T?.pronBreakBtn || "🔍 Break into the phrase")}
           </button>
         )}
       </div>
-      {breakError && <p style={{ color:C.red, fontSize:11, marginTop:-4, marginBottom:8 }}>{breakError}</p>}
+      {breakError && <p style={{ color:C.red, fontSize:fz(11), marginTop:-4, marginBottom:8 }}>{breakError}</p>}
 
       {(mode === "read" || textRevealed) && <JLineTools text={item.text} lang={lang} T={T} />}
 
-      <p style={{ color:C.purpleLight, fontSize:12, fontWeight:700, margin:"10px 0 8px" }}>
+      <p style={{ color:C.purpleLight, fontSize:fz(12), fontWeight:700, margin:"10px 0 8px" }}>
         {T?.pronRecordPrompt || "Now say it out loud"}
       </p>
-      <button onClick={toggleRecording}
-        style={{ display:"flex", alignItems:"center", gap:6, padding:"6px 12px", borderRadius:8, background:recording?"rgba(239,68,68,0.15)":"rgba(168,85,247,0.12)", border:`1px solid ${recording?"rgba(239,68,68,0.4)":"rgba(168,85,247,0.3)"}`, color:recording?"#f87171":C.purpleLight, fontSize:12, fontWeight:700, cursor:"pointer" }}>
+      <button data-guide="pron-record" onClick={toggleRecording}
+        style={{ display:"flex", alignItems:"center", gap:6, padding:"6px 12px", borderRadius:8, background:recording?"rgba(239,68,68,0.15)":"rgba(168,85,247,0.12)", border:`1px solid ${recording?"rgba(239,68,68,0.4)":"rgba(168,85,247,0.3)"}`, color:recording?"#f87171":C.purpleLight, fontSize:fz(12), fontWeight:700, cursor:"pointer" }}>
         {recording ? `⏺ ${T?.recordingInProgress || "Recording..."}` : `🎤 ${T?.recordVoice || "Record"}`}
       </button>
-      {!recogSupported && <p style={{ color:C.red, fontSize:11, marginTop:6 }}>{IS_STORE_APP ? STORE_NO_VOICE_MSG : "Voice input isn't supported in this browser — try Chrome."}</p>}
+      {!recogSupported && <p style={{ color:C.red, fontSize:fz(11), marginTop:6 }}>{IS_STORE_APP ? STORE_NO_VOICE_MSG : "Voice input isn't supported in this browser — try Chrome."}</p>}
 
       {result === "correct" && (
         <div style={{ background:"rgba(34,197,94,0.06)", borderRadius:8, padding:"10px 12px", marginTop:10 }}>
-          <p style={{ color:C.green, fontSize:13, fontWeight:700, margin:0 }}>✅ {T?.pronCorrect || "Correct! 🎉"}</p>
+          <p style={{ color:C.green, fontSize:fz(13), fontWeight:700, margin:0 }}>✅ {T?.pronCorrect || "Correct! 🎉"}</p>
         </div>
       )}
       {result === "incorrect" && (
         <div style={{ background:"rgba(239,68,68,0.06)", borderRadius:8, padding:"10px 12px", marginTop:10, border:"1px solid rgba(239,68,68,0.2)" }}>
-          <p style={{ color:C.amber, fontSize:11, fontWeight:700, margin:"0 0 3px" }}>{T?.pronYourAttempt || "You said:"}</p>
-          <p style={{ color:"#f87171", fontSize:13, margin:"0 0 8px" }}>⚠️ {transcript}</p>
-          <p style={{ color:C.amber, fontSize:11, fontWeight:700, margin:"0 0 3px" }}>{T?.pronTargetLabel || "Target:"}</p>
-          <p style={{ color:C.green, fontSize:13, margin:"0 0 8px" }}>✅ {item.text}</p>
-          <button onClick={toggleRecording} style={{ padding:"5px 12px", borderRadius:8, background:C.card, border:`1px solid ${C.border}`, color:"#94a3b8", fontSize:11, cursor:"pointer" }}>
+          <p style={{ color:C.amber, fontSize:fz(11), fontWeight:700, margin:"0 0 3px" }}>{T?.pronYourAttempt || "You said:"}</p>
+          <p style={{ color:"#f87171", fontSize:fz(13), margin:"0 0 8px" }}>⚠️ {transcript}</p>
+          <p style={{ color:C.amber, fontSize:fz(11), fontWeight:700, margin:"0 0 3px" }}>{T?.pronTargetLabel || "Target:"}</p>
+          <p style={{ color:C.green, fontSize:fz(13), margin:"0 0 8px" }}>✅ {item.text}</p>
+          <button onClick={toggleRecording} style={{ padding:"5px 12px", borderRadius:8, background:C.card, border:`1px solid ${C.border}`, color:"#94a3b8", fontSize:fz(11), cursor:"pointer" }}>
             {T?.pronTryAgain || "Try again"}
           </button>
         </div>
@@ -17263,23 +16997,23 @@ function AddPronunciationItem({ onAdd, T, jlpt }) {
 
   return (
     <div style={{ ...S.card, marginTop:4, border:`1px dashed ${C.border}` }}>
-      <p style={{ color:C.teal, fontSize:12, fontWeight:700, marginBottom:8 }}>➕ {T?.pronAddNewLabel || "単語、文章を追加 / Add a word or sentence"}</p>
+      <p style={{ color:C.teal, fontSize:fz(12), fontWeight:700, marginBottom:8 }}>➕ {T?.pronAddNewLabel || "単語、文章を追加 / Add a word or sentence"}</p>
       <textarea value={text} onChange={e=>setText(e.target.value)} rows={2}
         placeholder={T?.pronAddNewPlaceholder || "Type or paste a Japanese word or sentence..."}
         style={{ ...S.input, resize:"vertical", fontFamily:"inherit", marginBottom:10 }} />
       <div style={{ display:"flex", gap:8, flexWrap:"wrap" }}>
         <button onClick={handleAddPlain} disabled={!text.trim() || breaking}
-          style={{ ...S.btn, background:(!text.trim()||breaking)?"rgba(6,182,212,0.15)":`linear-gradient(135deg,${C.teal},#0891b2)`, color:(!text.trim()||breaking)?"#64748b":"#fff", padding:"7px 14px", fontSize:12 }}>
+          style={{ ...S.btn, background:(!text.trim()||breaking)?"rgba(6,182,212,0.15)":`linear-gradient(135deg,${C.teal},#0891b2)`, color:(!text.trim()||breaking)?"#64748b":"#fff", padding:"7px 14px", fontSize:fz(12) }}>
           ➕ {T?.pronAddBtn || "Add word/sentence"}
         </button>
         {showBreakBtn && (
           <button onClick={breakIntoPhrase} disabled={breaking}
-            style={{ ...S.btn, background:breaking?"rgba(168,85,247,0.1)":"rgba(168,85,247,0.15)", border:`1px solid rgba(168,85,247,0.3)`, color:C.purpleLight, padding:"7px 14px", fontSize:12 }}>
+            style={{ ...S.btn, background:breaking?"rgba(168,85,247,0.1)":"rgba(168,85,247,0.15)", border:`1px solid rgba(168,85,247,0.3)`, color:C.purpleLight, padding:"7px 14px", fontSize:fz(12) }}>
             {breaking ? `⏳ ${T?.pronBreaking || "Breaking down..."}` : (T?.pronBreakBtn || "🔍 Break into the phrase")}
           </button>
         )}
       </div>
-      {error && <p style={{ color:C.red, fontSize:11, marginTop:8 }}>{error}</p>}
+      {error && <p style={{ color:C.red, fontSize:fz(11), marginTop:8 }}>{error}</p>}
     </div>
   );
 }
@@ -17337,16 +17071,16 @@ function LessonBridgeCard({ T, issue }) {
   if (!ok) return null;
   return (
     <div style={{ background:"rgba(34,197,94,0.07)", border:"1px solid rgba(34,197,94,0.3)", borderRadius:10, padding:"10px 12px", marginTop:10 }}>
-      {issue && <p style={{ color:"#e2e8f0", fontSize:12, fontWeight:700, lineHeight:1.6, margin:"0 0 4px" }}>🎯 {issue}</p>}
-      <p style={{ color:"#bbf7d0", fontSize:12, lineHeight:1.6, margin:"0 0 8px" }}>{T.lessonBridgeAsk || "Want to practice this with a real teacher? Try a free trial lesson."}</p>
+      {issue && <p style={{ color:"#e2e8f0", fontSize:fz(12), fontWeight:700, lineHeight:1.6, margin:"0 0 4px" }}>🎯 {issue}</p>}
+      <p style={{ color:"#bbf7d0", fontSize:fz(12), lineHeight:1.6, margin:"0 0 8px" }}>{T.lessonBridgeAsk || "Want to practice this with a real teacher? Try a free trial lesson."}</p>
       <div style={{ display:"flex", alignItems:"center", gap:12, flexWrap:"wrap" }}>
         <a href="https://app.seitojapanese.online/trial-lesson.html" target="_blank" rel="noopener noreferrer"
           onClick={() => logFunnel(ACTIVE_USER_ID, "lesson_bridge_clicked")}
-          style={{ display:"inline-block", padding:"8px 16px", background:"linear-gradient(135deg,#22c55e,#16a34a)", color:"#fff", borderRadius:8, fontSize:12, fontWeight:800, textDecoration:"none" }}>
+          style={{ display:"inline-block", padding:"8px 16px", background:"linear-gradient(135deg,#22c55e,#16a34a)", color:"#fff", borderRadius:8, fontSize:fz(12), fontWeight:800, textDecoration:"none" }}>
           {T.lessonBridgeBtn || "Book a free trial lesson →"}
         </a>
         <button type="button" onClick={() => { try { localStorage.setItem(scopedKey(LESSON_BRIDGE_SNOOZE_KEY), String(Date.now())); } catch {} setHidden(true); }}
-          style={{ background:"none", border:"none", color:"#94a3b8", fontSize:11, cursor:"pointer", padding:0 }}>
+          style={{ background:"none", border:"none", color:"#94a3b8", fontSize:fz(11), cursor:"pointer", padding:0 }}>
           {T.skipForNow || "Skip for now"}
         </button>
       </div>
@@ -17401,31 +17135,31 @@ function PronunciationSayIt({ target, T }) {
 
   return (
     <div style={{ marginTop:12, paddingTop:12, borderTop:`1px solid ${C.border}` }}>
-      <p style={{ color:C.purpleLight, fontSize:12, fontWeight:700, margin:"0 0 4px" }}>🎤 {T.pronRecordPrompt || "Now say it out loud"}</p>
-      <p style={{ color:"#64748b", fontSize:11, lineHeight:1.6, margin:"0 0 8px" }}>{T.pronPauseVideoHint || "Pause the video first so only your voice is picked up."}</p>
-      <button onClick={toggle} style={{ display:"flex", alignItems:"center", gap:6, padding:"8px 14px", borderRadius:8, background:recording?"rgba(239,68,68,0.15)":"rgba(168,85,247,0.12)", border:`1px solid ${recording?"rgba(239,68,68,0.4)":"rgba(168,85,247,0.3)"}`, color:recording?"#f87171":C.purpleLight, fontSize:13, fontWeight:700, cursor:"pointer" }}>
+      <p style={{ color:C.purpleLight, fontSize:fz(12), fontWeight:700, margin:"0 0 4px" }}>🎤 {T.pronRecordPrompt || "Now say it out loud"}</p>
+      <p style={{ color:"#64748b", fontSize:fz(11), lineHeight:1.6, margin:"0 0 8px" }}>{T.pronPauseVideoHint || "Pause the video first so only your voice is picked up."}</p>
+      <button data-guide="pron-record" onClick={toggle} style={{ display:"flex", alignItems:"center", gap:6, padding:"8px 14px", borderRadius:8, background:recording?"rgba(239,68,68,0.15)":"rgba(168,85,247,0.12)", border:`1px solid ${recording?"rgba(239,68,68,0.4)":"rgba(168,85,247,0.3)"}`, color:recording?"#f87171":C.purpleLight, fontSize:fz(13), fontWeight:700, cursor:"pointer" }}>
         {recording ? `⏺ ${T.recordingInProgress || "Recording..."}` : `🎤 ${T.recordVoice || "Record"}`}
       </button>
-      {recording && transcript && <p style={{ color:"#94a3b8", fontSize:12, fontStyle:"italic", margin:"8px 0 0" }}>{transcript}</p>}
-      {!supported && <p style={{ color:C.red, fontSize:11, marginTop:6 }}>{IS_STORE_APP ? STORE_NO_VOICE_MSG : "Voice input isn't supported in this browser — try Chrome."}</p>}
+      {recording && transcript && <p style={{ color:"#94a3b8", fontSize:fz(12), fontStyle:"italic", margin:"8px 0 0" }}>{transcript}</p>}
+      {!supported && <p style={{ color:C.red, fontSize:fz(11), marginTop:6 }}>{IS_STORE_APP ? STORE_NO_VOICE_MSG : "Voice input isn't supported in this browser — try Chrome."}</p>}
 
       {match && !recording && (
         <div style={{ background:good?"rgba(34,197,94,0.06)":"rgba(239,68,68,0.06)", border:`1px solid ${good?"rgba(34,197,94,0.2)":"rgba(239,68,68,0.2)"}`, borderRadius:8, padding:"10px 12px", marginTop:10 }}>
           <div style={{ display:"flex", alignItems:"baseline", justifyContent:"space-between", gap:8, marginBottom:8 }}>
-            <p style={{ color:scoreColor, fontSize:20, fontWeight:800, margin:0 }}>{good ? "✅ " : ""}{match.score}%</p>
-            {best !== null && <p style={{ color:"#94a3b8", fontSize:11, margin:0 }}>{T.pronBestScore || "Best score"}: {best}%</p>}
+            <p style={{ color:scoreColor, fontSize:fz(20), fontWeight:800, margin:0 }}>{good ? "✅ " : ""}{match.score}%</p>
+            {best !== null && <p style={{ color:"#94a3b8", fontSize:fz(11), margin:0 }}>{T.pronBestScore || "Best score"}: {best}%</p>}
           </div>
-          {good && <p style={{ color:C.green, fontSize:13, fontWeight:700, margin:"0 0 8px" }}>{T.pronCorrect || "Correct! 🎉"}</p>}
-          <p style={{ color:C.amber, fontSize:11, fontWeight:700, margin:"0 0 3px" }}>{T.pronTargetLabel || "Target:"}</p>
-          <p style={{ fontSize:15, lineHeight:1.9, margin:"0 0 8px", letterSpacing:1 }}>
+          {good && <p style={{ color:C.green, fontSize:fz(13), fontWeight:700, margin:"0 0 8px" }}>{T.pronCorrect || "Correct! 🎉"}</p>}
+          <p style={{ color:C.amber, fontSize:fz(11), fontWeight:700, margin:"0 0 3px" }}>{T.pronTargetLabel || "Target:"}</p>
+          <p style={{ fontSize:fz(15), lineHeight:1.9, margin:"0 0 8px", letterSpacing:1 }}>
             {match.chars.map((ch, i) => (
               <span key={i} style={{ color:match.hit[i] ? C.green : "#f87171", textDecoration:match.hit[i] ? "none" : "underline" }}>{ch}</span>
             ))}
           </p>
-          <p style={{ color:C.amber, fontSize:11, fontWeight:700, margin:"0 0 3px" }}>{T.pronYourAttempt || "You said:"}</p>
-          <p style={{ color:"#e2e8f0", fontSize:13, margin:"0 0 8px" }}>{transcript}</p>
-          {!good && <p style={{ color:C.amber, fontSize:12, lineHeight:1.7, margin:"0 0 8px" }}>🐢 {T.pronSayAgainHint || "Slow the video down, listen to the model once more, then try saying it again."}</p>}
-          <button onClick={toggle} style={{ padding:"5px 12px", borderRadius:8, background:C.card, border:`1px solid ${C.border}`, color:"#94a3b8", fontSize:11, cursor:"pointer" }}>
+          <p style={{ color:C.amber, fontSize:fz(11), fontWeight:700, margin:"0 0 3px" }}>{T.pronYourAttempt || "You said:"}</p>
+          <p style={{ color:"#e2e8f0", fontSize:fz(13), margin:"0 0 8px" }}>{transcript}</p>
+          {!good && <p style={{ color:C.amber, fontSize:fz(12), lineHeight:1.7, margin:"0 0 8px" }}>🐢 {T.pronSayAgainHint || "Slow the video down, listen to the model once more, then try saying it again."}</p>}
+          <button onClick={toggle} style={{ padding:"5px 12px", borderRadius:8, background:C.card, border:`1px solid ${C.border}`, color:"#94a3b8", fontSize:fz(11), cursor:"pointer" }}>
             {T.pronTryAgain || "Try again"}
           </button>
         </div>
@@ -17440,14 +17174,14 @@ function PronunciationHeardLineCard({ line, T, lang, checkins, onRecord }) {
   return (
     <div style={{ ...S.card, borderLeft:`3px solid ${C.teal}` }}>
       <div style={{ display:"flex", alignItems:"flex-start", gap:8, marginBottom:10 }}>
-        <span style={{ color:C.teal, fontSize:13, flexShrink:0 }}>🎧</span>
-        <p style={{ color:"#f1f5f9", fontSize:14, lineHeight:1.8, margin:0, flex:1 }}>{line.text}</p>
+        <span style={{ color:C.teal, fontSize:fz(13), flexShrink:0 }}>🎧</span>
+        <p style={{ color:"#f1f5f9", fontSize:fz(14), lineHeight:1.8, margin:0, flex:1 }}>{line.text}</p>
       </div>
       <JLineTools text={line.text} lang={lang} T={T} />
       <PronunciationSayIt target={line.text} T={T} />
       <ComprehensionCheck itemId={itemId} checkins={checkins} onRecord={onRecord} T={T} />
       {notUnderstood && (
-        <p style={{ color:C.amber, fontSize:12, lineHeight:1.7, margin:"8px 0 0" }}>🐢 {T.pronSlowNo || "No problem. Slow the video down and listen to that part again — GAKU will write it down once more."}</p>
+        <p style={{ color:C.amber, fontSize:fz(12), lineHeight:1.7, margin:"8px 0 0" }}>🐢 {T.pronSlowNo || "No problem. Slow the video down and listen to that part again — GAKU will write it down once more."}</p>
       )}
     </div>
   );
@@ -17501,7 +17235,7 @@ function fetchKanjiReadings(ch) {
   KANJI_READING_CACHE[ch] = p;
   return p;
 }
-function CopyingDown({ T, injected }) {
+function CopyingDown({ T, injected, onStage }) {
   const [raw, setRaw] = useState(() => { try { return localStorage.getItem(scopedKey(COPY_STORAGE_KEY)) || ""; } catch { return ""; } });
   const [error, setError] = useState("");
   const [session, setSession] = useState(null); // { tokens:[{ch,w}], chars:[], truncated }
@@ -17512,6 +17246,7 @@ function CopyingDown({ T, injected }) {
   const [mistakeStroke, setMistakeStroke] = useState("");
   const [guide, setGuide] = useState(true);
   const [doneMistakes, setDoneMistakes] = useState(null);
+  useEffect(() => { if (onStage) onStage(!session ? "setup" : phase === "summary" ? "summary" : "write"); }, [session, phase]); // eslint-disable-line react-hooks/exhaustive-deps
   const boxRef = useRef(null);
   const writerRef = useRef(null);
   const [kanjiInfo, setKanjiInfo] = useState(null); // { ch, on, kun, meanings } for the current kanji
@@ -17612,22 +17347,22 @@ function CopyingDown({ T, injected }) {
   };
   const goPrev = () => { if (idx > 0) setIdx(idx - 1); };
 
-  const btn = (extra) => ({ ...S.btn, padding:"10px 14px", fontSize:12, ...extra });
+  const btn = (extra) => ({ ...S.btn, padding:"10px 14px", fontSize:fz(12), ...extra });
   const ghost = { background:"transparent", border:`1px solid ${C.border}`, color:"#94a3b8" };
   const fill = (s, vars) => Object.keys(vars).reduce((acc, k) => acc.split("{" + k + "}").join(String(vars[k])), s);
 
   if (!session) {
     return (
       <div>
-        <p style={{ color:"#39ff14", fontSize:12, lineHeight:1.7, marginBottom:12 }}>
+        <p style={{ color:"#39ff14", fontSize:fz(12), lineHeight:1.7, marginBottom:12 }}>
           {T.copyDesc || "Paste a Japanese sentence and copy it one character at a time. Write each stroke with your finger or mouse — GAKU checks the stroke order and shape and shows you the correct way to write it."}
         </p>
         <label style={S.label}>{(T.copyLabel || "Text to copy").toUpperCase()}</label>
-        <textarea value={raw} onChange={e => { setRaw(e.target.value.slice(0, 600)); setError(""); }}
+        <textarea data-guide="write-text" value={raw} onChange={e => { setRaw(e.target.value.slice(0, 600)); setError(""); }}
           placeholder={T.copyPlaceholder || "Paste Japanese text here (up to 30 characters are practiced at a time)…"} rows={4}
           style={{ ...S.input, resize:"vertical", lineHeight:1.7, marginBottom:12, fontFamily:"inherit" }} />
-        {error && <p style={{ color:"#f87171", fontSize:12, margin:"0 0 10px" }}>{error}</p>}
-        <button onClick={begin} style={{ ...S.btn, width:"100%", background:`linear-gradient(135deg,${C.teal},#0891b2)`, color:"#fff" }}>
+        {error && <p style={{ color:"#f87171", fontSize:fz(12), margin:"0 0 10px" }}>{error}</p>}
+        <button data-guide="write-start" onClick={begin} style={{ ...S.btn, width:"100%", background:`linear-gradient(135deg,${C.teal},#0891b2)`, color:"#fff" }}>
           ✍️ {T.copyStartBtn || "Start writing"}
         </button>
       </div>
@@ -17640,15 +17375,15 @@ function CopyingDown({ T, injected }) {
     const weak = session.chars.map((ch, i) => ({ ch, i })).filter(x => typeof results[x.i] === "number" && results[x.i] > 0);
     return (
       <div style={{ textAlign:"center" }}>
-        <p style={{ color:"#f1f5f9", fontSize:18, fontWeight:800, margin:"4px 0 8px" }}>{T.copySummaryTitle || "🎉 Nice work!"}</p>
-        <p style={{ color:C.green, fontSize:14, fontWeight:700, margin:"0 0 14px" }}>{fill(T.copySummaryScore || "{ok} of {total} characters with no mistakes", { ok: okCount, total })}</p>
+        <p style={{ color:"#f1f5f9", fontSize:fz(18), fontWeight:800, margin:"4px 0 8px" }}>{T.copySummaryTitle || "🎉 Nice work!"}</p>
+        <p style={{ color:C.green, fontSize:fz(14), fontWeight:700, margin:"0 0 14px" }}>{fill(T.copySummaryScore || "{ok} of {total} characters with no mistakes", { ok: okCount, total })}</p>
         {weak.length > 0 && (
           <div style={{ marginBottom:14 }}>
-            <p style={{ color:"#64748b", fontSize:11, fontWeight:700, letterSpacing:1, margin:"0 0 8px" }}>{(T.copyWeak || "Practice these again").toUpperCase()}</p>
+            <p style={{ color:"#64748b", fontSize:fz(11), fontWeight:700, letterSpacing:1, margin:"0 0 8px" }}>{(T.copyWeak || "Practice these again").toUpperCase()}</p>
             <div style={{ display:"flex", gap:8, justifyContent:"center", flexWrap:"wrap" }}>
               {weak.map(x => (
                 <button key={x.i} onClick={() => { setIdx(x.i); setPhase("write"); }}
-                  style={{ width:48, height:48, fontSize:24, borderRadius:10, border:"1.5px solid rgba(251,191,36,0.6)", background:"rgba(251,191,36,0.1)", color:"#fbbf24", cursor:"pointer" }}>{x.ch}</button>
+                  style={{ width:48, height:48, fontSize:fz(24), borderRadius:10, border:"1.5px solid rgba(251,191,36,0.6)", background:"rgba(251,191,36,0.1)", color:"#fbbf24", cursor:"pointer" }}>{x.ch}</button>
               ))}
             </div>
           </div>
@@ -17668,19 +17403,19 @@ function CopyingDown({ T, injected }) {
     <div>
       <div style={{ background:"#0f172a", border:`1px solid ${C.border}`, borderRadius:12, padding:"10px 12px", marginBottom:10, lineHeight:2, wordBreak:"break-all" }}>
         {session.tokens.map((t, i) => (
-          <span key={i} style={t.w === null ? { color:"#64748b", fontSize:16 } :
-            { fontSize:20, padding:"0 1px", borderRadius:4,
+          <span key={i} style={t.w === null ? { color:"#64748b", fontSize:fz(16) } :
+            { fontSize:fz(20), padding:"0 1px", borderRadius:4,
               color: t.w === idx ? "#0f172a" : (results[t.w] === 0 ? C.green : (typeof results[t.w] === "number" ? "#fbbf24" : "#cbd5e1")),
               background: t.w === idx ? C.teal : "transparent", fontWeight: t.w === idx ? 800 : 400 }}>{t.ch}</span>
         ))}
       </div>
-      {session.truncated && <p style={{ color:"#94a3b8", fontSize:11, margin:"0 0 8px" }}>{fill(T.copyTooLong || "Only the first {n} characters are practiced at a time.", { n: COPY_MAX_CHARS })}</p>}
-      <p style={{ color:"#94a3b8", fontSize:12, fontWeight:700, margin:"0 0 8px", textAlign:"center" }}>{fill(T.copyCharOf || "Character {current} of {total}", { current: idx + 1, total: session.chars.length })}</p>
+      {session.truncated && <p style={{ color:"#94a3b8", fontSize:fz(11), margin:"0 0 8px" }}>{fill(T.copyTooLong || "Only the first {n} characters are practiced at a time.", { n: COPY_MAX_CHARS })}</p>}
+      <p style={{ color:"#94a3b8", fontSize:fz(12), fontWeight:700, margin:"0 0 8px", textAlign:"center" }}>{fill(T.copyCharOf || "Character {current} of {total}", { current: idx + 1, total: session.chars.length })}</p>
 
       <div style={{ display:"flex", justifyContent:"center", marginBottom:10 }}>
         <div style={{ position:"relative", width:size, height:size, borderRadius:12, border:`1.5px solid ${C.border}`, background:"#0f172a", backgroundImage:`${gridLine("to right")}, ${gridLine("to bottom")}`, touchAction:"none", userSelect:"none", WebkitUserSelect:"none" }}>
           <div ref={boxRef} style={{ width:size, height:size, display: status === "nodata" ? "none" : "block", touchAction:"none" }} />
-          {status === "loading" && <p style={{ position:"absolute", inset:0, display:"flex", alignItems:"center", justifyContent:"center", color:"#64748b", fontSize:12, margin:0, pointerEvents:"none" }}>{T.copyLoading || "Loading…"}</p>}
+          {status === "loading" && <p style={{ position:"absolute", inset:0, display:"flex", alignItems:"center", justifyContent:"center", color:"#64748b", fontSize:fz(12), margin:0, pointerEvents:"none" }}>{T.copyLoading || "Loading…"}</p>}
           {status === "nodata" && <div style={{ position:"absolute", inset:0, display:"flex", alignItems:"center", justifyContent:"center", fontSize:Math.round(size * 0.6), color:"#f1f5f9", fontFamily:"'Noto Serif JP','Noto Sans JP',serif" }}>{cur}</div>}
         </div>
       </div>
@@ -17688,24 +17423,24 @@ function CopyingDown({ T, injected }) {
       {kanjiInfo && kanjiInfo.ch === cur && (kanjiInfo.on.length > 0 || kanjiInfo.kun.length > 0) && (
         <div style={{ background:"rgba(6,182,212,0.07)", border:`1px solid ${C.border}`, borderRadius:12, padding:"10px 14px", marginBottom:10, textAlign:"left" }}>
           {kanjiInfo.on.length > 0 && (
-            <p style={{ margin:"0 0 4px", fontSize:13, lineHeight:1.7, color:"#e2e8f0" }}>
+            <p style={{ margin:"0 0 4px", fontSize:fz(13), lineHeight:1.7, color:"#e2e8f0" }}>
               <span style={{ color:C.teal, fontWeight:800 }}>音読み (On)</span>　{kanjiInfo.on.join("、")}
             </p>
           )}
           {kanjiInfo.kun.length > 0 && (
-            <p style={{ margin:0, fontSize:13, lineHeight:1.7, color:"#e2e8f0" }}>
+            <p style={{ margin:0, fontSize:fz(13), lineHeight:1.7, color:"#e2e8f0" }}>
               <span style={{ color:C.amber, fontWeight:800 }}>訓読み (Kun)</span>　{kanjiInfo.kun.join("、")}
             </p>
           )}
-          {kanjiInfo.meanings.length > 0 && <p style={{ margin:"4px 0 0", fontSize:11, color:"#64748b" }}>{kanjiInfo.meanings.join(", ")}</p>}
+          {kanjiInfo.meanings.length > 0 && <p style={{ margin:"4px 0 0", fontSize:fz(11), color:"#64748b" }}>{kanjiInfo.meanings.join(", ")}</p>}
         </div>
       )}
 
       <div style={{ minHeight:44, textAlign:"center", marginBottom:10 }}>
-        {status === "nodata" && <p style={{ color:"#fbbf24", fontSize:12, lineHeight:1.6, margin:0 }}>{T.copyNoData || "No stroke data for this character. Look at it carefully, copy it on paper, then tap Next."}</p>}
-        {status === "ready" && doneMistakes === 0 && <p style={{ color:C.green, fontSize:13, fontWeight:700, margin:0 }}>{T.copyPerfect || "✅ Perfect! Correct stroke order and shape."}</p>}
-        {status === "ready" && doneMistakes !== null && doneMistakes > 0 && <p style={{ color:"#fbbf24", fontSize:13, lineHeight:1.6, margin:0 }}>{fill(T.copyResultN || "Finished with {n} mistake(s). Try again for a perfect score!", { n: doneMistakes })}</p>}
-        {status === "ready" && doneMistakes === null && mistakeStroke && <p style={{ color:"#f87171", fontSize:12, lineHeight:1.6, margin:0 }}>{fill(T.copyMistake || "Stroke {n} wasn't right. Check the order and shape — tap “Watch stroke order” if you need help.", { n: mistakeStroke })}</p>}
+        {status === "nodata" && <p style={{ color:"#fbbf24", fontSize:fz(12), lineHeight:1.6, margin:0 }}>{T.copyNoData || "No stroke data for this character. Look at it carefully, copy it on paper, then tap Next."}</p>}
+        {status === "ready" && doneMistakes === 0 && <p style={{ color:C.green, fontSize:fz(13), fontWeight:700, margin:0 }}>{T.copyPerfect || "✅ Perfect! Correct stroke order and shape."}</p>}
+        {status === "ready" && doneMistakes !== null && doneMistakes > 0 && <p style={{ color:"#fbbf24", fontSize:fz(13), lineHeight:1.6, margin:0 }}>{fill(T.copyResultN || "Finished with {n} mistake(s). Try again for a perfect score!", { n: doneMistakes })}</p>}
+        {status === "ready" && doneMistakes === null && mistakeStroke && <p style={{ color:"#f87171", fontSize:fz(12), lineHeight:1.6, margin:0 }}>{fill(T.copyMistake || "Stroke {n} wasn't right. Check the order and shape — tap “Watch stroke order” if you need help.", { n: mistakeStroke })}</p>}
       </div>
 
       {status !== "nodata" && (
@@ -17720,7 +17455,7 @@ function CopyingDown({ T, injected }) {
         <button onClick={goNext} style={btn({ background:`linear-gradient(135deg,${C.teal},#0891b2)`, color:"#fff" })}>{isLast ? (T.copyFinish || "Finish") : (T.copyNext || "Next") + " ▶"}</button>
         <button onClick={reset} style={btn(ghost)}>{T.copyNewText || "New text"}</button>
       </div>
-      <p style={{ color:"#475569", fontSize:10, textAlign:"center", margin:"14px 0 0" }}>Stroke data: animCJK / Make Me a Hanzi (Arphic Public License, LGPL)</p>
+      <p style={{ color:"#475569", fontSize:fz(10), textAlign:"center", margin:"14px 0 0" }}>Stroke data: animCJK / Make Me a Hanzi (Arphic Public License, LGPL)</p>
     </div>
   );
 }
@@ -17764,44 +17499,44 @@ function WritingVocabPicker({ T, onUse, mode }) {
     if (ok) { setCopied(true); setTimeout(() => setCopied(false), 1800); }
   };
   const useWords = () => { if (chosen.length) onUse(chosen.map(c => c.word)); };
-  const small = { padding:"6px 10px", borderRadius:8, fontSize:11, fontWeight:700, cursor:"pointer", background:"transparent", border:`1px solid ${C.border}`, color:"#94a3b8" };
+  const small = { padding:"6px 10px", borderRadius:8, fontSize:fz(11), fontWeight:700, cursor:"pointer", background:"transparent", border:`1px solid ${C.border}`, color:"#94a3b8" };
   return (
     <div style={{ marginBottom:14, border:`1px solid ${C.border}`, borderRadius:12, background:"rgba(6,182,212,0.04)" }}>
-      <button onClick={() => setOpen(o => !o)} style={{ width:"100%", display:"flex", justifyContent:"space-between", alignItems:"center", padding:"11px 14px", background:"none", border:"none", color:C.teal, fontSize:13, fontWeight:700, cursor:"pointer", textAlign:"left" }}>
+      <button data-guide="write-vocab-toggle" onClick={() => setOpen(o => !o)} style={{ width:"100%", display:"flex", justifyContent:"space-between", alignItems:"center", padding:"11px 14px", background:"none", border:"none", color:C.teal, fontSize:fz(13), fontWeight:700, cursor:"pointer", textAlign:"left" }}>
         <span>📚 {T.writeVocabTitle || "Choose words from my Vocabulary"}</span><span>{open ? "▲" : "▼"}</span>
       </button>
       {open && (
         <div style={{ padding:"0 14px 14px" }}>
           <label style={S.label}>{(T.writeVocabFolder || "Folder").toUpperCase()}</label>
-          <select value={active} onChange={e => changeFolder(e.target.value)} style={{ ...S.input, marginBottom:10 }}>
+          <select data-guide="write-vocab-folder" value={active} onChange={e => changeFolder(e.target.value)} style={{ ...S.input, marginBottom:10 }}>
             {folderNames.map(n => <option key={n} value={n}>{(n === "Your Vocabulary" ? (T.yourVocabSaved || "Your Vocabulary") : n)} ({data.cards.filter(c => c.folder === n).length})</option>)}
           </select>
           {cards.length === 0 ? (
-            <p style={{ color:"#64748b", fontSize:12, margin:"4px 0 0" }}>{T.writeVocabEmpty || "No words in this folder yet. Save words to it from the Vocabulary tab first."}</p>
+            <p style={{ color:"#64748b", fontSize:fz(12), margin:"4px 0 0" }}>{T.writeVocabEmpty || "No words in this folder yet. Save words to it from the Vocabulary tab first."}</p>
           ) : (<>
             <div style={{ display:"flex", gap:8, alignItems:"center", marginBottom:8, flexWrap:"wrap" }}>
               <button onClick={() => { const all = {}; cards.forEach((c, i) => { all[keyOf(c, i)] = true; }); setPicked(all); }} style={small}>{T.writeVocabAll || "Select all"}</button>
               <button onClick={() => setPicked({})} style={small}>{T.writeVocabClear || "Clear"}</button>
               <button onClick={copyWords} style={{ ...small, color:C.teal, borderColor:"rgba(6,182,212,0.4)" }}>{copied ? (T.writeVocabCopied || "✓ Copied!") : "📋 " + (T.writeVocabCopy || "Copy")}</button>
-              <span style={{ color:"#94a3b8", fontSize:11 }}>{fill(T.writeVocabCount || "{n} selected", { n: chosen.length })}</span>
+              <span style={{ color:"#94a3b8", fontSize:fz(11) }}>{fill(T.writeVocabCount || "{n} selected", { n: chosen.length })}</span>
             </div>
-            <div style={{ maxHeight:200, overflowY:"auto", display:"flex", flexDirection:"column", gap:6, marginBottom:10 }}>
+            <div data-guide="write-vocab-words" style={{ maxHeight:200, overflowY:"auto", display:"flex", flexDirection:"column", gap:6, marginBottom:10 }}>
               {cards.map((c, i) => {
                 const k = keyOf(c, i); const on = !!picked[k];
                 return (
                   <div key={k} onClick={() => setPicked(p => ({ ...p, [k]: !p[k] }))}
                     style={{ display:"flex", alignItems:"center", gap:10, padding:"8px 10px", borderRadius:10, textAlign:"left", cursor:"pointer",
                       border:`1.5px solid ${on ? C.teal : C.border}`, background:on ? "rgba(6,182,212,0.12)" : C.card, color:"#f1f5f9" }}>
-                    <span style={{ color:on ? C.teal : "#475569", fontSize:15 }}>{on ? "☑" : "☐"}</span>
+                    <span style={{ color:on ? C.teal : "#475569", fontSize:fz(15) }}>{on ? "☑" : "☐"}</span>
                     {/* Words are plain selectable text: long-press / drag to copy a single word */}
-                    <span onClick={e => { if (String(window.getSelection && window.getSelection()).length) e.stopPropagation(); }} style={{ fontSize:15, fontWeight:700, userSelect:"text", WebkitUserSelect:"text", cursor:"text" }}>{c.word}</span>
-                    {c.reading && c.reading !== c.word && <span style={{ color:"#94a3b8", fontSize:12, userSelect:"text", WebkitUserSelect:"text" }}>{c.reading}</span>}
-                    {c.meaning && <span style={{ color:"#64748b", fontSize:11, marginLeft:"auto", maxWidth:"40%", overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{c.meaning}</span>}
+                    <span onClick={e => { if (String(window.getSelection && window.getSelection()).length) e.stopPropagation(); }} style={{ fontSize:fz(15), fontWeight:700, userSelect:"text", WebkitUserSelect:"text", cursor:"text" }}>{c.word}</span>
+                    {c.reading && c.reading !== c.word && <span style={{ color:"#94a3b8", fontSize:fz(12), userSelect:"text", WebkitUserSelect:"text" }}>{c.reading}</span>}
+                    {c.meaning && <span style={{ color:"#64748b", fontSize:fz(11), marginLeft:"auto", maxWidth:"40%", overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{c.meaning}</span>}
                   </div>
                 );
               })}
             </div>
-            <button onClick={useWords} disabled={!chosen.length}
+            <button data-guide="write-vocab-use" onClick={useWords} disabled={!chosen.length}
               style={{ ...S.btn, width:"100%", background:chosen.length ? `linear-gradient(135deg,${C.teal},#0891b2)` : "#1e293b", color:chosen.length ? "#fff" : "#475569" }}>
               {mode === "copy" ? (T.writeVocabUseCopy || "Use these words for Copying down") : (T.writeVocabUseQ || "Use these words in a writing question")}
             </button>
@@ -17811,7 +17546,7 @@ function WritingVocabPicker({ T, onUse, mode }) {
     </div>
   );
 }
-function WritingPractice({ form }) {
+function WritingPractice({ form, helpAuto = true }) {
   const lang = form?.preferredLang || "English";
   const T = useUITranslations(lang);
   const [mode, setMode] = useState("question");
@@ -17821,6 +17556,7 @@ function WritingPractice({ form }) {
   const [error, setError] = useState("");
   const [result, setResult] = useState(null); // { fits, feedback, model }
   const [injected, setInjected] = useState(null); // { text, n } words picked from Vocabulary for Copying down
+  const [copyStage, setCopyStage] = useState("setup"); // reported by CopyingDown: setup | write | summary
   const useVocabWords = (words) => {
     if (mode === "copy") { setInjected({ text: words.join("、"), n: Date.now() }); return; }
     const list = words.join("、");
@@ -17905,42 +17641,45 @@ Respond ONLY with valid JSON, no markdown, no backticks:
   const newQuestion = () => { setQuestion(""); setAnswer(""); setResult(null); setError(""); };
 
   const modeBtn = (id, label, disabled) => (
-    <button key={id} disabled={disabled} onClick={() => !disabled && setMode(id)}
-      style={{ flex:1, padding:"10px 8px", borderRadius:10, fontSize:12, fontWeight:700, cursor:disabled?"not-allowed":"pointer",
+    <button key={id} data-guide={(mode===id?"write-mode-active-":"write-mode-")+id} disabled={disabled} onClick={() => !disabled && setMode(id)}
+      style={{ flex:1, padding:"10px 8px", borderRadius:10, fontSize:fz(12), fontWeight:700, cursor:disabled?"not-allowed":"pointer",
         border:`1.5px solid ${mode===id?C.teal:C.border}`, background:mode===id?"rgba(6,182,212,0.12)":C.card,
         color:disabled?"#475569":(mode===id?C.teal:"#94a3b8"), opacity:disabled?0.7:1 }}>
       {label}{disabled ? ` (${T.writeSoon || "Coming soon"})` : ""}
     </button>
   );
 
+  const helpId = mode === "copy" ? (copyStage === "setup" ? "res_writing_copy" : "res_writing_copy_write") : "res_writing";
   return (
     <div>
+      <SectionHelp id={helpId} lang={lang} autoOpen={helpAuto}
+        onAction={(helpId === "res_writing_copy_write" || helpId === "res_writing") ? (() => { try { window.dispatchEvent(new CustomEvent("gaku_open_mode_picker")); } catch {} }) : undefined} />
       <div style={{ ...S.card, marginBottom:16 }}>
-        <p style={{ color:C.teal, fontSize:12, fontWeight:700, letterSpacing:1, marginBottom:10 }}>✍️ {T.writeTitle || "Writing Practice"}</p>
+        <p style={{ color:C.teal, fontSize:fz(12), fontWeight:700, letterSpacing:1, marginBottom:10 }}>✍️ {T.writeTitle || "Writing Practice"}</p>
         <div style={{ display:"flex", gap:8, marginBottom:12 }}>
           {modeBtn("copy", "📝 " + (T.writeModeCopy || "Copying down"), false)}
           {modeBtn("question", "❓ " + (T.writeModeQuestion || "Questions"), false)}
         </div>
         <WritingVocabPicker T={T} mode={mode} onUse={useVocabWords} />
-        {mode === "copy" && <CopyingDown T={T} injected={injected} />}
+        {mode === "copy" && <CopyingDown T={T} injected={injected} onStage={setCopyStage} />}
         {mode === "question" && (<>
-        <p style={{ color:"#39ff14", fontSize:12, lineHeight:1.7, marginBottom:12 }}>
+        <p style={{ color:"#39ff14", fontSize:fz(12), lineHeight:1.7, marginBottom:12 }}>
           {T.writeQDesc || "Paste a writing question you found online (an essay prompt, a JLPT-style question, an email task…). Write your answer in Japanese and GAKU checks it against the question."}
         </p>
 
         <label style={S.label}>{(T.writeQLabel || "THE QUESTION").toUpperCase()}</label>
-        <textarea value={question} onChange={e => { setQuestion(e.target.value.slice(0, 3000)); setResult(null); }}
+        <textarea data-guide="write-question" value={question} onChange={e => { setQuestion(e.target.value.slice(0, 3000)); setResult(null); }}
           placeholder={T.writeQPlaceholder || "Paste the question here…"} rows={4}
           style={{ ...S.input, resize:"vertical", lineHeight:1.6, marginBottom:12, fontFamily:"inherit" }} />
 
         <label style={S.label}>{(T.writeALabel || "YOUR ANSWER").toUpperCase()}</label>
-        <textarea value={answer} onChange={e => { setAnswer(e.target.value.slice(0, 1500)); setResult(null); }}
+        <textarea data-guide="write-answer" value={answer} onChange={e => { setAnswer(e.target.value.slice(0, 1500)); setResult(null); }}
           placeholder={T.writeAPlaceholder || "Type your answer in Japanese…"} rows={6}
           style={{ ...S.input, resize:"vertical", lineHeight:1.7, marginBottom:12, fontFamily:"inherit" }} />
 
-        {error && <p style={{ color:"#f87171", fontSize:12, margin:"0 0 10px" }}>{error}</p>}
+        {error && <p style={{ color:"#f87171", fontSize:fz(12), margin:"0 0 10px" }}>{error}</p>}
         <div style={{ display:"flex", gap:8 }}>
-          <button onClick={check} disabled={loading}
+          <button data-guide="write-check" onClick={check} disabled={loading}
             style={{ ...S.btn, flex:1, background:`linear-gradient(135deg,${C.teal},#0891b2)`, color:"#fff", opacity:loading?0.7:1 }}>
             {loading ? (T.writeChecking || "Checking…") : (T.writeCheckBtn || "Check my answer")}
           </button>
@@ -17956,20 +17695,20 @@ Respond ONLY with valid JSON, no markdown, no backticks:
 
       {mode === "question" && result && (
         <div style={{ ...S.card, marginBottom:16, border:`1.5px solid ${result.fits ? "rgba(34,197,94,0.5)" : "rgba(251,191,36,0.5)"}` }}>
-          <p style={{ color:result.fits ? C.green : "#fbbf24", fontSize:14, fontWeight:800, margin:"0 0 10px" }}>
+          <p style={{ color:result.fits ? C.green : "#fbbf24", fontSize:fz(14), fontWeight:800, margin:"0 0 10px" }}>
             {result.fits ? (T.writeCorrect || "✅ Your answer fits the question!") : (T.writeNotQuite || "Not quite — your answer doesn't match the question yet.")}
           </p>
-          <p style={{ color:"#64748b", fontSize:11, fontWeight:700, letterSpacing:1, margin:"0 0 4px" }}>{(T.writeFeedbackLabel || "Feedback").toUpperCase()}</p>
-          <p style={{ color:"#e2e8f0", fontSize:13, lineHeight:1.8, margin:"0 0 14px", whiteSpace:"pre-wrap" }}>{result.feedback}</p>
+          <p style={{ color:"#64748b", fontSize:fz(11), fontWeight:700, letterSpacing:1, margin:"0 0 4px" }}>{(T.writeFeedbackLabel || "Feedback").toUpperCase()}</p>
+          <p style={{ color:"#e2e8f0", fontSize:fz(13), lineHeight:1.8, margin:"0 0 14px", whiteSpace:"pre-wrap" }}>{result.feedback}</p>
           {!result.fits && result.model && (
             <div style={{ background:"rgba(6,182,212,0.08)", border:`1px solid ${C.border}`, borderRadius:12, padding:"12px 14px" }}>
-              <p style={{ color:C.teal, fontSize:11, fontWeight:700, letterSpacing:1, margin:"0 0 6px" }}>{(T.writeModelLabel || "Model answer").toUpperCase()}</p>
-              <p style={{ color:"#f1f5f9", fontSize:15, lineHeight:1.9, margin:0, whiteSpace:"pre-wrap" }}>{result.model}</p>
+              <p style={{ color:C.teal, fontSize:fz(11), fontWeight:700, letterSpacing:1, margin:"0 0 6px" }}>{(T.writeModelLabel || "Model answer").toUpperCase()}</p>
+              <p style={{ color:"#f1f5f9", fontSize:fz(15), lineHeight:1.9, margin:0, whiteSpace:"pre-wrap" }}>{result.model}</p>
               <JLineTools text={result.model} lang={lang} T={T} />
             </div>
           )}
           <button onClick={() => setResult(null)}
-            style={{ ...S.btn, marginTop:12, background:"transparent", border:`1px solid ${C.border}`, color:"#94a3b8", fontSize:12, padding:"9px 14px" }}>
+            style={{ ...S.btn, marginTop:12, background:"transparent", border:`1px solid ${C.border}`, color:"#94a3b8", fontSize:fz(12), padding:"9px 14px" }}>
             {T.writeTryAgain || "Edit and try again"}
           </button>
         </div>
@@ -18071,17 +17810,17 @@ function PronunciationListenAlong({ form, onLevelUp }) {
   return (
     <div>
       <div style={{ ...S.card, marginBottom:16 }}>
-        <p style={{ color:C.teal, fontSize:12, fontWeight:700, letterSpacing:1, marginBottom:6 }}>🗣️ {T.pronTitle || "Pronunciation Practice"}</p>
-        <p style={{ color:"#39ff14", fontSize:12, lineHeight:1.7, marginBottom:10 }}>
+        <p style={{ color:C.teal, fontSize:fz(12), fontWeight:700, letterSpacing:1, marginBottom:6 }}>🗣️ {T.pronTitle || "Listening & Pronunciation"}</p>
+        <p style={{ color:"#39ff14", fontSize:fz(12), lineHeight:1.7, marginBottom:10 }}>
           {T.pronListenDesc || "Play a YouTube or any video with the sound on near your mic. GAKU listens, writes down what it hears line by line, and helps you understand it with furigana, romaji and translation."}
         </p>
         <TabAudioListenBlock tab={tab} T={T} onBeforeStart={() => { if (listening) toggleListening(); }} />
-        <button onClick={toggleListening} style={{ display:"flex", alignItems:"center", justifyContent:"center", gap:8, width:"100%", padding:"12px 12px", borderRadius:10, border:`1px solid ${listening?"rgba(239,68,68,0.4)":"rgba(6,182,212,0.35)"}`, background:listening?"rgba(239,68,68,0.12)":"rgba(6,182,212,0.1)", color:listening?"#f87171":C.teal, fontSize:14, fontWeight:700, cursor:"pointer" }}>
+        <button data-guide="conv-listen" onClick={toggleListening} style={{ display:"flex", alignItems:"center", justifyContent:"center", gap:8, width:"100%", padding:"12px 12px", borderRadius:10, border:`1px solid ${listening?"rgba(239,68,68,0.4)":"rgba(6,182,212,0.35)"}`, background:listening?"rgba(239,68,68,0.12)":"rgba(6,182,212,0.1)", color:listening?"#f87171":C.teal, fontSize:fz(14), fontWeight:700, cursor:"pointer" }}>
           {listening ? `⏺ ${T.convListenStop || "Stop listening"}` : `🎤 ${T.convListenStart || "Start listening"}`}
         </button>
-        {!recogSupported && <p style={{ color:C.red, fontSize:11, marginTop:8 }}>{IS_STORE_APP ? STORE_NO_VOICE_MSG : (T.convListenUnsupported || "Live listening isn't supported in this browser — try Chrome on desktop or Android.")}</p>}
+        {!recogSupported && <p style={{ color:C.red, fontSize:fz(11), marginTop:8 }}>{IS_STORE_APP ? STORE_NO_VOICE_MSG : (T.convListenUnsupported || "Live listening isn't supported in this browser — try Chrome on desktop or Android.")}</p>}
         {listening && (
-          <p style={{ color:"#94a3b8", fontSize:12, marginTop:10, fontStyle:"italic", minHeight:16 }}>
+          <p style={{ color:"#94a3b8", fontSize:fz(12), marginTop:10, fontStyle:"italic", minHeight:16 }}>
             {interimText || (T.convListening || "Listening…")}
           </p>
         )}
@@ -18090,14 +17829,14 @@ function PronunciationListenAlong({ form, onLevelUp }) {
       {heardLines.length > 0 && (
         <>
           <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:12 }}>
-            <p style={{ color:C.teal, fontSize:12, fontWeight:700, letterSpacing:1, margin:0 }}>
+            <p style={{ color:C.teal, fontSize:fz(12), fontWeight:700, letterSpacing:1, margin:0 }}>
               {T.convHeardTitle || "What GAKU heard"}
             </p>
-            <button onClick={handleClear} style={{ ...S.btn, padding:"6px 12px", fontSize:11, background:C.card, border:`1px solid ${C.border}`, color:"#94a3b8" }}>
+            <button onClick={handleClear} style={{ ...S.btn, padding:"6px 12px", fontSize:fz(11), background:C.card, border:`1px solid ${C.border}`, color:"#94a3b8" }}>
               {T.convClearBtn || "🗑 Clear"}
             </button>
           </div>
-          <p style={{ color:C.amber, fontSize:12, lineHeight:1.7, margin:"0 0 12px" }}>
+          <p style={{ color:C.amber, fontSize:fz(12), lineHeight:1.7, margin:"0 0 12px" }}>
             🐢 {T.pronSlowTip || "Can't catch it? Slow the video down (for example YouTube speed 0.5× or 0.75×) and listen again. Your teacher is the video — GAKU just writes it down."}
           </p>
           {pronunciationCheck.eligible && <LevelUpOffer T={T} currentLevel={form.jlpt} onConfirm={onLevelUp} onDismiss={pronunciationCheck.dismiss} />}
@@ -18217,7 +17956,7 @@ Respond ONLY with a valid JSON array of strings, no markdown, no backticks:
       <div>
         {savedSet && (
           <div style={{ ...S.card, marginBottom:16, borderLeft:`3px solid ${C.teal}` }}>
-            <p style={{ color:C.teal, fontSize:12, fontWeight:700, margin:"0 0 8px" }}>{T.savedSetFound || "You have a saved study set from before."}</p>
+            <p style={{ color:C.teal, fontSize:fz(12), fontWeight:700, margin:"0 0 8px" }}>{T.savedSetFound || "You have a saved study set from before."}</p>
             <div style={{ display:"flex", gap:8 }}>
               <button onClick={handleResumeSaved} style={{ ...S.btn, flex:1, background:`linear-gradient(135deg,${C.teal},#0891b2)`, color:"#fff" }}>
                 {T.resumeStudySet || "▶ Resume study set"}
@@ -18229,20 +17968,20 @@ Respond ONLY with a valid JSON array of strings, no markdown, no backticks:
           </div>
         )}
         <div style={{ ...S.card, marginBottom:16 }}>
-          <p style={{ color:C.teal, fontSize:12, fontWeight:700, letterSpacing:1, marginBottom:6 }}>🗣️ {T.pronTitle || "Pronunciation Practice"}</p>
-          <p style={{ color:"#39ff14", fontSize:12, lineHeight:1.7, marginBottom:14 }}>
+          <p style={{ color:C.teal, fontSize:fz(12), fontWeight:700, letterSpacing:1, marginBottom:6 }}>🗣️ {T.pronTitle || "Listening & Pronunciation"}</p>
+          <p style={{ color:"#39ff14", fontSize:fz(12), lineHeight:1.7, marginBottom:14 }}>
             {T.pronDesc || "Paste any Japanese text — an article, video subtitles, a song, your own notes — just like Create From Content. GAKU will pull out natural sentences and phrases for you to read aloud (or listen and repeat), then check how close your spoken attempt was."}
           </p>
           <label style={{ ...S.label, color:"#ffffff" }}>{T.subtitlesSourceLabel || "Video title / source (optional)"}</label>
           <input value={sourceTitle} onChange={e=>setSourceTitle(e.target.value)} placeholder={T.subtitlesSourcePlaceholder || "e.g. NHK news 7/2"} style={{ ...S.input, marginBottom:12 }} />
           <label style={{ ...S.label, color:"#ffffff" }}>{T.pronPasteLabel || "Paste Japanese text here"}</label>
-          <textarea value={raw} onChange={e=>setRaw(e.target.value)} rows={10}
+          <textarea data-guide="pron-text" value={raw} onChange={e=>setRaw(e.target.value)} rows={10}
             placeholder={T.subtitlesPastePlaceholder || "Paste plain text or an .srt file's contents — timestamps and cue numbers are removed automatically."}
             style={{ ...S.input, resize:"vertical", fontFamily:"inherit", lineHeight:1.7, marginBottom:14 }} />
-          <button onClick={generate} disabled={loading || !raw.trim()} style={{ ...S.btn, width:"100%", background:(loading||!raw.trim())?"rgba(6,182,212,0.15)":`linear-gradient(135deg,${C.teal},#0891b2)`, color:(loading||!raw.trim())?"#64748b":"#fff" }}>
+          <button data-guide="pron-generate" onClick={generate} disabled={loading || !raw.trim()} style={{ ...S.btn, width:"100%", background:(loading||!raw.trim())?"rgba(6,182,212,0.15)":`linear-gradient(135deg,${C.teal},#0891b2)`, color:(loading||!raw.trim())?"#64748b":"#fff" }}>
             {loading ? `⏳ ${T.pronGenerating || "Building pronunciation practice..."}` : (T.pronGenerateBtn || "Build Pronunciation Practice")} {!loading && "✨"}
           </button>
-          {error && <p style={{ color:C.red, fontSize:12, marginTop:10 }}>{error}</p>}
+          {error && <p style={{ color:C.red, fontSize:fz(12), marginTop:10 }}>{error}</p>}
         </div>
       </div>
     );
@@ -18251,10 +17990,10 @@ Respond ONLY with a valid JSON array of strings, no markdown, no backticks:
   return (
     <div>
       <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:12 }}>
-        <p style={{ color:C.teal, fontSize:12, fontWeight:700, letterSpacing:1, margin:0 }}>
-          🗣️ {sourceTitle.trim() || (T.pronTitle || "Pronunciation Practice")}
+        <p style={{ color:C.teal, fontSize:fz(12), fontWeight:700, letterSpacing:1, margin:0 }}>
+          🗣️ {sourceTitle.trim() || (T.pronTitle || "Listening & Pronunciation")}
         </p>
-        <button onClick={handleReset} style={{ ...S.btn, padding:"6px 12px", fontSize:11, background:C.card, border:`1px solid ${C.border}`, color:"#94a3b8" }}>
+        <button onClick={handleReset} style={{ ...S.btn, padding:"6px 12px", fontSize:fz(11), background:C.card, border:`1px solid ${C.border}`, color:"#94a3b8" }}>
           {T.subtitlesLoadNew || "↺ Load a different transcript"}
         </button>
       </div>
@@ -18558,7 +18297,7 @@ async function buildAIWeeklySchedule(form, weekNum, totalWeeks, forceFresh = fal
       .flatMap(s => RESOURCES[s] || []);
     otherSkillResList.forEach(r => lines.push(`- [${r.mode}] ${r.name} — ${r.url}`));
     availableResources = lines.join("\n");
-    jlptOnlyInstruction = `\nThis student's final goal is traveling to Japan — this is a practical travel-Japanese plan, not general study. STRICT RULES:\n- For ANY reading or listening task this week, use ONLY this week's assigned resource(s) — do NOT use NHK Web Easy, Nihongo con Teppei, Tadoku, Onomappu, or any other generic app/podcast/site for reading or listening tasks, even if it seems like a good fit.\n- This week's assigned listening resource: "${thisWeekListening.name}" — ${thisWeekListening.url}. This is a real conversation video, so the task text MUST literally contain the word "conversation" (e.g. "Watch this real conversation video and use Conversation Practice to follow along and get hints on how to respond") — never phrase it as vocabulary review, note-taking, or shadowing practice, since that would route the student to the wrong in-app tool. Do NOT mention GAKU Reader for this task — GAKU Reader is for the reading task below only.\n- This week's assigned reading resource: "${thisWeekReading.name}" — ${thisWeekReading.url}. Frame the reading task around using this page (with GAKU Reader) to learn the vocabulary/kanji on it.\n- Only use the "other resources" listed above (if any) for skills the travel videos don't cover, such as grammar, kanji, or pronunciation — never substitute them for a reading/listening task.\n- Only include skills the student actually selected below.\n`;
+    jlptOnlyInstruction = `\nThis student's final goal is traveling to Japan — this is a practical travel-Japanese plan, not general study. STRICT RULES:\n- For ANY reading or listening task this week, use ONLY this week's assigned resource(s) — do NOT use NHK Web Easy, Nihongo con Teppei, Tadoku, Onomappu, or any other generic app/podcast/site for reading or listening tasks, even if it seems like a good fit.\n- This week's assigned listening resource: "${thisWeekListening.name}" — ${thisWeekListening.url}. This is a real conversation video, so the task text MUST literally contain the word "conversation" (e.g. "Watch this real conversation video and use Listening & Conversation to follow along and get hints on how to respond") — never phrase it as vocabulary review, note-taking, or shadowing practice, since that would route the student to the wrong in-app tool. Do NOT mention GAKU Reader for this task — GAKU Reader is for the reading task below only.\n- This week's assigned reading resource: "${thisWeekReading.name}" — ${thisWeekReading.url}. Frame the reading task around using this page (with GAKU Reader) to learn the vocabulary/kanji on it.\n- Only use the "other resources" listed above (if any) for skills the travel videos don't cover, such as grammar, kanji, or pronunciation — never substitute them for a reading/listening task.\n- Only include skills the student actually selected below.\n`;
   } else {
     // Non-JLPT goal (or JLPT current-level without a JLPT pass-goal): normal curated CLT pool,
     // but still hard-restricted to the skills the student actually selected.
@@ -18684,7 +18423,469 @@ async function translateMilestonesAI(milestones, lang) {
 }
 
 // ─── HELP MODAL ────────────────────────────────────────────────────────────────
-function HelpModal({ onClose, form }) {
+// ─── Per-section "How to use" button (the "?") ─────────────────────────────────
+// The written manuals (What is this / 3 steps / Example) were removed on 2026-11-25 so there is only ONE
+// explanation: the on-screen guided pointer (GuideCoach below). The button shows only where a guide exists.
+function SectionHelp({ id, lang }) {
+  const T = useUITranslations(lang || "English");
+  // ALWAYS rendered (2026-11-25): the button never disappears, on every screen. Screens without their own
+  // step-by-step guide open a one-step "this is the page" guide (EASY_GUIDE_FOR falls back to page_<id>).
+  const g = EASY_GUIDE_FOR[id] || "page_" + id;
+  const label = T.howToSection; // says "this section" (not "this app") so students are not confused
+  return (
+    <div data-guide="help-btn" style={{ marginBottom:12 }}>
+      <button onClick={() => startGuide(EASY_GUIDES[g] ? g : "page_generic")}
+        style={{ display:"inline-flex", alignItems:"center", gap:6, padding:"5px 12px 5px 6px", borderRadius:99, background:"rgba(168,85,247,0.12)", border:`1px solid ${C.purpleLight}`, color:C.purpleLight, fontSize:fz(12), fontWeight:700, cursor:"pointer" }}>
+        <span style={{ width:20, height:20, borderRadius:"50%", background:C.purpleLight, color:"#1e1033", display:"inline-flex", alignItems:"center", justifyContent:"center", fontSize:fz(12), fontWeight:900 }}>?</span>
+        {label}
+      </button>
+    </div>
+  );
+}
+
+// ---- Guided pointer (added 2026-11-25, rebuilt same day) -----------------------------------------
+// Points at the REAL buttons: the target gets a pulsing red ring and a pointing finger, and a small
+// card with ONE short sentence sits on the opposite side of the screen. Targets are found through
+// data-guide="..." markers on the real elements. Tapping the real button moves to the next step
+// (the tap itself still works normally); "Next" skips a step if the student is already past it or the
+// button is not on screen. Opened from the "?" help (👆 button) and the first-steps card through the
+// window event "gaku_start_guide"; the Dashboard hosts <GuideCoach/>.
+// Copy is English + Japanese (Japanese only when the UI language is Japanese); other languages see English.
+const EASY_GUIDES = {
+  start: {
+    en: { title: "Your first minute", steps: [
+      { sel: "tab-resources", at: { tab:"resources" }, t: "Tap here." },
+      { sel: "sub-content", at: { tab:"resources", sub:"content" }, t: "Tap “From Content”." },
+      { sel: "content-text", t: "A sample text is ready. Or paste your own.", next: true },
+      { sel: "content-analyze", t: "Tap this big button." },
+      { t: "Answer the questions. Great job! 🎉" },
+    ] },
+    ja: { title: "最初の1分", steps: [
+      { sel: "tab-resources", at: { tab:"resources" }, t: "ここを おす。" },
+      { sel: "sub-content", at: { tab:"resources", sub:"content" }, t: "「From Content」を おす。" },
+      { sel: "content-text", t: "見本の文が入っています。自分の文でもOK。", next: true },
+      { sel: "content-analyze", t: "この おおきい ボタンを おす。" },
+      { t: "問題に こたえる。できました! 🎉" },
+    ] }
+  },
+  schedule: {
+    en: { title: "Schedule", steps: [
+      { sel: "tab-schedule", at: { tab:"schedule" }, t: "Tap here." },
+      { sel: "sched-task", t: "Do today's task. Tap here when you finish.", next: true },
+    ] },
+    ja: { title: "スケジュール", steps: [
+      { sel: "tab-schedule", at: { tab:"schedule" }, t: "ここを おす。" },
+      { sel: "sched-task", t: "今日のタスクを やる。おわったら ここを おす。", next: true },
+    ] }
+  },
+  vocabulary: {
+    en: { title: "Vocabulary", steps: [
+      { sel: "tab-vocabulary", at: { tab:"vocabulary" }, t: "Tap here." },
+      { sel: "vocab-search", t: "Type one word here.", next: true },
+      { sel: "vocab-find", t: "Tap here to search." },
+      { sel: "vocab-result", t: "Tap the word." },
+      { sel: "vocab-save", t: "Tap here. Saved! 🎉" },
+    ] },
+    ja: { title: "単語", steps: [
+      { sel: "tab-vocabulary", at: { tab:"vocabulary" }, t: "ここを おす。" },
+      { sel: "vocab-search", t: "ここに ことばを 1つ いれる。", next: true },
+      { sel: "vocab-find", t: "ここを おして さがす。" },
+      { sel: "vocab-result", t: "ことばを おす。" },
+      { sel: "vocab-save", t: "ここを おす。ほぞん できた! 🎉" },
+    ] }
+  },
+  content: {
+    en: { title: "From Content", steps: [
+      { sel: "tab-resources", at: { tab:"resources" }, t: "Tap here." },
+      { sel: "sub-content", at: { tab:"resources", sub:"content" }, t: "Tap “From Content”." },
+      { sel: "content-text", t: "① PASTE HERE. Put the Japanese text you want to study in this box. (A sample is already inside.)", next: true },
+      { sel: "content-analyze", t: "② Then tap this big button." },
+    ] },
+    ja: { title: "From Content", steps: [
+      { sel: "tab-resources", at: { tab:"resources" }, t: "ここを おす。" },
+      { sel: "sub-content", at: { tab:"resources", sub:"content" }, t: "「From Content」を おす。" },
+      { sel: "content-text", t: "① ここに はる。勉強したい日本語の文を、この わく の中に はります。(見本が入っています)", next: true },
+      { sel: "content-analyze", t: "② つぎに、この おおきい ボタンを おす。" },
+    ] }
+  },
+  conversation: {
+    en: { title: "Listening & Conversation", steps: [
+      { sel: "tab-resources", at: { tab:"resources" }, t: "Tap here." },
+      { sel: "sub-conversation", at: { tab:"resources", sub:"conversation" }, t: "Tap “Listening & Conversation”." },
+      { sel: "conv-tab-listen", opt: true, t: "① Easiest: tap here to listen to a video tab. (Not shown on this device? Tap Next.)", next: true },
+      { sel: "conv-listen", t: "② RECORD HERE. Tap this microphone button, then play a Japanese video or talk. There is no box to paste into." },
+      { sel: "conv-hint", opt: true, t: "③ When a line appears, tap here to see how to answer.", next: true },
+    ] },
+    ja: { title: "Listening & Conversation", steps: [
+      { sel: "tab-resources", at: { tab:"resources" }, t: "ここを おす。" },
+      { sel: "sub-conversation", at: { tab:"resources", sub:"conversation" }, t: "「リスニング＆会話」を おす。" },
+      { sel: "conv-tab-listen", opt: true, t: "① かんたん: ここを おすと、ひらいている どうがの おとを きけます。(出ないときは「つぎへ」)", next: true },
+      { sel: "conv-listen", t: "② ここで ろくおん。この マイク ボタンを おして、日本語の どうがを ながす(または はなす)。はる わく は ありません。" },
+      { sel: "conv-hint", opt: true, t: "③ 文が 出たら、ここを おすと こたえかたが 見えます。", next: true },
+    ] }
+  },
+  pronunciation: {
+    en: { title: "Listening & Pronunciation", steps: [
+      { sel: "tab-resources", at: { tab:"resources" }, t: "Tap here." },
+      { sel: "sub-pronunciation", at: { tab:"resources", sub:"pronunciation" }, t: "Tap “Listening & Pronunciation”." },
+      { sel: "conv-tab-listen", opt: true, t: "① Easiest: tap here to listen to a video tab. (Not shown on this device? Tap Next.)", next: true },
+      { sel: "conv-listen", t: "② Tap this button, then play a Japanese video or talk. There is no box to paste into.", next: true },
+      { sel: "pron-record", opt: true, t: "③ When a line appears, tap here and say it out loud after the video.", next: true },
+    ] },
+    ja: { title: "Listening & Pronunciation", steps: [
+      { sel: "tab-resources", at: { tab:"resources" }, t: "ここを おす。" },
+      { sel: "sub-pronunciation", at: { tab:"resources", sub:"pronunciation" }, t: "「リスニング＆発音」を おす。" },
+      { sel: "conv-tab-listen", opt: true, t: "① かんたん: ここを おすと、ひらいている どうがの おとを きけます。(出ないときは「つぎへ」)", next: true },
+      { sel: "conv-listen", t: "② この ボタンを おして、日本語の どうがを ながす(または はなす)。はる わく は ありません。", next: true },
+      { sel: "pron-record", opt: true, t: "③ 文が 出たら、ここを おして、どうがの あとに 声に 出して 言う。", next: true },
+    ] }
+  },
+  writing_copy: {
+    en: { title: "Writing · Copying down", steps: [
+      { sel: "tab-resources", at: { tab:"resources" }, t: "Tap here." },
+      { sel: "sub-writing", at: { tab:"resources", sub:"writing" }, t: "Tap “Writing”." },
+      { alts: [ { sel: "write-mode-active-copy", t: "You are in “Copying down”. You copy a Japanese sentence by hand." }, { sel: "write-mode-copy", t: "Tap “Copying down”. (You copy a Japanese sentence by hand.)" } ], next: true },
+      { sel: "write-text", t: "① PASTE A JAPANESE SENTENCE HERE. Put a short Japanese sentence in this box.", next: true },
+      { sel: "write-vocab-toggle", t: "② OR use your own words. The words you saved in Vocabulary can be used too. Tap here to open them." },
+      { sel: "write-vocab-folder", t: "③ Pick the folder where you saved your words.", next: true },
+      { sel: "write-vocab-words", t: "④ Tap the words you want to practice. A ☑ means chosen.", next: true },
+      { sel: "write-vocab-use", t: "⑤ Tap this button. Your words go into the box." },
+      { sel: "write-text", t: "⑥ Your words are now in this box. You can still change them.", next: true },
+      { sel: "write-start", t: "⑦ Tap here. Then draw each letter with your finger!" },
+    ] },
+    ja: { title: "Writing · Copying down", steps: [
+      { sel: "tab-resources", at: { tab:"resources" }, t: "ここを おす。" },
+      { sel: "sub-writing", at: { tab:"resources", sub:"writing" }, t: "「Writing」を おす。" },
+      { alts: [ { sel: "write-mode-active-copy", t: "いま「Copying down」です。日本語の文を 手で 書きうつします。" }, { sel: "write-mode-copy", t: "「Copying down」を おす。(日本語の文を 手で 書きうつします)" } ], next: true },
+      { sel: "write-text", t: "① ここに 日本語の文を はる。みじかい 日本語の文を、この わく の中に はります。", next: true },
+      { sel: "write-vocab-toggle", t: "② または 自分の 単語を つかう。Vocabularyに ほぞんした 単語も つかえます。ここを おして ひらく。" },
+      { sel: "write-vocab-folder", t: "③ 単語を ほぞんした フォルダを えらぶ。", next: true },
+      { sel: "write-vocab-words", t: "④ れんしゅうしたい 単語を おす。☑ が ついたら えらべています。", next: true },
+      { sel: "write-vocab-use", t: "⑤ この ボタンを おす。単語が わく の中に 入ります。" },
+      { sel: "write-text", t: "⑥ 単語が この わく に 入りました。なおしても だいじょうぶ。", next: true },
+      { sel: "write-start", t: "⑦ ここを おす。ゆびで 1もじずつ かこう!" },
+    ] }
+  },
+  writing: {
+    en: { title: "Writing Practice", steps: [
+      { sel: "tab-resources", at: { tab:"resources" }, t: "Tap here." },
+      { sel: "sub-writing", at: { tab:"resources", sub:"writing" }, t: "Tap “Writing”." },
+      { alts: [
+        { sel: "write-mode-active-question", t: "You are in “Questions”. Paste a question, write your answer in Japanese, and GAKU checks it. (Tap “Copying down” to copy a sentence by hand instead.)" },
+        { sel: "write-mode-active-copy", t: "You are in “Copying down”: copy a sentence by hand. (Tap “Questions” to answer a question instead.)" },
+        { sel: "write-mode-copy", t: "Pick a style. “Copying down” = copy a sentence by hand. “Questions” = write an answer." } ], next: true },
+      { alts: [ { sel: "write-text", t: "① PASTE HERE. Put a short Japanese sentence in this box." }, { sel: "write-question", t: "① PASTE THE QUESTION HERE. Put a question from a test or website in this box." } ], next: true },
+      { alts: [ { sel: "write-start", t: "② Tap here. Then draw with your finger!" }, { sel: "write-answer", t: "② TYPE YOUR ANSWER HERE, in Japanese." } ], next: true },
+      { sel: "write-check", opt: true, t: "③ Tap here. GAKU checks your answer against the question.", next: true },
+    ] },
+    ja: { title: "Writing Practice", steps: [
+      { sel: "tab-resources", at: { tab:"resources" }, t: "ここを おす。" },
+      { sel: "sub-writing", at: { tab:"resources", sub:"writing" }, t: "「Writing」を おす。" },
+      { alts: [
+        { sel: "write-mode-active-question", t: "いま「Questions」です。問題を はって、答えを 日本語で 書くと、GAKUが 答えあわせを します。(「Copying down」= 文を 書きうつす)" },
+        { sel: "write-mode-active-copy", t: "いま「Copying down」です。文を 書きうつします。(「Questions」= 問題に 答える)" },
+        { sel: "write-mode-copy", t: "やりかたを えらぶ。「Copying down」= 文を 書きうつす。「Questions」= 問題に 答えを 書く。" } ], next: true },
+      { alts: [ { sel: "write-text", t: "① ここに はる。みじかい 日本語の文を、この わく の中に はります。" }, { sel: "write-question", t: "① ここに 問題を はる。テストや サイトの 問題を、この わく の中に はります。" } ], next: true },
+      { alts: [ { sel: "write-start", t: "② ここを おす。ゆびで かこう!" }, { sel: "write-answer", t: "② ここに 答えを 日本語で 書く。" } ], next: true },
+      { sel: "write-check", opt: true, t: "③ ここを おすと 答えあわせ。", next: true },
+    ] }
+  },
+  reading: {
+    en: { title: "Reading", steps: [
+      { sel: "sub-reading", at: { tab:"resources", sub:"reading" }, t: "Tap “Reading”." },
+      { sel: "read-levels", t: "① Choose your level here.", next: true },
+      { sel: "read-open", t: "② Tap this button to open a reading site." },
+    ] },
+    ja: { title: "読解", steps: [
+      { sel: "sub-reading", at: { tab:"resources", sub:"reading" }, t: "「読解」を おす。" },
+      { sel: "read-levels", t: "① ここで レベルを えらぶ。", next: true },
+      { sel: "read-open", t: "② この ボタンを おして、読みものを ひらく。" },
+    ] }
+  },
+  page_generic: {
+    en: { title: "This page", steps: [ { sel: "@next", t: "You are here. Start from the top of this frame and go down.", next: true } ] },
+    ja: { title: "このページ", steps: [ { sel: "@next", t: "ここが いまの ページです。この わく の 上から 下へ すすみます。", next: true } ] }
+  },
+  page_milestones: {
+    en: { title: "Milestones", steps: [ { sel: "@next", t: "Your progress checks are in this frame. Tap a card to open it.", next: true } ] },
+    ja: { title: "マイルストーン", steps: [ { sel: "@next", t: "しんちょくチェックは この わく の中です。カードを おすと ひらきます。", next: true } ] }
+  },
+  page_jlpt: {
+    en: { title: "JLPT", steps: [ { sel: "@next", t: "Your JLPT results are in this frame.", next: true } ] },
+    ja: { title: "JLPT", steps: [ { sel: "@next", t: "JLPTの けっかは この わく の中です。", next: true } ] }
+  },
+  page_feedback: {
+    en: { title: "Feedback", steps: [ { sel: "@next", t: "Write your message in this frame and send it.", next: true } ] },
+    ja: { title: "フィードバック", steps: [ { sel: "@next", t: "この わく の中に メッセージを 書いて おくります。", next: true } ] }
+  },
+  page_res_links: {
+    en: { title: "Links", steps: [ { sel: "@next", t: "Tap a link in this frame to open a study site.", next: true } ] },
+    ja: { title: "リンク", steps: [ { sel: "@next", t: "この わく の中の リンクを おすと べんきょうサイトが ひらきます。", next: true } ] }
+  },
+  page_vocab_wordcards: {
+    en: { title: "Word Cards", steps: [ { sel: "@next", t: "Search a word in this frame, then tap the word to make a card.", next: true } ] },
+    ja: { title: "単語カード", steps: [ { sel: "@next", t: "この わく の中で ことばを さがして、おすと カードが できます。", next: true } ] }
+  },
+  page_vocab_library: {
+    en: { title: "Library", steps: [ { sel: "@next", t: "Your saved cards are in this frame. Tap a folder to open it.", next: true } ] },
+    ja: { title: "ライブラリ", steps: [ { sel: "@next", t: "ほぞんした カードは この わく の中です。フォルダを おすと ひらきます。", next: true } ] }
+  },
+  page_vocab_folder: {
+    en: { title: "Folder", steps: [
+      { sel: "@next", t: "The cards in this folder are in this frame. Tap a card to see it.", next: true },
+      { sel: "folder-go-flash", t: "Want to review with flashcards? Tap “Go Flashcard” to start the Flashcards activity." },
+    ] },
+    ja: { title: "フォルダ", steps: [
+      { sel: "@next", t: "この フォルダの カードは この わく の中です。おすと 見られます。", next: true },
+      { sel: "folder-go-flash", t: "フラッシュカードで 復習したい ときは、「Go Flashcard」を おして、Flashcards Activities を はじめよう。" },
+    ] }
+  },
+  page_vocab_flashcard: {
+    en: { title: "Flashcards", steps: [ { sel: "@next", t: "Flashcards are in this frame. Tap the card to flip it.", next: true } ] },
+    ja: { title: "フラッシュカード", steps: [ { sel: "@next", t: "フラッシュカードは この わく の中です。カードを おすと うらがえります。", next: true } ] }
+  },
+  page_res_writing_copy: {
+    en: { title: "Writing", steps: [ { sel: "@next", t: "Pick how you want to practice in this frame.", next: true } ] },
+    ja: { title: "書く", steps: [ { sel: "@next", t: "この わく の中で れんしゅうの やりかたを えらびます。", next: true } ] }
+  },
+};
+// Which section's "?" help opens which guide.
+const EASY_GUIDE_FOR = { schedule:"schedule", vocabulary:"vocabulary", res_reading:"reading", res_content:"content", res_conversation:"conversation", res_pronunciation:"pronunciation", res_writing:"writing", res_writing_copy:"writing_copy" };
+const EASY_LABELS = {
+  en: { step:"Show me on the screen", next:"Next ▶", done:"Done 🎉", close:"Close", of:"{n} / {m}", show:"Show me how (1 min)", missing:"Can't see it here? Tap Next.", pick:"Pick one. I'll take you there and show you where to tap." },
+  ja: { step:"画面で教えて", next:"つぎへ ▶", done:"おわり 🎉", close:"とじる", of:"{n} / {m}", show:"やり方を見る(1分)", missing:"見えないときは「つぎへ」を おす。", pick:"えらんで ください。そのページへ いって、おす場所を おしえます。" }
+};
+function startGuide(id) { try { window.dispatchEvent(new CustomEvent("gaku_start_guide", { detail: { id } })); } catch {} }
+
+function GuideCoach({ guide, lang, tab, sub, onClose }) {
+  const isJa = lang === "Japanese";
+  const gT = useUITranslations(lang || "English");
+  const g = EASY_GUIDES[guide];
+  const L = isJa ? EASY_LABELS.ja : { ...EASY_LABELS.en, ...(guideLabels(lang) || {}) };
+  // English guide translated into the student's UI language (English/Japanese live here; the rest in guideTranslations.js)
+  const c = useMemo(() => (g ? (isJa ? g.ja : localizeGuide(g.en, lang, gT)) : null), [g, isJa, lang, gT]);
+  const total = c ? c.steps.length : 0;
+  // Steps that only say "go to this tab/sub-tab" are skipped when the student is already there, so the
+  // guide always starts where they are (e.g. already in Conversation -> starts at the Listen button).
+  const atOk = (st) => !!(st && st.at && tab === st.at.tab && (!st.at.sub || sub === st.at.sub));
+  const [i0] = useState(() => { let k = 0; while (c && k < c.steps.length - 1 && atOk(c.steps[k])) k++; return k; });
+  const [i, setI] = useState(i0);
+  const [rect, setRect] = useState(null);
+  const [altT, setAltT] = useState(null);
+  const altRef = useRef(null);
+  const scrolled = useRef(-1);
+  const s = c ? c.steps[i] : null;
+  const last = i >= total - 1;
+  const advance = useCallback(() => setI(n => Math.min(n + 1, total - 1)), [total]);
+  // A navigation step finishes by itself as soon as the student is on that screen.
+  useEffect(() => { if (s && atOk(s) && i < total - 1) setI(n => Math.min(n + 1, total - 1)); /* eslint-disable-next-line */ }, [tab, sub, i]);
+  // Keep the ring on the real element (it can move: scrolling, tabs changing, content loading).
+  useEffect(() => {
+    if (!s || (!s.sel && !s.alts)) { setRect(null); setAltT(null); return; }
+    let alive = true;
+    const q = (k) => { if (k === "@next") { const b = document.querySelector('[data-guide="help-btn"]'); return b && b.nextElementSibling; } return document.querySelector('[data-guide="' + k + '"]'); };
+    const find = () => { if (s.alts) { for (const a of s.alts) { const e = q(a.sel); if (e) { if (altRef.current !== a.t) { altRef.current = a.t; setAltT(a.t); } return e; } } return null; } return q(s.sel); };
+    const tick = () => {
+      if (!alive) return;
+      const el = find();
+      if (!el) { setRect(null); return; }
+      if (scrolled.current !== i) { scrolled.current = i; try { el.scrollIntoView({ block: "center", behavior: "smooth" }); } catch {} }
+      const r = el.getBoundingClientRect();
+      setRect(prev => (prev && Math.abs(prev.top - r.top) < 1 && Math.abs(prev.left - r.left) < 1 && Math.abs(prev.width - r.width) < 1 && Math.abs(prev.height - r.height) < 1) ? prev : { top: r.top, left: r.left, width: r.width, height: r.height });
+    };
+    tick();
+    const iv = setInterval(tick, 250);
+    // Tapping the real element moves on (after the app has reacted to the tap). Typing steps use "Next".
+    const onClick = (e) => {
+      if (s.next || s.at) return;
+      const el = find();
+      if (el && e.target && el.contains(e.target)) setTimeout(() => { if (alive) advance(); }, 450);
+    };
+    document.addEventListener("click", onClick, true);
+    return () => { alive = false; clearInterval(iv); document.removeEventListener("click", onClick, true); };
+  }, [i, s, advance]);
+  if (!g) return null;
+  const vh = typeof window !== "undefined" ? window.innerHeight : 800;
+  const cardPos = { top: "calc(12px + env(safe-area-inset-top, 0px))" }; // always at the top so it never covers the buttons below
+  const fingerBelow = rect && (rect.top + rect.height + 56 < vh);
+  return (
+    <>
+      <style>{"@keyframes gakuEasyPulse{0%,100%{box-shadow:0 0 0 3px #ef4444,0 0 18px 4px rgba(239,68,68,.55)}50%{box-shadow:0 0 0 3px rgba(239,68,68,.35),0 0 6px 1px rgba(239,68,68,.2)}}@keyframes gakuEasyBounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}@keyframes gakuEasyBounceDown{0%,100%{transform:translateY(0)}50%{transform:translateY(9px)}}"}</style>
+      {rect && (
+        <>
+          <div style={{ position:"fixed", top:rect.top - 4, left:rect.left - 4, width:rect.width + 8, height:rect.height + 8, borderRadius:14, pointerEvents:"none", zIndex:1190, animation:"gakuEasyPulse 1.2s ease-in-out infinite" }} />
+          <div aria-hidden="true" style={{ position:"fixed", left:Math.max(8, Math.min(rect.left + rect.width / 2 - 20, (typeof window !== "undefined" ? window.innerWidth : 400) - 48)), top:fingerBelow ? rect.top + rect.height + 8 : rect.top - 52, fontSize:fz(38), lineHeight:1, pointerEvents:"none", zIndex:1191, animation:(fingerBelow ? "gakuEasyBounce" : "gakuEasyBounceDown") + " .9s ease-in-out infinite" }}>{fingerBelow ? "👆" : "👇"}</div>
+        </>
+      )}
+      <div style={{ position:"fixed", left:12, right:12, ...cardPos, maxWidth:440, margin:"0 auto", zIndex:1200, background:"#0f172a", border:`2px solid ${C.purpleLight}`, borderRadius:16, padding:"14px 16px", boxShadow:"0 8px 30px rgba(0,0,0,0.6)" }}>
+        <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:6 }}>
+          <p style={{ color:C.purpleLight, fontSize:fz(11), fontWeight:800, letterSpacing:1, margin:0 }}>{c.title} · {L.of.replace("{n}", i - i0 + 1).replace("{m}", total - i0)}</p>
+          <button onClick={onClose} aria-label={L.close} style={{ background:"none", border:"none", color:"#94a3b8", fontSize:fz(12), fontWeight:700, cursor:"pointer", padding:"2px 4px" }}>{L.close} ✕</button>
+        </div>
+        <p style={{ color:"#f1f5f9", fontSize:fz(19), fontWeight:800, lineHeight:1.45, margin:"0 0 8px" }}>{(s.alts && rect && altT) || s.t || (s.alts ? s.alts[0].t : "")}</p>
+        {(s.sel || s.alts) && !rect && <p style={{ color:"#94a3b8", fontSize:fz(12), margin:"0 0 8px" }}>{L.missing}</p>}
+        <button onClick={() => (last ? onClose() : advance())} style={{ ...S.btn, width:"100%", padding:"12px", fontSize:fz(15), fontWeight:800, background: ((s.sel || s.alts) && rect && !s.next) ? C.card : `linear-gradient(135deg,${C.purple},#9333ea)`, color: ((s.sel || s.alts) && rect && !s.next) ? "#94a3b8" : "#fff", border: ((s.sel || s.alts) && rect && !s.next) ? `1px solid ${C.border}` : "none" }}>{last ? L.done : L.next}</button>
+      </div>
+    </>
+  );
+}
+
+// ---- Daily reminders (Android app) -----------------------------------------------------------
+// 5 local notifications a day, 8:00–23:00 in the phone's own time. See src/dailyReminders.js.
+// Preference per account: "on" | "off" | (unset = never asked). iOS is not enabled yet.
+const DAILY_REMINDER_PREF = "gaku_daily_reminders";
+async function enableDailyReminders(lang) {
+  const r = await scheduleDailyReminders(lang);
+  if (r === "granted") lsSetScoped(DAILY_REMINDER_PREF, "on");
+  else if (r === "denied") { lsSetScoped(DAILY_REMINDER_PREF, "off"); try { alert(reminderCopy(lang).denied); } catch {} }
+  return r;
+}
+function ReminderPromptCard({ lang, onTurnOn, onNotNow }) {
+  const rc = reminderCopy(lang);
+  const [busy, setBusy] = useState(false);
+  return (
+    <div style={{ ...S.card, marginBottom:12, borderLeft:`3px solid ${C.purpleLight}` }}>
+      <p style={{ color:"#f1f5f9", fontSize:fz(14), fontWeight:800, margin:"0 0 6px" }}>🔔 {rc.title}</p>
+      <p style={{ color:"#e2e8f0", fontSize:fz(13), lineHeight:1.7, margin:"0 0 12px" }}>{rc.desc}</p>
+      <div style={{ display:"flex", gap:8, flexWrap:"wrap" }}>
+        <button disabled={busy} onClick={async () => { setBusy(true); try { await onTurnOn(); } finally { setBusy(false); } }}
+          style={{ ...S.btn, padding:"9px 16px", fontSize:fz(13), background:"linear-gradient(135deg,rgba(168,85,247,0.35),rgba(124,58,237,0.3))", border:`1px solid ${C.purpleLight}`, color:"#f5f3ff", fontWeight:800 }}>{rc.turnOn}</button>
+        <button onClick={onNotNow} style={{ ...S.btn, padding:"9px 16px", fontSize:fz(13), background:C.card, color:"#94a3b8", border:`1px solid ${C.border}` }}>{rc.notNow}</button>
+      </div>
+    </div>
+  );
+}
+
+// ---- First steps (activation) --------------------------------------------------------------
+// Added 2026-11-21. Google Play showed 27 installs but only 8 first launches, and most of the people
+// who did open the app never got to a real study action. These pieces get a new student to one
+// concrete "I did it" within a minute or two:
+//   • FirstStepsChecklist — progress card at the top of the Schedule tab (profile / Create From
+//     Content once / save one word). Done-state is derived from on-device flags + the learning log,
+//     so it also works for people who already did these things (and then it never shows).
+//   • FirstTapHint — a one-time speech bubble that points at the single button to press.
+//   • pickSampleText — Create From Content opens with a sample text so "Analyze" is the only tap.
+// Copy is English + Japanese (Japanese only when the UI language is Japanese), same as SectionHelp.
+const FIRST_STEPS_COPY = {
+  en: { title:"Your first steps", sub:"Takes about 3 minutes", profile:"Set up your profile", content:"Try Create From Content (1 min)", word:"Save your first word", go:"Go →", allDone:"🎉 Nice start! You finished your first steps.", ok:"OK", hide:"Hide", progress:"{n} / {m} done" },
+  ja: { title:"最初の一歩", sub:"3分でできます", profile:"プロフィールを設定する", content:"Create From Contentを1回試す(1分)", word:"単語を1つ保存する", go:"進む →", allDone:"🎉 最初の一歩が完了しました!", ok:"OK", hide:"閉じる", progress:"{n} / {m} 完了" }
+};
+const FIRST_CONTENT_FLAG = "gaku_first_content_done";
+const FIRST_WORD_FLAG = "gaku_first_word_done";
+const FIRST_STEPS_HIDE = "gaku_first_steps_hidden";
+const FIRST_STEPS_START = "gaku_first_steps_start";
+const FIRST_STEPS_DAYS = 14; // stop showing the checklist after two weeks, finished or not
+function lsGetScoped(k) { try { return localStorage.getItem(scopedKey(k)); } catch { return null; } }
+function lsSetScoped(k, v) { try { localStorage.setItem(scopedKey(k), v); } catch {} }
+function isFirstContentDone() { return lsGetScoped(FIRST_CONTENT_FLAG) === "1" || loadLearningLog().some(x => x.a === "content"); }
+function isFirstWordDone() { return lsGetScoped(FIRST_WORD_FLAG) === "1" || loadLearningLog().some(x => x.a === "vocab"); }
+// step: "content" | "word". Sets the on-device flag once and tells the Dashboard (which logs the funnel step).
+function markFirstStep(step) {
+  const flag = step === "content" ? FIRST_CONTENT_FLAG : FIRST_WORD_FLAG;
+  if (lsGetScoped(flag) === "1") return;
+  lsSetScoped(flag, "1");
+  try { window.dispatchEvent(new CustomEvent("gaku_first_step", { detail: { step } })); } catch {}
+}
+
+// Short sample passages (original text written for GAKU) so a brand-new student can press Analyze right away.
+const SAMPLE_TEXTS = {
+  beginner: "私は毎朝コーヒーを飲みます。今日は駅で友達に会いました。いっしょに昼ごはんを食べて、公園を散歩しました。楽しい一日でした。",
+  middle: "最近、駅の近くに新しいカフェができました。木の家具が多くて、とても落ち着く雰囲気です。平日の午後は空いているので、本を読んだり、日本語の勉強をしたりするのにぴったりです。先週、初めて行ってみたところ、店員さんがとても親切で、おすすめのケーキを教えてくれました。",
+  advanced: "働き方改革が進む中、リモートワークを導入する企業が増えています。通勤時間がなくなることで、家族と過ごす時間や自己学習に使える時間が増えたという声がある一方、同僚とのコミュニケーション不足を懸念する人も少なくありません。大切なのは、自分に合った働き方を見つけることではないでしょうか。"
+};
+function pickSampleText(jlpt) {
+  const v = String(jlpt || "").toLowerCase();
+  if (/beginner|elementary|n5|n4/.test(v)) return SAMPLE_TEXTS.beginner;
+  if (/advanced|mastery|n1/.test(v)) return SAMPLE_TEXTS.advanced;
+  return SAMPLE_TEXTS.middle;
+}
+
+function FirstStepsChecklist({ lang, userId, profileDone, showContent, showVocab, onGoProfile, onGoContent, onGoVocab }) {
+  const L = lang === "Japanese" ? FIRST_STEPS_COPY.ja : ((HELP_I18N[lang] && HELP_I18N[lang].firstSteps) || FIRST_STEPS_COPY.en);
+  const [, tick] = useState(0);
+  const [hidden, setHidden] = useState(() => {
+    if (lsGetScoped(FIRST_STEPS_HIDE) === "1") return true;
+    // Someone who has already done everything (an existing student) never sees the checklist.
+    if (profileDone && (!showContent || isFirstContentDone()) && (!showVocab || isFirstWordDone())) { lsSetScoped(FIRST_STEPS_HIDE, "1"); return true; }
+    return false;
+  });
+  useEffect(() => {
+    if (!lsGetScoped(FIRST_STEPS_START)) lsSetScoped(FIRST_STEPS_START, String(Date.now()));
+    const h = () => tick(n => n + 1);
+    window.addEventListener("gaku_first_step", h);
+    window.addEventListener("gaku_learning_updated", h);
+    window.addEventListener("gaku_vocab_updated", h);
+    return () => {
+      window.removeEventListener("gaku_first_step", h);
+      window.removeEventListener("gaku_learning_updated", h);
+      window.removeEventListener("gaku_vocab_updated", h);
+    };
+  }, []);
+  const rows = [
+    { id:"profile", label:L.profile, done:!!profileDone, go:onGoProfile },
+    ...(showContent ? [{ id:"content", label:L.content, done:isFirstContentDone(), go:onGoContent }] : []),
+    ...(showVocab ? [{ id:"word", label:L.word, done:isFirstWordDone(), go:onGoVocab }] : []),
+  ];
+  const doneCount = rows.filter(r => r.done).length;
+  const allDone = doneCount === rows.length;
+  useEffect(() => { if (!hidden) logFunnel(userId, allDone ? "first_steps_done" : "first_steps_shown"); }, [hidden, allDone, userId]);
+  const start = parseInt(lsGetScoped(FIRST_STEPS_START) || "0", 10);
+  if (hidden || (start && Date.now() - start > FIRST_STEPS_DAYS * 86400000)) return null;
+  const close = () => { lsSetScoped(FIRST_STEPS_HIDE, "1"); setHidden(true); };
+  if (allDone) {
+    return (
+      <div style={{ ...S.card, marginBottom:12, background:"rgba(34,197,94,0.1)", border:"1px solid rgba(34,197,94,0.4)", display:"flex", alignItems:"center", justifyContent:"space-between", gap:10 }}>
+        <p style={{ color:"#86efac", fontSize:fz(13), fontWeight:800, margin:0 }}>{L.allDone}</p>
+        <button onClick={close} style={{ ...S.btn, padding:"6px 14px", fontSize:fz(12), background:C.card, color:"#94a3b8", border:`1px solid ${C.border}` }}>{L.ok}</button>
+      </div>
+    );
+  }
+  const nextId = (rows.find(r => !r.done) || {}).id;
+  return (
+    <div style={{ ...S.card, marginBottom:12, background:"linear-gradient(135deg,rgba(168,85,247,0.14),rgba(6,182,212,0.08))", border:`1px solid ${C.purpleLight}` }}>
+      <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-start", gap:8, marginBottom:8 }}>
+        <div>
+          <p style={{ color:C.purpleLight, fontSize:fz(11), fontWeight:800, letterSpacing:1, margin:0 }}>🚀 {L.title.toUpperCase()}</p>
+          <p style={{ color:"#94a3b8", fontSize:fz(11), margin:"2px 0 0" }}>{L.sub} · {L.progress.replace("{n}", doneCount).replace("{m}", rows.length)}</p>
+        </div>
+        <button onClick={close} aria-label={L.hide} style={{ background:"none", border:"none", color:"#64748b", fontSize:fz(12), cursor:"pointer", padding:"2px 4px" }}>{L.hide} ✕</button>
+      </div>
+      <div style={{ height:6, borderRadius:3, background:"rgba(255,255,255,0.08)", overflow:"hidden", marginBottom:10 }}>
+        <div style={{ width:`${Math.round(doneCount / rows.length * 100)}%`, height:"100%", background:`linear-gradient(90deg,${C.purpleLight},${C.teal})`, transition:"width .4s" }} />
+      </div>
+      <button onClick={() => startGuide("start")} style={{ ...S.btn, width:"100%", marginBottom:10, padding:"12px 14px", fontSize:fz(14), fontWeight:800, background:`linear-gradient(135deg,${C.purple},#9333ea)`, color:"#fff" }}>👆 {lang === "Japanese" ? EASY_LABELS.ja.show : ((guideLabels(lang) || EASY_LABELS.en).show || EASY_LABELS.en.show)}</button>
+      {rows.map(r => (
+        <button key={r.id} onClick={r.done ? undefined : r.go} disabled={r.done || !r.go}
+          style={{ width:"100%", display:"flex", alignItems:"center", gap:10, padding:"9px 10px", marginBottom:6, borderRadius:10, textAlign:"left", cursor:r.done ? "default" : "pointer",
+            background:r.done ? "rgba(34,197,94,0.08)" : (r.id === nextId ? "rgba(168,85,247,0.2)" : "rgba(255,255,255,0.04)"),
+            border:`1px solid ${r.done ? "rgba(34,197,94,0.35)" : (r.id === nextId ? C.purpleLight : C.border)}` }}>
+          <span style={{ width:22, height:22, borderRadius:"50%", flexShrink:0, display:"inline-flex", alignItems:"center", justifyContent:"center", fontSize:fz(12), fontWeight:900,
+            background:r.done ? "#22c55e" : "transparent", color:r.done ? "#052e16" : "#64748b", border:r.done ? "none" : "2px solid #475569" }}>{r.done ? "✓" : ""}</span>
+          <span style={{ flex:1, color:r.done ? "#86efac" : "#f1f5f9", fontSize:fz(13), fontWeight:700, textDecoration:r.done ? "line-through" : "none" }}>{r.label}</span>
+          {!r.done && r.go && <span style={{ color:C.purpleLight, fontSize:fz(12), fontWeight:800, whiteSpace:"nowrap" }}>{L.go}</span>}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+// One-time speech bubble that points (arrow down) at the next button. Tap it to dismiss; it never returns.
+function FirstTapHint({ id, text, show = true }) {
+  const key = "gaku_hint_" + id;
+  const [seen, setSeen] = useState(() => lsGetScoped(key) === "1");
+  if (seen || !show) return null;
+  const dismiss = () => { lsSetScoped(key, "1"); setSeen(true); };
+  return (
+    <div onClick={dismiss} role="note" style={{ position:"relative", display:"flex", alignItems:"center", gap:8, margin:"0 0 12px", padding:"9px 12px", borderRadius:12, background:C.purpleLight, color:"#1e1033", fontSize:fz(12), fontWeight:800, lineHeight:1.5, cursor:"pointer", boxShadow:"0 4px 14px rgba(168,85,247,0.35)" }}>
+      <span style={{ fontSize:fz(16) }}>👇</span>
+      <span style={{ flex:1 }}>{text}</span>
+      <span style={{ fontSize:fz(12), opacity:0.6 }}>✕</span>
+      <span style={{ position:"absolute", left:24, bottom:-6, width:12, height:12, background:C.purpleLight, transform:"rotate(45deg)" }} />
+    </div>
+  );
+}
+
+function HelpModal({ onClose, form, onPickGuide, guides }) {
   const T = useUITranslations(form?.preferredLang || "English");
   const [view, setView] = useState("menu"); // menu | lesson | howto
   const [mood, setMood] = useState(""); const [time, setTime] = useState(""); const [energy, setEnergy] = useState("");
@@ -18728,27 +18929,27 @@ CRITICAL: Write your ENTIRE response in ${lang}. Every word, including labels an
   return (
     <div style={{ position:"fixed", inset:0, background:"rgba(0,0,0,0.75)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1000, padding:16 }}>
       <div style={{ ...S.card, width:"100%", maxWidth:420, position:"relative", maxHeight:"85vh", overflowY:"auto" }}>
-        <button onClick={onClose} style={{ position:"absolute", top:14, right:14, background:"none", border:"none", color:"#64748b", fontSize:20, cursor:"pointer" }}>×</button>
-        <p style={{ color:C.amber, fontSize:12, fontWeight:700, letterSpacing:1, marginBottom:4 }}>{T.helpTitle}</p>
+        <button onClick={onClose} style={{ position:"absolute", top:14, right:14, background:"none", border:"none", color:"#64748b", fontSize:fz(20), cursor:"pointer" }}>×</button>
+        <p style={{ color:C.amber, fontSize:fz(12), fontWeight:700, letterSpacing:1, marginBottom:4 }}>{T.helpTitle}</p>
 
         {view==="menu" && (
           <>
-            <h3 style={{ color:"#f1f5f9", fontSize:17, fontWeight:800, margin:"0 0 18px" }}>{T.whatWouldYouLike}</h3>
+            <h3 style={{ color:"#f1f5f9", fontSize:fz(17), fontWeight:800, margin:"0 0 18px" }}>{T.whatWouldYouLike}</h3>
             <button onClick={()=>setView("lesson")} style={{ ...S.btn, width:"100%", textAlign:"left", background:`linear-gradient(135deg,${C.amber},#d97706)`, color:"#fff", marginBottom:10 }}>
               {T.customizedLesson}
-              <div style={{ fontWeight:400, fontSize:11, marginTop:4, opacity:0.9 }}>今日のカスタマイズレッスン</div>
+              <div style={{ fontWeight:400, fontSize:fz(11), marginTop:4, opacity:0.9 }}>今日のカスタマイズレッスン</div>
             </button>
             <button onClick={()=>setView("howto")} style={{ ...S.btn, width:"100%", textAlign:"left", background:C.card, color:"#f1f5f9", border:`1px solid ${C.border}` }}>
               {T.howToUse}
-              <div style={{ fontWeight:400, fontSize:11, marginTop:4, color:"#64748b" }}>使い方</div>
+              <div style={{ fontWeight:400, fontSize:fz(11), marginTop:4, color:"#64748b" }}>使い方</div>
             </button>
           </>
         )}
 
         {view==="lesson" && (
           <>
-            <button onClick={reset} style={{ background:"none", border:"none", color:"#64748b", fontSize:12, cursor:"pointer", padding:0, marginBottom:10 }}>{T.back}</button>
-            <h3 style={{ color:"#f1f5f9", fontSize:17, fontWeight:800, margin:"0 0 18px" }}>{T.howAreYouFeeling}</h3>
+            <button onClick={reset} style={{ background:"none", border:"none", color:"#64748b", fontSize:fz(12), cursor:"pointer", padding:0, marginBottom:10 }}>{T.back}</button>
+            <h3 style={{ color:"#f1f5f9", fontSize:fz(17), fontWeight:800, margin:"0 0 18px" }}>{T.howAreYouFeeling}</h3>
             {!result ? (
               <>
                 <label style={S.label}>{T.mood}</label>
@@ -18777,7 +18978,7 @@ CRITICAL: Write your ENTIRE response in ${lang}. Every word, including labels an
                 <div style={{ background:"rgba(168,85,247,0.06)", border:`1px solid rgba(168,85,247,0.2)`, borderRadius:10, padding:"10px 12px", marginBottom:14 }}>
                   <label style={{ display:"flex", alignItems:"center", gap:8, cursor:"pointer", marginBottom: wantsDifferent ? 8 : 0 }}>
                     <input type="checkbox" checked={wantsDifferent} onChange={e=>setWantsDifferent(e.target.checked)} />
-                    <span style={{ color:"#f1f5f9", fontSize:13, fontWeight:600 }}>{T.wantsDifferent}</span>
+                    <span style={{ color:"#f1f5f9", fontSize:fz(13), fontWeight:600 }}>{T.wantsDifferent}</span>
                   </label>
                   {wantsDifferent && (
                     <textarea value={differentText} onChange={e=>setDifferentText(e.target.value)} placeholder={T.differentPlaceholder} rows={3} style={{ ...S.input, resize:"vertical", fontFamily:"inherit", lineHeight:1.7 }} />
@@ -18791,7 +18992,7 @@ CRITICAL: Write your ENTIRE response in ${lang}. Every word, including labels an
             ) : (
               <>
                 <div style={{ background:"rgba(245,158,11,0.08)", borderLeft:`3px solid ${C.amber}`, borderRadius:8, padding:"14px 16px", marginBottom:14 }}>
-                  <p style={{ color:"#f1f5f9", fontSize:13, lineHeight:1.8, margin:0 }}>{result}</p>
+                  <p style={{ color:"#f1f5f9", fontSize:fz(13), lineHeight:1.8, margin:0 }}>{result}</p>
                 </div>
                 <button onClick={()=>setResult("")} style={{ ...S.btn, width:"100%", background:C.card, color:"#94a3b8", border:`1px solid ${C.border}` }}>{T.tryAgain}</button>
               </>
@@ -18801,24 +19002,14 @@ CRITICAL: Write your ENTIRE response in ${lang}. Every word, including labels an
 
         {view==="howto" && (
           <>
-            <button onClick={reset} style={{ background:"none", border:"none", color:"#64748b", fontSize:12, cursor:"pointer", padding:0, marginBottom:10 }}>{T.back}</button>
-            <h3 style={{ color:"#f1f5f9", fontSize:17, fontWeight:800, margin:"0 0 14px" }}>{T.howToTitle}</h3>
-            <div style={{ display:"flex", flexDirection:"column", gap:10 }}>
-              {[
-                [T.tabSchedule,   T.howToSchedule],
-                [T.tabPractice,   T.howToPractice],
-                [`🎙️ ${T.convTitle}`, T.convDesc],
-                [T.tabVocabulary, T.howToVocab],
-                [T.tabActivities || T.tabResources,  T.howToResources],
-                [T.tabMilestones, T.howToMilestones],
-                [T.editProfile,   T.howToEditProfile],
-                [T.help,          T.howToHelp],
-              ].map(([title, desc], i) => (
-                <div key={i} style={{ ...S.card }}>
-                  <p style={{ color:"#f1f5f9", fontSize:13, fontWeight:700, margin:"0 0 4px" }}>{title}</p>
-                  <p style={{ color:"#94a3b8", fontSize:12, margin:0, lineHeight:1.6 }}>{desc}</p>
-                </div>
-              ))}
+            <button onClick={reset} style={{ background:"none", border:"none", color:"#64748b", fontSize:fz(12), cursor:"pointer", padding:0, marginBottom:10 }}>{T.back}</button>
+            <h3 style={{ color:"#f1f5f9", fontSize:fz(17), fontWeight:800, margin:"0 0 6px" }}>{T.howToTitle}</h3>
+            <p style={{ color:"#94a3b8", fontSize:fz(12), lineHeight:1.6, margin:"0 0 14px" }}>{(form?.preferredLang === "Japanese" ? EASY_LABELS.ja : (guideLabels(form?.preferredLang) || EASY_LABELS.en)).pick}</p>
+            <div style={{ display:"flex", flexDirection:"column", gap:8 }}>
+              {(guides || []).map(gid => {
+                const label = ({ start: "▶ " + (form?.preferredLang === "Japanese" ? EASY_GUIDES.start.ja.title : localizeGuide(EASY_GUIDES.start.en, form?.preferredLang, T).title), schedule: T.tabSchedule, vocabulary: T.tabVocabulary, reading: "📖 " + T.readTitle, content: T.tabPractice, conversation: "🎙️ " + T.convTitle, pronunciation: "🗣️ " + T.pronTitle, writing: "✍️ " + T.writeTitle })[gid];
+                return <button key={gid} onClick={() => onPickGuide && onPickGuide(gid)} style={{ ...S.btn, width:"100%", textAlign:"left", background:C.card, color:"#f1f5f9", border:`1px solid ${C.border}`, fontSize:fz(14), fontWeight:700 }}>{label} <span style={{ float:"right", color:C.purpleLight }}>👆</span></button>;
+              })}
             </div>
           </>
         )}
@@ -18863,22 +19054,22 @@ Warm, under 100 words, English.` }]
 
   return (
     <div style={{ ...S.card, marginBottom:16 }}>
-      <p style={{ color:C.amber, fontSize:12, fontWeight:700, letterSpacing:1, marginBottom:12 }}>✍️ WRITING PRACTICE (CLT)</p>
+      <p style={{ color:C.amber, fontSize:fz(12), fontWeight:700, letterSpacing:1, marginBottom:12 }}>✍️ WRITING PRACTICE (CLT)</p>
       <div style={{ display:"flex", gap:8, marginBottom:14, flexWrap:"wrap" }}>
         {Object.keys(WRITING_TOPICS).map(t => (
-          <button key={t} onClick={()=>{setTopic(t);setPromptIdx(0);setText("");setFeedback("");}} style={{ padding:"6px 14px", borderRadius:20, border:`1.5px solid ${topic===t?C.amber:C.border}`, background:topic===t?"rgba(245,158,11,0.12)":C.card, color:topic===t?C.amber:"#64748b", fontSize:12, fontWeight:600, cursor:"pointer" }}>
+          <button key={t} onClick={()=>{setTopic(t);setPromptIdx(0);setText("");setFeedback("");}} style={{ padding:"6px 14px", borderRadius:20, border:`1.5px solid ${topic===t?C.amber:C.border}`, background:topic===t?"rgba(245,158,11,0.12)":C.card, color:topic===t?C.amber:"#64748b", fontSize:fz(12), fontWeight:600, cursor:"pointer" }}>
             {t==="culture"?"🌸 文化":t==="work"?"💼 仕事":"📚 教育"}
           </button>
         ))}
       </div>
       <div style={{ background:"rgba(245,158,11,0.06)", borderLeft:`3px solid ${C.amber}`, borderRadius:8, padding:"12px 14px", marginBottom:12 }}>
-        <p style={{ color:"#f1f5f9", fontSize:14, margin:"0 0 4px", fontWeight:600 }}>{prompt}</p>
-        <p style={{ color:"#39ff14", fontSize:11, margin:0 }}>300〜800文字 · Communicative writing practice</p>
+        <p style={{ color:"#f1f5f9", fontSize:fz(14), margin:"0 0 4px", fontWeight:600 }}>{prompt}</p>
+        <p style={{ color:"#39ff14", fontSize:fz(11), margin:0 }}>300〜800文字 · Communicative writing practice</p>
       </div>
       <textarea value={text} onChange={e=>setText(e.target.value)} placeholder="ここに書いてください..." rows={5} style={{ ...S.input, resize:"vertical", fontFamily:"inherit", lineHeight:1.8, marginBottom:8 }} />
       <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:10 }}>
-        <p style={{ color:charCount<300?"#64748b":charCount>800?C.red:C.green, fontSize:12, margin:0 }}>{charCount}/300〜800文字</p>
-        <button onClick={()=>{setPromptIdx(p=>(p+1)%WRITING_TOPICS[topic].length);setText("");setFeedback("");}} style={{ padding:"5px 12px", borderRadius:8, background:C.card, border:`1px solid ${C.border}`, color:"#94a3b8", fontSize:11, cursor:"pointer" }}>
+        <p style={{ color:charCount<300?"#64748b":charCount>800?C.red:C.green, fontSize:fz(12), margin:0 }}>{charCount}/300〜800文字</p>
+        <button onClick={()=>{setPromptIdx(p=>(p+1)%WRITING_TOPICS[topic].length);setText("");setFeedback("");}} style={{ padding:"5px 12px", borderRadius:8, background:C.card, border:`1px solid ${C.border}`, color:"#94a3b8", fontSize:fz(11), cursor:"pointer" }}>
           Next prompt →
         </button>
       </div>
@@ -18888,8 +19079,8 @@ Warm, under 100 words, English.` }]
         </button>
       ) : (
         <div style={{ background:"rgba(34,197,94,0.06)", borderLeft:`3px solid ${C.green}`, borderRadius:8, padding:"12px 14px" }}>
-          <p style={{ color:"#f1f5f9", fontSize:13, lineHeight:1.8, margin:0 }}>{feedback}</p>
-          <button onClick={()=>setFeedback("")} style={{ marginTop:10, padding:"6px 14px", borderRadius:8, background:C.card, border:`1px solid ${C.border}`, color:"#64748b", fontSize:11, cursor:"pointer" }}>Try again</button>
+          <p style={{ color:"#f1f5f9", fontSize:fz(13), lineHeight:1.8, margin:0 }}>{feedback}</p>
+          <button onClick={()=>setFeedback("")} style={{ marginTop:10, padding:"6px 14px", borderRadius:8, background:C.card, border:`1px solid ${C.border}`, color:"#64748b", fontSize:fz(11), cursor:"pointer" }}>Try again</button>
         </div>
       )}
     </div>
@@ -19088,7 +19279,7 @@ function QuickStartForm({ onSubmit, initialJlpt, initialForm, onLoginClick, gues
       <div style={{ width:"100%", maxWidth:440 }}>
         {onLoginClick && (
           <div style={{ textAlign:"right", marginBottom:14 }}>
-            <button onClick={onLoginClick} style={{ background:"none", border:"none", color:"#94a3b8", fontSize:12, cursor:"pointer", textDecoration:"underline" }}>
+            <button onClick={onLoginClick} style={{ background:"none", border:"none", color:"#94a3b8", fontSize:fz(12), cursor:"pointer", textDecoration:"underline" }}>
               Already used GAKU Master before? Log in
             </button>
           </div>
@@ -19098,8 +19289,8 @@ function QuickStartForm({ onSubmit, initialJlpt, initialForm, onLoginClick, gues
             <div key={s.key} style={{ flex:1, height:4, borderRadius:2, background: i<=step ? `linear-gradient(135deg,${C.purple},#9333ea)` : "rgba(255,255,255,0.08)" }} />
           ))}
         </div>
-        <p style={{ color:C.purpleLight, fontSize:11, fontWeight:700, letterSpacing:2, marginBottom:4 }}>STEP {step+1} OF {total}</p>
-        <h1 style={{ fontSize:22, fontWeight:900, margin:"0 0 20px", color:"#f1f5f9" }}>{current.label}</h1>
+        <p style={{ color:C.purpleLight, fontSize:fz(11), fontWeight:700, letterSpacing:2, marginBottom:4 }}>STEP {step+1} OF {total}</p>
+        <h1 style={{ fontSize:fz(22), fontWeight:900, margin:"0 0 20px", color:"#f1f5f9" }}>{current.label}</h1>
         {current.key === "name" && (
           <input autoFocus value={name} onChange={e=>setName(e.target.value)} placeholder={T.namePlaceholder} style={S.input} onKeyDown={e=>{ if (e.key === "Enter") goNext(); }} />
         )}
@@ -19110,7 +19301,7 @@ function QuickStartForm({ onSubmit, initialJlpt, initialForm, onLoginClick, gues
           <>
             <div style={{ display:"flex", flexWrap:"wrap", gap:8 }}>
               {Object.keys(GOAL_KEY_MAP).map(g => (
-                <button key={g} onClick={()=>toggleGoal(g)} style={{ padding:"9px 16px", borderRadius:20, border:`1.5px solid ${goal.includes(g)?C.purpleLight:C.border}`, background:goal.includes(g)?"rgba(168,85,247,0.15)":C.card, color:goal.includes(g)?C.purpleLight:"#94a3b8", fontSize:13, fontWeight:600, cursor:"pointer" }}>
+                <button key={g} onClick={()=>toggleGoal(g)} style={{ padding:"9px 16px", borderRadius:20, border:`1.5px solid ${goal.includes(g)?C.purpleLight:C.border}`, background:goal.includes(g)?"rgba(168,85,247,0.15)":C.card, color:goal.includes(g)?C.purpleLight:"#94a3b8", fontSize:fz(13), fontWeight:600, cursor:"pointer" }}>
                   {T[GOAL_KEY_MAP[g]] || g}
                 </button>
               ))}
@@ -19123,14 +19314,14 @@ function QuickStartForm({ onSubmit, initialJlpt, initialForm, onLoginClick, gues
         {current.key === "jlpt" && (
           <div style={{ display:"flex", flexDirection:"column", gap:8 }}>
             {QUICK_JLPT_OPTIONS.map(([val,levelKey,approx]) => (
-              <button key={val} onClick={()=>{ setJlpt(val); goNext(val); }} style={{ textAlign:"left", padding:"12px 16px", borderRadius:10, border:`1.5px solid ${jlpt===val?C.purpleLight:C.border}`, background:jlpt===val?"rgba(168,85,247,0.15)":C.card, color:jlpt===val?C.purpleLight:"#e2e8f0", fontSize:13, fontWeight:600, cursor:"pointer" }}>
+              <button key={val} onClick={()=>{ setJlpt(val); goNext(val); }} style={{ textAlign:"left", padding:"12px 16px", borderRadius:10, border:`1.5px solid ${jlpt===val?C.purpleLight:C.border}`, background:jlpt===val?"rgba(168,85,247,0.15)":C.card, color:jlpt===val?C.purpleLight:"#e2e8f0", fontSize:fz(13), fontWeight:600, cursor:"pointer" }}>
                 {T[levelKey]} {approx ? `(${approx})` : T.quickNoJlptHint}
               </button>
             ))}
           </div>
         )}
-        {(err || submitErr) && <p style={{ color:C.red, fontSize:12, margin:"12px 0 0" }}>{err || submitErr}</p>}
-        {submitBusy && <p style={{ color:"#94a3b8", fontSize:12, margin:"12px 0 0" }}>{"…"}</p>}
+        {(err || submitErr) && <p style={{ color:C.red, fontSize:fz(12), margin:"12px 0 0" }}>{err || submitErr}</p>}
+        {submitBusy && <p style={{ color:"#94a3b8", fontSize:fz(12), margin:"12px 0 0" }}>{"…"}</p>}
         <div style={{ display:"flex", gap:10, marginTop:22 }}>
           {step > 0 && (
             <button onClick={goBack} style={{ ...S.btn, flex:"0 0 auto", padding:"12px 18px", background:"transparent", border:`1px solid ${C.border}`, color:"#94a3b8" }}>{T.back}</button>
@@ -19190,47 +19381,47 @@ function CompleteProfileScreen({ initialForm, onFinish, onSkip }) {
             <div key={s.key} style={{ flex:1, height:4, borderRadius:2, background: i<=step ? `linear-gradient(135deg,${C.purple},#9333ea)` : "rgba(255,255,255,0.08)" }} />
           ))}
         </div>
-        <p style={{ color:C.purpleLight, fontSize:11, fontWeight:700, letterSpacing:2, marginBottom:4 }}>COMPLETE YOUR PROFILE · {step+1}/{total}</p>
-        <h1 style={{ fontSize:22, fontWeight:900, margin:"0 0 20px", color:"#f1f5f9" }}>{current.label}</h1>
+        <p style={{ color:C.purpleLight, fontSize:fz(11), fontWeight:700, letterSpacing:2, marginBottom:4 }}>COMPLETE YOUR PROFILE · {step+1}/{total}</p>
+        <h1 style={{ fontSize:fz(22), fontWeight:900, margin:"0 0 20px", color:"#f1f5f9" }}>{current.label}</h1>
         {current.key === "country" && (
           <input autoFocus value={country} onChange={e=>setCountry(e.target.value)} placeholder={T.countryPlaceholder} style={S.input} onKeyDown={e=>{ if (e.key==="Enter") goNext(); }} />
         )}
         {current.key === "preferredLang" && (
           <div style={{ display:"flex", flexDirection:"column", gap:8, maxHeight:320, overflowY:"auto" }}>
             {LANGUAGES.map(l => (
-              <button key={l} onClick={()=>{ setPreferredLang(l); goNext(l); }} style={{ textAlign:"left", padding:"10px 14px", borderRadius:10, border:`1.5px solid ${preferredLang===l?C.purpleLight:C.border}`, background:preferredLang===l?"rgba(168,85,247,0.15)":C.card, color:preferredLang===l?C.purpleLight:"#e2e8f0", fontSize:13, fontWeight:600, cursor:"pointer" }}>{l}</button>
+              <button key={l} onClick={()=>{ setPreferredLang(l); goNext(l); }} style={{ textAlign:"left", padding:"10px 14px", borderRadius:10, border:`1.5px solid ${preferredLang===l?C.purpleLight:C.border}`, background:preferredLang===l?"rgba(168,85,247,0.15)":C.card, color:preferredLang===l?C.purpleLight:"#e2e8f0", fontSize:fz(13), fontWeight:600, cursor:"pointer" }}>{l}</button>
             ))}
           </div>
         )}
         {current.key === "timeline" && (
           <div style={{ display:"flex", flexDirection:"column", gap:8 }}>
             {Object.keys(TIMELINE_KEY_MAP).map(v => (
-              <button key={v} onClick={()=>{ setTimeline(v); goNext(v); }} style={{ textAlign:"left", padding:"12px 16px", borderRadius:10, border:`1.5px solid ${timeline===v?C.purpleLight:C.border}`, background:timeline===v?"rgba(168,85,247,0.15)":C.card, color:timeline===v?C.purpleLight:"#e2e8f0", fontSize:13, fontWeight:600, cursor:"pointer" }}>{T[TIMELINE_KEY_MAP[v]]}</button>
+              <button key={v} onClick={()=>{ setTimeline(v); goNext(v); }} style={{ textAlign:"left", padding:"12px 16px", borderRadius:10, border:`1.5px solid ${timeline===v?C.purpleLight:C.border}`, background:timeline===v?"rgba(168,85,247,0.15)":C.card, color:timeline===v?C.purpleLight:"#e2e8f0", fontSize:fz(13), fontWeight:600, cursor:"pointer" }}>{T[TIMELINE_KEY_MAP[v]]}</button>
             ))}
           </div>
         )}
         {current.key === "hoursPerDay" && (
           <div style={{ display:"flex", flexDirection:"column", gap:8 }}>
             {Object.keys(HOURS_KEY_MAP).map(v => (
-              <button key={v} onClick={()=>{ setHoursPerDay(v); goNext(v); }} style={{ textAlign:"left", padding:"12px 16px", borderRadius:10, border:`1.5px solid ${hoursPerDay===v?C.purpleLight:C.border}`, background:hoursPerDay===v?"rgba(168,85,247,0.15)":C.card, color:hoursPerDay===v?C.purpleLight:"#e2e8f0", fontSize:13, fontWeight:600, cursor:"pointer" }}>{T[HOURS_KEY_MAP[v]]}</button>
+              <button key={v} onClick={()=>{ setHoursPerDay(v); goNext(v); }} style={{ textAlign:"left", padding:"12px 16px", borderRadius:10, border:`1.5px solid ${hoursPerDay===v?C.purpleLight:C.border}`, background:hoursPerDay===v?"rgba(168,85,247,0.15)":C.card, color:hoursPerDay===v?C.purpleLight:"#e2e8f0", fontSize:fz(13), fontWeight:600, cursor:"pointer" }}>{T[HOURS_KEY_MAP[v]]}</button>
             ))}
           </div>
         )}
         {current.key === "daysPerWeek" && (
           <div style={{ display:"flex", flexDirection:"column", gap:8 }}>
             {Object.keys(DAYS_KEY_MAP).map(v => (
-              <button key={v} onClick={()=>{ setDaysPerWeek(v); goNext(v); }} style={{ textAlign:"left", padding:"12px 16px", borderRadius:10, border:`1.5px solid ${daysPerWeek===v?C.purpleLight:C.border}`, background:daysPerWeek===v?"rgba(168,85,247,0.15)":C.card, color:daysPerWeek===v?C.purpleLight:"#e2e8f0", fontSize:13, fontWeight:600, cursor:"pointer" }}>{T[DAYS_KEY_MAP[v]]}</button>
+              <button key={v} onClick={()=>{ setDaysPerWeek(v); goNext(v); }} style={{ textAlign:"left", padding:"12px 16px", borderRadius:10, border:`1.5px solid ${daysPerWeek===v?C.purpleLight:C.border}`, background:daysPerWeek===v?"rgba(168,85,247,0.15)":C.card, color:daysPerWeek===v?C.purpleLight:"#e2e8f0", fontSize:fz(13), fontWeight:600, cursor:"pointer" }}>{T[DAYS_KEY_MAP[v]]}</button>
             ))}
           </div>
         )}
         {current.key === "skills" && (
           <div style={{ display:"flex", flexWrap:"wrap", gap:8 }}>
             {Object.keys(SKILL_LABELS).map(k => (
-              <button key={k} onClick={()=>toggleSkill(k)} style={{ padding:"9px 16px", borderRadius:20, border:`1.5px solid ${skills.includes(k)?C.purpleLight:C.border}`, background:skills.includes(k)?"rgba(168,85,247,0.15)":C.card, color:skills.includes(k)?C.purpleLight:"#94a3b8", fontSize:13, fontWeight:600, cursor:"pointer" }}>{T[SKILL_LABEL_KEY[k]] || SKILL_LABELS[k]}</button>
+              <button key={k} onClick={()=>toggleSkill(k)} style={{ padding:"9px 16px", borderRadius:20, border:`1.5px solid ${skills.includes(k)?C.purpleLight:C.border}`, background:skills.includes(k)?"rgba(168,85,247,0.15)":C.card, color:skills.includes(k)?C.purpleLight:"#94a3b8", fontSize:fz(13), fontWeight:600, cursor:"pointer" }}>{T[SKILL_LABEL_KEY[k]] || SKILL_LABELS[k]}</button>
             ))}
           </div>
         )}
-        {err && <p style={{ color:C.red, fontSize:12, margin:"12px 0 0" }}>{err}</p>}
+        {err && <p style={{ color:C.red, fontSize:fz(12), margin:"12px 0 0" }}>{err}</p>}
         <div style={{ display:"flex", gap:10, marginTop:22 }}>
           {step > 0 && (
             <button onClick={goBack} style={{ ...S.btn, flex:"0 0 auto", padding:"12px 18px", background:"transparent", border:`1px solid ${C.border}`, color:"#94a3b8" }}>{T.back}</button>
@@ -19239,7 +19430,7 @@ function CompleteProfileScreen({ initialForm, onFinish, onSkip }) {
             <button onClick={()=>goNext()} style={{ ...S.btn, flex:1, background:`linear-gradient(135deg,${C.purple},#9333ea)`, color:"#fff" }}>{current.key === "skills" ? T.doneArrow : T.next}</button>
           )}
         </div>
-        <button onClick={onSkip} style={{ display:"block", margin:"14px auto 0", background:"none", border:"none", color:"#64748b", fontSize:12, cursor:"pointer", textDecoration:"underline" }}>
+        <button onClick={onSkip} style={{ display:"block", margin:"14px auto 0", background:"none", border:"none", color:"#64748b", fontSize:fz(12), cursor:"pointer", textDecoration:"underline" }}>
           {T.skipForNow}
         </button>
       </div>
@@ -19341,17 +19532,17 @@ function FormScreen({ onSubmit, onBack, onCancel, initialJlpt, initialForm, onLo
       <div style={{ width:"100%", maxWidth:520 }}>
         {T._loading && (
           <div style={{ background:"rgba(168,85,247,0.1)", border:`1px solid rgba(168,85,247,0.3)`, borderRadius:10, padding:"10px 16px", marginBottom:16, textAlign:"center" }}>
-            <p style={{ color:C.purpleLight, fontSize:12, fontWeight:700, margin:0 }}>🌐 Translating into {form.preferredLang}...</p>
+            <p style={{ color:C.purpleLight, fontSize:fz(12), fontWeight:700, margin:0 }}>🌐 Translating into {form.preferredLang}...</p>
           </div>
         )}
         {initialForm && onCancel ? (
-          <button onClick={onCancel} style={{ background:"none", border:"none", color:"#64748b", fontSize:13, cursor:"pointer", marginBottom:16, padding:0 }}>{T.backToMyPlan}</button>
+          <button onClick={onCancel} style={{ background:"none", border:"none", color:"#64748b", fontSize:fz(13), cursor:"pointer", marginBottom:16, padding:0 }}>{T.backToMyPlan}</button>
         ) : (
-          onBack && <button onClick={onBack} style={{ background:"none", border:"none", color:"#64748b", fontSize:13, cursor:"pointer", marginBottom:16, padding:0 }}>{T.back}</button>
+          onBack && <button onClick={onBack} style={{ background:"none", border:"none", color:"#64748b", fontSize:fz(13), cursor:"pointer", marginBottom:16, padding:0 }}>{T.back}</button>
         )}
-        <p style={{ color:C.purpleLight, fontSize:11, fontWeight:700, letterSpacing:2, marginBottom:4 }}>GAKU SELF-STUDY APP</p>
-        <h1 style={{ fontSize:24, fontWeight:900, margin:"0 0 4px" }}>{initialForm ? T.formEditTitle : T.formTitle}</h1>
-        <p style={{ color:"#64748b", fontSize:13, marginBottom:24 }}>{initialForm ? T.formEditSubtitle : T.formSubtitle}</p>
+        <p style={{ color:C.purpleLight, fontSize:fz(11), fontWeight:700, letterSpacing:2, marginBottom:4 }}>GAKU SELF-STUDY APP</p>
+        <h1 style={{ fontSize:fz(24), fontWeight:900, margin:"0 0 4px" }}>{initialForm ? T.formEditTitle : T.formTitle}</h1>
+        <p style={{ color:"#64748b", fontSize:fz(13), marginBottom:24 }}>{initialForm ? T.formEditSubtitle : T.formSubtitle}</p>
 
         {/* Shown whenever the visitor isn't logged in — landing on this blank
             form is often not a brand-new student but a returning one whose
@@ -19360,8 +19551,8 @@ function FormScreen({ onSubmit, onBack, onCancel, initialJlpt, initialForm, onLo
             their account; logging in pulls it back instead of starting over. */}
         {onLoginClick && (
           <div style={{ background:"rgba(139,92,246,0.08)", border:"1px solid rgba(139,92,246,0.3)", borderRadius:10, padding:"12px 14px", marginBottom:20, display:"flex", alignItems:"center", justifyContent:"space-between", gap:10, flexWrap:"wrap" }}>
-            <span style={{ color:"#c4b5fd", fontSize:12, fontWeight:600 }}>{T.alreadyUsedAppBefore || "Already used GAKU Master before?"}</span>
-            <button onClick={onLoginClick} style={{ background:"linear-gradient(135deg,#7c3aed,#a855f7)", border:"none", borderRadius:8, color:"#fff", fontSize:12, fontWeight:800, padding:"7px 16px", cursor:"pointer", whiteSpace:"nowrap" }}>
+            <span style={{ color:"#c4b5fd", fontSize:fz(12), fontWeight:600 }}>{T.alreadyUsedAppBefore || "Already used GAKU Master before?"}</span>
+            <button onClick={onLoginClick} style={{ background:"linear-gradient(135deg,#7c3aed,#a855f7)", border:"none", borderRadius:8, color:"#fff", fontSize:fz(12), fontWeight:800, padding:"7px 16px", cursor:"pointer", whiteSpace:"nowrap" }}>
               {T.logInToRestoreData || "Log in to restore my data"}
             </button>
           </div>
@@ -19385,7 +19576,7 @@ function FormScreen({ onSubmit, onBack, onCancel, initialJlpt, initialForm, onLo
             <label style={S.label}>{T.finalGoal}</label>
             <div style={{ display:"flex", flexWrap:"wrap", gap:8 }}>
               {Object.keys(GOAL_KEY_MAP).map(g => (
-                <button key={g} onClick={()=>toggleGoal(g)} style={{ padding:"8px 14px", borderRadius:20, border:`1.5px solid ${form.goal.includes(g)?C.purpleLight:C.border}`, background:form.goal.includes(g)?"rgba(168,85,247,0.15)":C.card, color:form.goal.includes(g)?C.purpleLight:"#94a3b8", fontSize:12, fontWeight:600, cursor:"pointer" }}>
+                <button key={g} onClick={()=>toggleGoal(g)} style={{ padding:"8px 14px", borderRadius:20, border:`1.5px solid ${form.goal.includes(g)?C.purpleLight:C.border}`, background:form.goal.includes(g)?"rgba(168,85,247,0.15)":C.card, color:form.goal.includes(g)?C.purpleLight:"#94a3b8", fontSize:fz(12), fontWeight:600, cursor:"pointer" }}>
                   {T[GOAL_KEY_MAP[g]] || g}
                 </button>
               ))}
@@ -19413,9 +19604,9 @@ function FormScreen({ onSubmit, onBack, onCancel, initialJlpt, initialForm, onLo
           <div>
             <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:5 }}>
               <label style={{ ...S.label, marginBottom:0 }}>{T.currentJlpt}</label>
-              {initialJlpt && <span style={{ color:"#64748b", fontSize:10 }}>{T.autoFilled}</span>}
+              {initialJlpt && <span style={{ color:"#64748b", fontSize:fz(10) }}>{T.autoFilled}</span>}
             </div>
-            {initialJlpt && <p style={{ color:"#64748b", fontSize:11, marginBottom:6 }}>{T.changeLevel}</p>}
+            {initialJlpt && <p style={{ color:"#64748b", fontSize:fz(11), marginBottom:6 }}>{T.changeLevel}</p>}
             <select value={form.jlpt} onChange={e=>set("jlpt",e.target.value)} style={S.select}>
               <option value="">{T.selectLevel}</option>
               <option value="Beginner">{T.beginner}</option>
@@ -19453,18 +19644,18 @@ function FormScreen({ onSubmit, onBack, onCancel, initialJlpt, initialForm, onLo
             <label style={S.label}>{T.whatStudySkills}</label>
             <div style={{ display:"flex", flexWrap:"wrap", gap:8 }}>
               {Object.keys(SKILL_LABELS).map(k => (
-                <button key={k} onClick={()=>toggleSkill(k)} style={{ padding:"8px 14px", borderRadius:20, border:`1.5px solid ${form.skills.includes(k)?C.purpleLight:C.border}`, background:form.skills.includes(k)?"rgba(168,85,247,0.15)":C.card, color:form.skills.includes(k)?C.purpleLight:"#94a3b8", fontSize:12, fontWeight:600, cursor:"pointer" }}>
+                <button key={k} onClick={()=>toggleSkill(k)} style={{ padding:"8px 14px", borderRadius:20, border:`1.5px solid ${form.skills.includes(k)?C.purpleLight:C.border}`, background:form.skills.includes(k)?"rgba(168,85,247,0.15)":C.card, color:form.skills.includes(k)?C.purpleLight:"#94a3b8", fontSize:fz(12), fontWeight:600, cursor:"pointer" }}>
                   {T[SKILL_LABEL_KEY[k]] || SKILL_LABELS[k]}
                 </button>
               ))}
             </div>
             {(form.skills.includes("onlyHiragana") || form.skills.includes("onlyKatakana") || form.jlpt === "Beginner") && (
               <div style={{ marginTop:10, background:"rgba(6,182,212,0.06)", border:`1px solid rgba(6,182,212,0.2)`, borderRadius:10, padding:"12px 14px" }}>
-                <p style={{ color:C.teal, fontSize:12, fontWeight:700, margin:"0 0 4px" }}>{T.kanaResourcesTitle}</p>
-                <p style={{ color:"#94a3b8", fontSize:11, margin:"0 0 10px" }}>{T.kanaResourcesDesc}</p>
+                <p style={{ color:C.teal, fontSize:fz(12), fontWeight:700, margin:"0 0 4px" }}>{T.kanaResourcesTitle}</p>
+                <p style={{ color:"#94a3b8", fontSize:fz(11), margin:"0 0 10px" }}>{T.kanaResourcesDesc}</p>
                 <div style={{ display:"flex", flexDirection:"column", gap:6 }}>
                   {KANA_PRACTICE_RESOURCES.map((r,i) => (
-                    <a key={i} href={r.url} target="_blank" rel="noopener noreferrer" style={{ color:C.teal, fontSize:12, fontWeight:600, textDecoration:"none" }}>
+                    <a key={i} href={r.url} target="_blank" rel="noopener noreferrer" style={{ color:C.teal, fontSize:fz(12), fontWeight:600, textDecoration:"none" }}>
                       → {r.name}
                     </a>
                   ))}
@@ -19473,18 +19664,18 @@ function FormScreen({ onSubmit, onBack, onCancel, initialJlpt, initialForm, onLo
             )}
             {showConvJlptWarning && (
               <div style={{ marginTop:10, background:"rgba(245,158,11,0.1)", border:`1px solid ${C.amber}`, borderRadius:10, padding:"12px 14px" }}>
-                <p style={{ color:C.amber, fontSize:12, fontWeight:700, margin:"0 0 4px" }}>JLPT doesn't have a conversation section</p>
-                <p style={{ color:"#cbd5e1", fontSize:12, margin:"0 0 10px" }}>Would you like to practice conversation with different sources?</p>
+                <p style={{ color:C.amber, fontSize:fz(12), fontWeight:700, margin:"0 0 4px" }}>JLPT doesn't have a conversation section</p>
+                <p style={{ color:"#cbd5e1", fontSize:fz(12), margin:"0 0 10px" }}>Would you like to practice conversation with different sources?</p>
                 <div style={{ display:"flex", gap:8 }}>
-                  <button onClick={()=>setConvWarningDismissed(true)} style={{ ...S.btn, padding:"7px 14px", fontSize:12, background:C.amber, color:"#1a1200" }}>Yes</button>
-                  <button onClick={()=>toggleSkill("conversation")} style={{ ...S.btn, padding:"7px 14px", fontSize:12, background:"transparent", border:`1px solid ${C.border}`, color:"#94a3b8" }}>Get rid of the conversation</button>
+                  <button onClick={()=>setConvWarningDismissed(true)} style={{ ...S.btn, padding:"7px 14px", fontSize:fz(12), background:C.amber, color:"#1a1200" }}>Yes</button>
+                  <button onClick={()=>toggleSkill("conversation")} style={{ ...S.btn, padding:"7px 14px", fontSize:fz(12), background:"transparent", border:`1px solid ${C.border}`, color:"#94a3b8" }}>Get rid of the conversation</button>
                 </div>
               </div>
             )}
           </div>
         </div>
 
-        {err && <p style={{ color:C.red, fontSize:12, margin:"12px 0 0", textAlign:"center" }}>{err}</p>}
+        {err && <p style={{ color:C.red, fontSize:fz(12), margin:"12px 0 0", textAlign:"center" }}>{err}</p>}
         <button onClick={attemptSubmit} style={{ ...S.btn, width:"100%", marginTop:20, background:valid?`linear-gradient(135deg,${C.purple},#9333ea)`:"#1e293b", color:valid?"#fff":"#475569" }}>
           {initialForm ? T.saveChanges : T.buildPlan}
         </button>
@@ -19493,15 +19684,15 @@ function FormScreen({ onSubmit, onBack, onCancel, initialJlpt, initialForm, onLo
             <button onClick={attemptUpdateGuide} style={{ ...S.btn, width:"100%", background:"transparent", border:`1.5px solid ${C.purpleLight}`, color:C.purpleLight }}>
               {T.updateStudyGuideBtn}
             </button>
-            <p style={{ color:"#64748b", fontSize:11, margin:"8px 0 0", textAlign:"center", lineHeight:1.5 }}>{T.updateStudyGuideNote}</p>
+            <p style={{ color:"#64748b", fontSize:fz(11), margin:"8px 0 0", textAlign:"center", lineHeight:1.5 }}>{T.updateStudyGuideNote}</p>
           </div>
         )}
       </div>
       {confirmGuideUpdate && (
         <div style={{ position:"fixed", inset:0, background:"rgba(0,0,0,0.6)", display:"flex", alignItems:"center", justifyContent:"center", padding:16, zIndex:1000 }}>
           <div style={{ background:C.card, border:`1px solid ${C.border}`, borderRadius:14, padding:24, maxWidth:420, width:"100%" }}>
-            <p style={{ color:"#fff", fontSize:16, fontWeight:700, margin:"0 0 10px" }}>{T.updateStudyGuideConfirmTitle}</p>
-            <p style={{ color:"#94a3b8", fontSize:13, margin:"0 0 20px", lineHeight:1.5 }}>{T.updateStudyGuideConfirmDesc}</p>
+            <p style={{ color:"#fff", fontSize:fz(16), fontWeight:700, margin:"0 0 10px" }}>{T.updateStudyGuideConfirmTitle}</p>
+            <p style={{ color:"#94a3b8", fontSize:fz(13), margin:"0 0 20px", lineHeight:1.5 }}>{T.updateStudyGuideConfirmDesc}</p>
             <div style={{ display:"flex", flexDirection:"column", gap:10 }}>
               <button onClick={confirmUpdateGuideYes} style={{ ...S.btn, width:"100%", background:`linear-gradient(135deg,${C.purple},#9333ea)`, color:"#fff" }}>
                 {T.updateStudyGuideConfirmYes}
@@ -19516,8 +19707,8 @@ function FormScreen({ onSubmit, onBack, onCancel, initialJlpt, initialForm, onLo
       {pendingSubmitForm && (
         <div style={{ position:"fixed", inset:0, background:"rgba(0,0,0,0.6)", display:"flex", alignItems:"center", justifyContent:"center", padding:16, zIndex:1000 }}>
           <div style={{ background:C.card, border:`1px solid ${C.border}`, borderRadius:14, padding:24, maxWidth:420, width:"100%" }}>
-            <p style={{ color:"#fff", fontSize:16, fontWeight:700, margin:"0 0 10px" }}>{T.skillsChangeTitle}</p>
-            <p style={{ color:"#94a3b8", fontSize:13, margin:"0 0 20px", lineHeight:1.5 }}>{T.skillsChangeDesc}</p>
+            <p style={{ color:"#fff", fontSize:fz(16), fontWeight:700, margin:"0 0 10px" }}>{T.skillsChangeTitle}</p>
+            <p style={{ color:"#94a3b8", fontSize:fz(13), margin:"0 0 20px", lineHeight:1.5 }}>{T.skillsChangeDesc}</p>
             <div style={{ display:"flex", flexDirection:"column", gap:10 }}>
               <button onClick={confirmUpdateStudyContent} style={{ ...S.btn, width:"100%", background:`linear-gradient(135deg,${C.purple},#9333ea)`, color:"#fff" }}>
                 {T.skillsChangeUpdateBtn}
@@ -19587,11 +19778,11 @@ function ComprehensionCheck({ itemId, checkins, onRecord, T }) {
   const answered = checkins[itemId];
   return (
     <div style={{ display:"flex", alignItems:"center", gap:8, marginTop:8 }} onClick={e=>e.stopPropagation()}>
-      <span style={{ color:"#ffffff", fontSize:11, fontWeight:600 }}>{T.didYouUnderstand || "Did you understand this?"}</span>
-      <button onClick={()=>onRecord(itemId, true)} style={{ fontSize:11, fontWeight:700, padding:"3px 10px", borderRadius:8, border:`1px solid ${answered===true?"rgba(34,197,94,0.5)":C.border}`, background:answered===true?"rgba(34,197,94,0.15)":"transparent", color:answered===true?C.green:"#94a3b8", cursor:"pointer" }}>
+      <span style={{ color:"#ffffff", fontSize:fz(11), fontWeight:600 }}>{T.didYouUnderstand || "Did you understand this?"}</span>
+      <button onClick={()=>onRecord(itemId, true)} style={{ fontSize:fz(11), fontWeight:700, padding:"3px 10px", borderRadius:8, border:`1px solid ${answered===true?"rgba(34,197,94,0.5)":C.border}`, background:answered===true?"rgba(34,197,94,0.15)":"transparent", color:answered===true?C.green:"#94a3b8", cursor:"pointer" }}>
         {T.yes || "Yes"}
       </button>
-      <button onClick={()=>onRecord(itemId, false)} style={{ fontSize:11, fontWeight:700, padding:"3px 10px", borderRadius:8, border:`1px solid ${answered===false?"rgba(239,68,68,0.5)":C.border}`, background:answered===false?"rgba(239,68,68,0.15)":"transparent", color:answered===false?C.red:"#94a3b8", cursor:"pointer" }}>
+      <button onClick={()=>onRecord(itemId, false)} style={{ fontSize:fz(11), fontWeight:700, padding:"3px 10px", borderRadius:8, border:`1px solid ${answered===false?"rgba(239,68,68,0.5)":C.border}`, background:answered===false?"rgba(239,68,68,0.15)":"transparent", color:answered===false?C.red:"#94a3b8", cursor:"pointer" }}>
         {T.no || "No"}
       </button>
     </div>
@@ -19611,23 +19802,23 @@ function LevelUpOffer({ T, currentLevel, onConfirm, onDismiss }) {
     <div style={{ ...S.card, marginBottom:12, background:"rgba(34,197,94,0.08)", border:"1px solid rgba(34,197,94,0.25)" }}>
       {!showPicker ? (
         <>
-          <p style={{ color:"#ffffff", fontSize:13, margin:"0 0 10px" }}>
+          <p style={{ color:"#ffffff", fontSize:fz(13), margin:"0 0 10px" }}>
             🎉 {T.levelUpPrompt || "You're understanding almost everything here! Would you like to update your level to a higher level?"}
           </p>
           <div style={{ display:"flex", gap:8 }}>
-            <button onClick={()=>setShowPicker(true)} style={{ ...S.btn, padding:"7px 14px", background:`linear-gradient(135deg,${C.purple},#9333ea)`, color:"#fff", fontSize:12 }}>{T.yes || "Yes"}</button>
-            <button onClick={onDismiss} style={{ ...S.btn, padding:"7px 14px", background:C.card, color:"#94a3b8", border:`1px solid ${C.border}`, fontSize:12 }}>{T.no || "No"}</button>
+            <button onClick={()=>setShowPicker(true)} style={{ ...S.btn, padding:"7px 14px", background:`linear-gradient(135deg,${C.purple},#9333ea)`, color:"#fff", fontSize:fz(12) }}>{T.yes || "Yes"}</button>
+            <button onClick={onDismiss} style={{ ...S.btn, padding:"7px 14px", background:C.card, color:"#94a3b8", border:`1px solid ${C.border}`, fontSize:fz(12) }}>{T.no || "No"}</button>
           </div>
         </>
       ) : (
         <>
-          <p style={{ color:"#ffffff", fontSize:12, marginBottom:8 }}>
+          <p style={{ color:"#ffffff", fontSize:fz(12), marginBottom:8 }}>
             {T.currentLevelLabel || "Current level:"} <strong>{currentLevel}</strong>
           </p>
-          <p style={{ color:"#94a3b8", fontSize:12, marginBottom:8 }}>{T.chooseNewLevel || "Choose your new level:"}</p>
+          <p style={{ color:"#94a3b8", fontSize:fz(12), marginBottom:8 }}>{T.chooseNewLevel || "Choose your new level:"}</p>
           <div style={{ display:"flex", flexWrap:"wrap", gap:8 }}>
             {remainingLevels.map(l => (
-              <button key={l} onClick={()=>onConfirm(l)} style={{ padding:"6px 12px", borderRadius:20, border:`1.5px solid ${l===next?C.purpleLight:C.border}`, background:l===next?"rgba(168,85,247,0.15)":C.card, color:"#e2e8f0", fontSize:12, cursor:"pointer" }}>
+              <button key={l} onClick={()=>onConfirm(l)} style={{ padding:"6px 12px", borderRadius:20, border:`1.5px solid ${l===next?C.purpleLight:C.border}`, background:l===next?"rgba(168,85,247,0.15)":C.card, color:"#e2e8f0", fontSize:fz(12), cursor:"pointer" }}>
                 {T[LEVEL_T_KEY[l]] || l}
               </button>
             ))}
@@ -19656,8 +19847,8 @@ const TUTORIAL_STEPS = [
   { tab: "schedule", labelKey: "tutGuideTitle", descKey: "tutorialGuideDesc" },
   { tab: "vocabulary" },
   { tab: "vocabulary", labelKey: "tutLibraryTitle", descKey: "tutorialLibraryDesc" },
-  { tab: "subtitles" },
   { tab: "resources", subTab: "links" },
+  { tab: "resources", subTab: "reading" },
   { tab: "resources", subTab: "content" },
   { tab: "resources", subTab: "conversation" },
   { tab: "resources", subTab: "pronunciation" },
@@ -19668,8 +19859,8 @@ const TUTORIAL_STEPS = [
 const TUTORIAL_DESC_KEYS = {
   "schedule:": "tutorialScheduleDesc",
   "vocabulary:": "tutorialVocabularyDesc",
-  "subtitles:": "tutorialSubtitlesDesc",
   "resources:links": "tutorialResourcesDesc",
+  "resources:reading": "tutorialReadingDesc",
   "resources:content": "tutorialContentDesc",
   "resources:conversation": "tutorialConversationDesc",
   "resources:pronunciation": "tutorialPronunciationDesc",
@@ -19682,9 +19873,9 @@ function TutorialOverlay({ T, step, tab, resourceSubTab, tabsMeta, resourceSubTa
     return (
       <div style={{ position:"fixed", inset:0, background:"rgba(0,0,0,0.75)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1000, padding:16 }}>
         <div style={{ ...S.card, width:"100%", maxWidth:400, textAlign:"center" }}>
-          <div style={{ fontSize:40, marginBottom:10 }}>🎓</div>
-          <p style={{ color:"#f1f5f9", fontSize:16, fontWeight:800, margin:"0 0 10px" }}>{T.tutorialWelcomeTitle}</p>
-          <p style={{ color:"#94a3b8", fontSize:13, lineHeight:1.6, margin:"0 0 20px" }}>{T.tutorialWelcomeDesc}</p>
+          <div style={{ fontSize:fz(40), marginBottom:10 }}>🎓</div>
+          <p style={{ color:"#f1f5f9", fontSize:fz(16), fontWeight:800, margin:"0 0 10px" }}>{T.tutorialWelcomeTitle}</p>
+          <p style={{ color:"#94a3b8", fontSize:fz(13), lineHeight:1.6, margin:"0 0 20px" }}>{T.tutorialWelcomeDesc}</p>
           <div style={{ display:"flex", gap:10, justifyContent:"center" }}>
             <button onClick={onStart} style={{ ...S.btn, background:`linear-gradient(135deg,${C.purple},#9333ea)`, color:"#fff" }}>{T.tutorialStartBtn}</button>
             <button onClick={onSkip} style={{ ...S.btn, background:"transparent", border:`1px solid ${C.border}`, color:"#64748b" }}>{T.tutorialSkipBtn}</button>
@@ -19706,19 +19897,19 @@ function TutorialOverlay({ T, step, tab, resourceSubTab, tabsMeta, resourceSubTa
     return (
       <div style={{ position:"fixed", left:16, right:16, bottom:16, maxWidth:480, margin:"0 auto", zIndex:150, background:"#0f172a", border:`1.5px solid ${C.purpleLight}`, borderRadius:16, padding:"16px 18px", boxShadow:"0 8px 30px rgba(0,0,0,0.5)" }}>
         <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:8 }}>
-          <p style={{ color:C.purpleLight, fontSize:10, fontWeight:800, letterSpacing:1, margin:0 }}>{stepOfText}</p>
-          <button onClick={onSkip} style={{ background:"none", border:"none", color:"#475569", fontSize:11, cursor:"pointer", fontWeight:700, padding:0 }}>{T.tutorialSkipBtn}</button>
+          <p style={{ color:C.purpleLight, fontSize:fz(10), fontWeight:800, letterSpacing:1, margin:0 }}>{stepOfText}</p>
+          <button onClick={onSkip} style={{ background:"none", border:"none", color:"#475569", fontSize:fz(11), cursor:"pointer", fontWeight:700, padding:0 }}>{T.tutorialSkipBtn}</button>
         </div>
-        <p style={{ color:"#f1f5f9", fontSize:14, fontWeight:800, margin:"0 0 6px" }}>{targetLabel}</p>
+        <p style={{ color:"#f1f5f9", fontSize:fz(14), fontWeight:800, margin:"0 0 6px" }}>{targetLabel}</p>
         {reached ? (
           <>
-            <p style={{ color:"#94a3b8", fontSize:13, lineHeight:1.6, margin:"0 0 14px" }}>{T[descKey]}</p>
+            <p style={{ color:"#94a3b8", fontSize:fz(13), lineHeight:1.6, margin:"0 0 14px" }}>{T[descKey]}</p>
             <button onClick={onAdvance} style={{ ...S.btn, width:"100%", background:`linear-gradient(135deg,${C.purple},#9333ea)`, color:"#fff" }}>
               {step === TUTORIAL_STEPS.length ? T.tutorialCompleteBtn : T.tutorialNextBtn}
             </button>
           </>
         ) : (
-          <p style={{ color:C.purpleLight, fontSize:13, fontWeight:700, margin:0 }}>{T.tutorialClickPrompt}</p>
+          <p style={{ color:C.purpleLight, fontSize:fz(13), fontWeight:700, margin:0 }}>{T.tutorialClickPrompt}</p>
         )}
       </div>
     );
@@ -19728,10 +19919,10 @@ function TutorialOverlay({ T, step, tab, resourceSubTab, tabsMeta, resourceSubTa
     return (
       <div style={{ position:"fixed", inset:0, background:"rgba(0,0,0,0.75)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1000, padding:16 }}>
         <div style={{ ...S.card, width:"100%", maxWidth:400, textAlign:"center" }}>
-          <div style={{ fontSize:40, marginBottom:10 }}>🎉</div>
-          <p style={{ color:"#f1f5f9", fontSize:16, fontWeight:800, margin:"0 0 10px" }}>{T.tutorialCompleteTitle}</p>
-          <p style={{ color:"#94a3b8", fontSize:13, lineHeight:1.6, margin:"0 0 16px" }}>{T.tutorialCompleteDesc}</p>
-          <p style={{ color:C.purpleLight, fontSize:12, fontWeight:700, margin:"0 0 20px", padding:"10px 12px", background:"rgba(168,85,247,0.1)", border:`1px solid rgba(168,85,247,0.3)`, borderRadius:10 }}>{T.tutorialReaderCta}</p>
+          <div style={{ fontSize:fz(40), marginBottom:10 }}>🎉</div>
+          <p style={{ color:"#f1f5f9", fontSize:fz(16), fontWeight:800, margin:"0 0 10px" }}>{T.tutorialCompleteTitle}</p>
+          <p style={{ color:"#94a3b8", fontSize:fz(13), lineHeight:1.6, margin:"0 0 16px" }}>{T.tutorialCompleteDesc}</p>
+          <p style={{ color:C.purpleLight, fontSize:fz(12), fontWeight:700, margin:"0 0 20px", padding:"10px 12px", background:"rgba(168,85,247,0.1)", border:`1px solid rgba(168,85,247,0.3)`, borderRadius:10 }}>{T.tutorialReaderCta}</p>
           <button onClick={onFinish} style={{ ...S.btn, width:"100%", background:`linear-gradient(135deg,${C.purple},#9333ea)`, color:"#fff" }}>{T.tutorialCompleteBtn}</button>
         </div>
       </div>
@@ -19741,15 +19932,95 @@ function TutorialOverlay({ T, step, tab, resourceSubTab, tabsMeta, resourceSubTa
   return null;
 }
 
+// ─── READING (Resources → 📖 Reading) ────────────────────────────────────────────
+// Outside reading sites by JLPT level (links only — nothing is copied into GAKU). Checked 2026-11-28.
+// Free sites only (Seito's request): no paid plans, and no NHK (its news site requires a reception contract).
+// tadoku level ↔ JLPT follows https://tadoku.org/japanese/levels/ (1=N5, 2=N4, 3=N3, 4=N3–N2, 5=N2–N1).
+const READING_LEVELS = ["N5","N4","N3","N2","N1"];
+function readingLevelFor(jlpt) {
+  return ({ "Beginner":"N5", "Elementary":"N5", "Intermediate":"N4", "Upper Intermediate":"N3", "Advanced":"N2", "Mastery":"N1" })[jlpt]
+    || (READING_LEVELS.includes(jlpt) ? jlpt : "N5");
+}
+const readTadoku = (lv) => ({ name:"NPO多言語多読 (Tadoku) — 無料の読みもの", url:"https://tadoku.org/japanese/free-books/", tagKey:"readTagStory", descKey:"readDescTadoku", lv });
+const readJNihongo = (n) => ({ name:`J-nihongo — ${n.toUpperCase()} 読解`, url:`https://j-nihongo.com/reading/${n}/`, tagKey:"readTagQuiz", descKey:"readDescJNihongo" });
+const readWatanoc = (n) => ({ name:`Watanoc — ${n.toUpperCase()}`, url:`https://watanoc.com/tag/${n}`, tagKey:"readTagArticle", descKey:"readDescWatanoc" });
+const READ_MATCHA_EASY = { name:"MATCHA — やさしい日本語", url:"https://matcha-jp.com/easy", tagKey:"readTagArticle", descKey:"readDescMatchaEasy" };
+const READ_MATCHA_JP = { name:"MATCHA — 日本語", url:"https://matcha-jp.com/jp", tagKey:"readTagArticle", descKey:"readDescMatchaJp" };
+const READ_AOZORA = { name:"青空文庫 (Aozora Bunko)", url:"https://www.aozora.gr.jp/index.html", tagKey:"readTagStory", descKey:"readDescAozora" };
+const READING_SITES = {
+  N5: [ readJNihongo("n5"), readTadoku("Start – 1"), readWatanoc("n5") ],
+  N4: [ readJNihongo("n4"), readTadoku("2"), READ_MATCHA_EASY, readWatanoc("n4") ],
+  N3: [ readJNihongo("n3"), readTadoku("3 – 4"), READ_MATCHA_EASY, readWatanoc("n3") ],
+  N2: [ readJNihongo("n2"), readTadoku("4 – 5"), READ_MATCHA_JP ],
+  N1: [ readJNihongo("n1"), readTadoku("5"), READ_AOZORA ],
+};
+// Only students with a "Pass JLPT N1–N5" goal see N5–N1. Everyone else sees the app's own six levels
+// (the same names as the profile's level choice). Beginner starts below N5 (Tadoku Start–0).
+const READING_SITES_GENERAL = {
+  "Beginner": [ readTadoku("Start – 0"), readJNihongo("n5"), readWatanoc("n5") ],
+  "Elementary": [ readJNihongo("n5"), readTadoku("1"), readWatanoc("n5") ],
+  "Intermediate": READING_SITES.N4,
+  "Upper Intermediate": READING_SITES.N3,
+  "Advanced": READING_SITES.N2,
+  "Mastery": READING_SITES.N1,
+};
+// Site names without the JLPT code, for students who see the six general levels.
+const readingNameNoJlpt = (name) => name.replace(/ — N[1-5]( 読解)?$/, (m, kind) => kind ? " —" + kind : "");
+
+function ReadingSection({ form }) {
+  const T = useUITranslations(form?.preferredLang || "English");
+  const jlptStudent = isJlptTargetGoal(form?.goal);
+  const sites = jlptStudent ? READING_SITES : READING_SITES_GENERAL;
+  const levels = Object.keys(sites);
+  const own = toEstimationLevel(form?.jlpt);
+  const mine = jlptStudent ? readingLevelFor(form?.jlpt) : (levels.includes(own) ? own : "Beginner");
+  const [picked, setPicked] = useState(mine);
+  useEffect(() => { setPicked(mine); }, [mine]);
+  const level = levels.includes(picked) ? picked : mine;
+  return (
+    <div style={{ ...S.card, marginBottom:16, borderLeft:`3px solid ${C.teal}` }}>
+      <p style={{ color:C.teal, fontSize:fz(12), fontWeight:700, letterSpacing:1, marginBottom:4 }}>📖 {T.readTitle}</p>
+      <p style={{ color:"#ffffff", fontSize:fz(12), lineHeight:1.7, marginBottom:14 }}>{T.readDesc}</p>
+      <div data-guide="read-levels" style={{ display:"grid", gridTemplateColumns:`repeat(auto-fit, minmax(${jlptStudent ? 52 : 130}px, 1fr))`, gap:6, marginBottom:8 }}>
+        {levels.map(l => (
+          <button key={l} onClick={()=>setPicked(l)} aria-pressed={level===l} style={{ ...S.btn, minWidth:0, padding:"9px 6px", fontSize:fz(13), background:level===l?`linear-gradient(135deg,${C.teal},#0891b2)`:C.card, color:level===l?"#fff":"#94a3b8", border:`1.5px solid ${level===l?C.teal:C.border}` }}>
+            {l}{l===mine ? " ⭐" : ""}
+          </button>
+        ))}
+      </div>
+      <p style={{ color:"#94a3b8", fontSize:fz(11), margin:"0 0 14px" }}>⭐ {T.readYourLevel}</p>
+      <div style={{ display:"flex", flexDirection:"column", gap:12 }}>
+        {sites[level].map(site => jlptStudent ? site : { ...site, name: readingNameNoJlpt(site.name) }).map((r,i) => (
+          <div key={level + r.url} style={{ background:"rgba(6,182,212,0.04)", borderRadius:12, border:`1px solid rgba(6,182,212,0.15)`, padding:"14px 16px" }}>
+            <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-start", gap:8, marginBottom:6 }}>
+              <p style={{ color:"#f1f5f9", fontSize:fz(14), fontWeight:700, margin:0 }}>{r.name}</p>
+              <span style={{ color:C.teal, fontSize:fz(10), fontWeight:700, background:"rgba(6,182,212,0.1)", padding:"2px 8px", borderRadius:99, whiteSpace:"nowrap" }}>{T[r.tagKey]}</span>
+            </div>
+            <p style={{ color:"#94a3b8", fontSize:fz(12), margin:"0 0 10px", lineHeight:1.6 }}>{String(T[r.descKey] || "").replace("{lv}", r.lv || "")}</p>
+            <a data-guide={i===0 ? "read-open" : undefined} href={r.url} target="_blank" rel="noopener noreferrer" style={{ display:"block", textAlign:"center", padding:"9px", background:`linear-gradient(135deg,${C.teal},#0891b2)`, color:"#fff", borderRadius:8, fontSize:fz(12), fontWeight:700, textDecoration:"none" }}>
+              → {T.openResource} {r.name}
+            </a>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 // ---- Feature picker (after the tutorial): the student chooses which optional
 // tabs stay on their dashboard. Vocabulary + Feedback are always shown.
 // Stored per account in localStorage: JSON array of kept feature ids, or absent = show everything.
-const OPTIONAL_FEATURES = ["schedule","subtitles","links","content","conversation","pronunciation","writing","milestones","jlpt"];
-const RESOURCE_FEATURES = ["links","content","conversation","pronunciation","writing"];
+const OPTIONAL_FEATURES = ["schedule","links","reading","content","conversation","pronunciation","writing","milestones","jlpt"];
+const RESOURCE_FEATURES = ["links","reading","content","conversation","pronunciation","writing"];
 function readVisibleFeatures() {
   try {
     const v = JSON.parse(localStorage.getItem(scopedKey("gaku_visible_features")) || "null");
-    return Array.isArray(v) ? v.filter(x => OPTIONAL_FEATURES.includes(x)) : null;
+    if (!Array.isArray(v)) return null;
+    const list = v.filter(x => OPTIONAL_FEATURES.includes(x));
+    // Reading was added 2026-11-28: a choice saved before then couldn't include it, so show it to students
+    // who kept any Activities feature, until they make a new choice in Customize.
+    if (!localStorage.getItem(scopedKey("gaku_reading_choice_made")) && !list.includes("reading") && list.some(x => RESOURCE_FEATURES.includes(x))) list.push("reading");
+    return list;
   } catch { return null; }
 }
 // ─── STUDY MODE (Enjoyable / Intensive) + LEARNING COACH ──────────────────────────
@@ -19932,21 +20203,21 @@ function CoachPanel({ T, allow, onGo, compact }) {
     if (!shown.length) return null;
     return (
       <div style={{ ...S.card, marginBottom:12, padding:"10px 12px", background:"rgba(168,85,247,0.08)", border:"1px solid rgba(168,85,247,0.25)", display:"flex", alignItems:"center", gap:10 }}>
-        <p style={{ color:"#e2e8f0", fontSize:12, lineHeight:1.6, margin:0, flex:1 }}>🎯 {line(shown[0])}</p>
-        <button onClick={() => { if (shown[0].type === "writeretry") startWritingRetry(shown[0].chars); onGo(target(shown[0])); }} style={{ ...S.btn, padding:"6px 12px", background:`linear-gradient(135deg,${C.purple},#9333ea)`, color:"#fff", fontSize:11, flexShrink:0 }}>{T.coachGo || "Let's go"} →</button>
+        <p style={{ color:"#e2e8f0", fontSize:fz(12), lineHeight:1.6, margin:0, flex:1 }}>🎯 {line(shown[0])}</p>
+        <button onClick={() => { if (shown[0].type === "writeretry") startWritingRetry(shown[0].chars); onGo(target(shown[0])); }} style={{ ...S.btn, padding:"6px 12px", background:`linear-gradient(135deg,${C.purple},#9333ea)`, color:"#fff", fontSize:fz(11), flexShrink:0 }}>{T.coachGo || "Let's go"} →</button>
       </div>
     );
   }
   const chips = [
     [T.coachStatFlip || "Flip speed", stats.flipSec !== null ? stats.flipSec.toFixed(1) + "s" : "–"],
     [T.coachStatViews || "Words seen today", String(stats.viewsToday)],
-    [T.pronTitle || "Pronunciation", stats.pron !== null ? stats.pron + "%" : "–"],
+    [T.pronTitle || "Listening & Pronunciation", stats.pron !== null ? stats.pron + "%" : "–"],
     [T.writeTitle || "Writing", stats.writing !== null ? stats.writing + "%" : "–"],
     [T.coachStatStroke || "Stroke accuracy", stats.stroke !== null ? stats.stroke + "%" : "–"],
     [T.coachStatSpeak || "Speaking", stats.speak !== null ? stats.speak + "%" : "–"],
   ];
   const detailRow = (k, label, right, bad) => (
-    <div key={k} style={{ display:"flex", justifyContent:"space-between", gap:10, fontSize:12, padding:"3px 0", borderBottom:`1px solid ${C.border}` }}>
+    <div key={k} style={{ display:"flex", justifyContent:"space-between", gap:10, fontSize:fz(12), padding:"3px 0", borderBottom:`1px solid ${C.border}` }}>
       <span style={{ color:"#e2e8f0", wordBreak:"break-all" }}>{label}</span>
       <b style={{ color: bad ? "#fbbf24" : "#86efac", flexShrink:0 }}>{right}</b>
     </div>
@@ -19954,25 +20225,25 @@ function CoachPanel({ T, allow, onGo, compact }) {
   return (
     <div>
       <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", gap:8, margin:"0 0 6px" }}>
-        <p style={{ color:C.purpleLight, fontSize:11, fontWeight:700, margin:0 }}>{T.coachAdviceTitle || "🎯 Your study coach"}</p>
-        <button onClick={() => setShowGuide(true)} style={{ background:"none", border:`1px solid ${C.border}`, borderRadius:8, color:"#94a3b8", fontSize:11, padding:"3px 8px", cursor:"pointer" }}>{T.ivGuideBtn || "ℹ️ How to read this"}</button>
+        <p style={{ color:C.purpleLight, fontSize:fz(11), fontWeight:700, margin:0 }}>{T.coachAdviceTitle || "🎯 Your study coach"}</p>
+        <button onClick={() => setShowGuide(true)} style={{ background:"none", border:`1px solid ${C.border}`, borderRadius:8, color:"#94a3b8", fontSize:fz(11), padding:"3px 8px", cursor:"pointer" }}>{T.ivGuideBtn || "ℹ️ How to read this"}</button>
       </div>
       {showGuide && <IntensiveGuide T={T} onClose={() => setShowGuide(false)} />}
       <div style={{ display:"flex", gap:6, flexWrap:"wrap", marginBottom:10 }}>
         {chips.map(([label, val], i) => (
-          <span key={i} style={{ fontSize:11, color:"#cbd5e1", background:"rgba(255,255,255,0.06)", border:`1px solid ${C.border}`, borderRadius:8, padding:"3px 8px" }}>{label}: <b style={{ color:"#f1f5f9" }}>{val}</b></span>
+          <span key={i} style={{ fontSize:fz(11), color:"#cbd5e1", background:"rgba(255,255,255,0.06)", border:`1px solid ${C.border}`, borderRadius:8, padding:"3px 8px" }}>{label}: <b style={{ color:"#f1f5f9" }}>{val}</b></span>
         ))}
       </div>
-      {shown.length === 0 && <p style={{ color:"#e2e8f0", fontSize:13, lineHeight:1.65, margin:"0 0 6px" }}>{hasData ? (T.coachAllGood || "No weak spots right now. Keep up this pace!") : (T.coachNoData || "Practice a little more and I'll start giving you specific advice.")}</p>}
+      {shown.length === 0 && <p style={{ color:"#e2e8f0", fontSize:fz(13), lineHeight:1.65, margin:"0 0 6px" }}>{hasData ? (T.coachAllGood || "No weak spots right now. Keep up this pace!") : (T.coachNoData || "Practice a little more and I'll start giving you specific advice.")}</p>}
       {shown.map((a, i) => (
         <div key={i} style={{ marginBottom:10 }}>
-          <p style={{ color:"#e2e8f0", fontSize:13, lineHeight:1.65, margin:"0 0 6px" }}>{i + 1}. {line(a)}</p>
-          <button onClick={() => { if (a.type === "writeretry") startWritingRetry(a.chars); onGo(target(a)); }} style={{ ...S.btn, padding:"7px 14px", background:`linear-gradient(135deg,${C.purple},#9333ea)`, color:"#fff", fontSize:12 }}>{T.coachGo || "Let's go"} →</button>
+          <p style={{ color:"#e2e8f0", fontSize:fz(13), lineHeight:1.65, margin:"0 0 6px" }}>{i + 1}. {line(a)}</p>
+          <button onClick={() => { if (a.type === "writeretry") startWritingRetry(a.chars); onGo(target(a)); }} style={{ ...S.btn, padding:"7px 14px", background:`linear-gradient(135deg,${C.purple},#9333ea)`, color:"#fff", fontSize:fz(12) }}>{T.coachGo || "Let's go"} →</button>
         </div>
       ))}
       {flipWords.length > 0 && (
         <details style={{ marginTop:8 }}>
-          <summary style={{ color:C.purpleLight, fontSize:12, fontWeight:700, cursor:"pointer" }}>{T.coachDetailFlip || "Flip speed, word by word"} ({flipWords.length})</summary>
+          <summary style={{ color:C.purpleLight, fontSize:fz(12), fontWeight:700, cursor:"pointer" }}>{T.coachDetailFlip || "Flip speed, word by word"} ({flipWords.length})</summary>
           <div style={{ marginTop:6, maxHeight:180, overflowY:"auto" }}>
             {flipWords.slice(0, 40).map(x => detailRow("f" + x.w, x.w, x.sec.toFixed(1) + "s" + (x.n > 1 ? " ×" + x.n : ""), x.sec >= 6))}
           </div>
@@ -19980,7 +20251,7 @@ function CoachPanel({ T, allow, onGo, compact }) {
       )}
       {writeChars.length > 0 && (
         <details style={{ marginTop:8 }}>
-          <summary style={{ color:C.purpleLight, fontSize:12, fontWeight:700, cursor:"pointer" }}>{T.coachDetailWrite || "Writing, character by character"} ({writeChars.length})</summary>
+          <summary style={{ color:C.purpleLight, fontSize:fz(12), fontWeight:700, cursor:"pointer" }}>{T.coachDetailWrite || "Writing, character by character"} ({writeChars.length})</summary>
           <div style={{ marginTop:6, maxHeight:180, overflowY:"auto" }}>
             {writeChars.slice(0, 60).map(x => detailRow("w" + x.w, x.w, x.pct + "% · ×" + x.n, x.pct < 70))}
           </div>
@@ -19994,6 +20265,24 @@ function CoachPanel({ T, allow, onGo, compact }) {
 // Original questions (N5-N2, 3 each). Answers are never shown, only the score, so a retake stays fair.
 const PROGRESS_KEY = "gaku_progress_checks";
 const PROGRESS_NUDGE_KEY = "gaku_progress_nudge_at";
+// "Hide" for the progress check (the Start-the-check banner + the Progress check card in Milestones):
+// once a student presses it, both stay hidden for good on this account (a small link brings it back).
+const PROGRESS_HIDE_KEY = "gaku_progress_hidden";
+function isProgressHidden() { try { return localStorage.getItem(scopedKey(PROGRESS_HIDE_KEY)) === "1"; } catch { return false; } }
+function useProgressHidden() {
+  const [hidden, setHidden] = useState(isProgressHidden);
+  useEffect(() => {
+    const h = () => setHidden(isProgressHidden());
+    window.addEventListener("gaku_progress_hide_changed", h);
+    return () => window.removeEventListener("gaku_progress_hide_changed", h);
+  }, []);
+  const set = (v) => {
+    try { if (v) localStorage.setItem(scopedKey(PROGRESS_HIDE_KEY), "1"); else localStorage.removeItem(scopedKey(PROGRESS_HIDE_KEY)); } catch {}
+    setHidden(v);
+    try { window.dispatchEvent(new CustomEvent("gaku_progress_hide_changed")); } catch {}
+  };
+  return [hidden, set];
+}
 const PROGRESS_MIN_GAP_DAYS = 3;
 const PROGRESS_LEVELS = ["N5", "N4", "N3", "N2"];
 const PROGRESS_QUESTIONS = [
@@ -20043,7 +20332,7 @@ function ProgressBands({ rec }) {
   return (
     <div style={{ display:"flex", gap:6, flexWrap:"wrap", marginTop:6 }}>
       {PROGRESS_LEVELS.map(lv => (
-        <span key={lv} style={{ fontSize:11, fontWeight:700, color:"#cbd5e1", background:"rgba(255,255,255,0.06)", border:`1px solid ${C.border}`, borderRadius:8, padding:"3px 8px" }}>{lv} {(rec.byLv && rec.byLv[lv]) || 0}/3</span>
+        <span key={lv} style={{ fontSize:fz(11), fontWeight:700, color:"#cbd5e1", background:"rgba(255,255,255,0.06)", border:`1px solid ${C.border}`, borderRadius:8, padding:"3px 8px" }}>{lv} {(rec.byLv && rec.byLv[lv]) || 0}/3</span>
       ))}
     </div>
   );
@@ -20058,39 +20347,40 @@ function ProgressSummary({ T, history }) {
     <div>
       {!compare && (
         <div style={{ marginBottom:10 }}>
-          <p style={{ color:C.amber, fontSize:11, fontWeight:700, margin:"0 0 2px" }}>{T.pcStartingPoint || "Your starting point"}</p>
-          <p style={{ color:"#f1f5f9", fontSize:22, fontWeight:800, margin:0 }}>{first.score} / {first.total}</p>
+          <p style={{ color:C.amber, fontSize:fz(11), fontWeight:700, margin:"0 0 2px" }}>{T.pcStartingPoint || "Your starting point"}</p>
+          <p style={{ color:"#f1f5f9", fontSize:fz(22), fontWeight:800, margin:0 }}>{first.score} / {first.total}</p>
           <ProgressBands rec={first} />
         </div>
       )}
       {compare && (
         <div style={{ marginBottom:10 }}>
-          <p style={{ color:C.amber, fontSize:11, fontWeight:700, margin:"0 0 6px" }}>{T.pcThenNow || "Then vs. now"}</p>
+          <p style={{ color:C.amber, fontSize:fz(11), fontWeight:700, margin:"0 0 6px" }}>{T.pcThenNow || "Then vs. now"}</p>
           <div style={{ display:"flex", gap:10 }}>
             {[[T.pcThen || "Then", first], [T.pcNow || "Now", last]].map(([label, rec], i) => (
               <div key={i} style={{ flex:1, background:i ? "rgba(34,197,94,0.08)" : "rgba(255,255,255,0.04)", border:`1px solid ${i ? "rgba(34,197,94,0.3)" : C.border}`, borderRadius:10, padding:"8px 10px" }}>
-                <p style={{ color:"#94a3b8", fontSize:11, margin:"0 0 2px" }}>{label}</p>
-                <p style={{ color:"#f1f5f9", fontSize:22, fontWeight:800, margin:0 }}>{rec.score} / {rec.total}</p>
+                <p style={{ color:"#94a3b8", fontSize:fz(11), margin:"0 0 2px" }}>{label}</p>
+                <p style={{ color:"#f1f5f9", fontSize:fz(22), fontWeight:800, margin:0 }}>{rec.score} / {rec.total}</p>
                 <ProgressBands rec={rec} />
               </div>
             ))}
           </div>
-          <p style={{ color:diff > 0 ? C.green : "#cbd5e1", fontSize:13, fontWeight:700, lineHeight:1.6, margin:"10px 0 0" }}>
+          <p style={{ color:diff > 0 ? C.green : "#cbd5e1", fontSize:fz(13), fontWeight:700, lineHeight:1.6, margin:"10px 0 0" }}>
             {diff > 0 ? progressFill(T.pcUp || "You went up {n} point(s)! 🎉", { n: diff }) : diff === 0 ? (T.pcSame || "Same score this time — keep practicing and try again later.") : (T.pcDown || "A little lower this time. One short quiz isn't the whole picture — keep practicing.")}
           </p>
         </div>
       )}
       {act.n > 0 && (
         <div style={{ paddingTop:10, borderTop:`1px solid ${C.border}` }}>
-          <p style={{ color:C.purpleLight, fontSize:11, fontWeight:700, margin:"0 0 4px" }}>{T.pcActivityTitle || "Your practice"}</p>
-          <p style={{ color:"#e2e8f0", fontSize:12, lineHeight:1.7, margin:0 }}>{progressFill(T.pcActLine || "{n} practice actions since your starting check", { n: act.n })}</p>
-          {act.acc && <p style={{ color:"#e2e8f0", fontSize:12, lineHeight:1.7, margin:0 }}>{progressFill(T.pcAccLine || "Accuracy in practice: {a}% → {b}%", act.acc)}</p>}
+          <p style={{ color:C.purpleLight, fontSize:fz(11), fontWeight:700, margin:"0 0 4px" }}>{T.pcActivityTitle || "Your practice"}</p>
+          <p style={{ color:"#e2e8f0", fontSize:fz(12), lineHeight:1.7, margin:0 }}>{progressFill(T.pcActLine || "{n} practice actions since your starting check", { n: act.n })}</p>
+          {act.acc && <p style={{ color:"#e2e8f0", fontSize:fz(12), lineHeight:1.7, margin:0 }}>{progressFill(T.pcAccLine || "Accuracy in practice: {a}% → {b}%", act.acc)}</p>}
         </div>
       )}
     </div>
   );
 }
 function ProgressCheck({ T, userId }) {
+  const [pcHidden, setPcHidden] = useProgressHidden();
   const [qFuriOn] = useQuestionFurigana(); // "furigana on questions" switch (question text only)
   const [history, setHistory] = useState(loadProgressChecks);
   const [phase, setPhase] = useState("home"); // home | quiz | result
@@ -20119,6 +20409,13 @@ function ProgressCheck({ T, userId }) {
     logFunnel(userId, wasFirst ? "progress_check_done" : "progress_retake_done");
     setPhase("result");
   };
+  if (pcHidden && phase !== "quiz") {
+    return (
+      <div style={{ margin:"0 0 12px" }}>
+        <button type="button" onClick={() => setPcHidden(false)} style={{ background:"none", border:"none", color:"#64748b", fontSize:fz(11), cursor:"pointer", padding:0, textDecoration:"underline" }}>{T.pcShowAgain || "Show the progress check again"}</button>
+      </div>
+    );
+  }
   const wrap = { ...S.card, marginBottom:12, background:"linear-gradient(135deg,rgba(34,197,94,0.07),rgba(168,85,247,0.07))", border:"1px solid rgba(34,197,94,0.25)" };
   if (phase === "quiz" && qs[idx]) {
     const q = qs[idx];
@@ -20127,15 +20424,15 @@ function ProgressCheck({ T, userId }) {
         <div style={{ height:5, borderRadius:3, background:"rgba(255,255,255,0.08)", overflow:"hidden", marginBottom:10 }}>
           <div style={{ width:`${Math.round(idx / qs.length * 100)}%`, height:"100%", background:C.green }} />
         </div>
-        <p style={{ color:"#94a3b8", fontSize:11, margin:"0 0 6px" }}>{progressFill(T.pcQ || "Question {n} / {total}", { n: idx + 1, total: qs.length })}</p>
+        <p style={{ color:"#94a3b8", fontSize:fz(11), margin:"0 0 6px" }}>{progressFill(T.pcQ || "Question {n} / {total}", { n: idx + 1, total: qs.length })}</p>
         <QuestionFuriganaToggle T={T} />
-        <p style={{ color:"#f1f5f9", fontSize:16, fontWeight:700, lineHeight: qFuriOn ? 2.3 : 1.7, margin:"0 0 12px" }}>{qFuriOn && q.qf ? <FuriganaRichText text={q.qf} /> : q.q}</p>
+        <p style={{ color:"#f1f5f9", fontSize:fz(16), fontWeight:700, lineHeight: qFuriOn ? 2.3 : 1.7, margin:"0 0 12px" }}>{qFuriOn && q.qf ? <FuriganaRichText text={q.qf} /> : q.q}</p>
         <div style={{ display:"flex", flexDirection:"column", gap:8, marginBottom:12 }}>
           {q.order.map((ci, pos) => (
-            <button key={pos} onClick={() => setPicked(pos)} style={{ textAlign:"left", padding:"11px 14px", borderRadius:10, cursor:"pointer", fontSize:15, color:"#e2e8f0", background:picked === pos ? "rgba(168,85,247,0.18)" : C.card, border:`1.5px solid ${picked === pos ? C.purpleLight : C.border}` }}>{q.c[ci]}</button>
+            <button key={pos} onClick={() => setPicked(pos)} style={{ textAlign:"left", padding:"11px 14px", borderRadius:10, cursor:"pointer", fontSize:fz(15), color:"#e2e8f0", background:picked === pos ? "rgba(168,85,247,0.18)" : C.card, border:`1.5px solid ${picked === pos ? C.purpleLight : C.border}` }}>{q.c[ci]}</button>
           ))}
         </div>
-        <button onClick={next} disabled={picked === null} style={{ ...S.btn, padding:"10px 20px", background:`linear-gradient(135deg,${C.purple},#9333ea)`, color:"#fff", fontSize:13, opacity:picked === null ? 0.45 : 1 }}>
+        <button onClick={next} disabled={picked === null} style={{ ...S.btn, padding:"10px 20px", background:`linear-gradient(135deg,${C.purple},#9333ea)`, color:"#fff", fontSize:fz(13), opacity:picked === null ? 0.45 : 1 }}>
           {idx + 1 < qs.length ? (T.pcNext || "Next →") : (T.pcFinish || "See my result")}
         </button>
       </div>
@@ -20143,32 +20440,37 @@ function ProgressCheck({ T, userId }) {
   }
   return (
     <div style={wrap}>
-      <p style={{ color:"#86efac", fontSize:12, fontWeight:800, margin:"0 0 6px" }}>📈 {T.pcTitle || "Progress check"}</p>
-      {!history.length && <p style={{ color:"#e2e8f0", fontSize:13, lineHeight:1.7, margin:"0 0 12px" }}>{T.pcIntro || "A 3-minute starting check (12 questions). Take it again in a few days to see how much you've grown."}</p>}
+      <p style={{ color:"#86efac", fontSize:fz(12), fontWeight:800, margin:"0 0 6px" }}>📈 {T.pcTitle || "Progress check"}</p>
+      {!history.length && <p style={{ color:"#e2e8f0", fontSize:fz(13), lineHeight:1.7, margin:"0 0 12px" }}>{T.pcIntro || "A 3-minute starting check (12 questions). Take it again in a few days to see how much you've grown."}</p>}
       <ProgressSummary T={T} history={history} />
-      {history.length > 0 && <p style={{ color:"#64748b", fontSize:11, lineHeight:1.6, margin:"10px 0" }}>{T.pcNote || "Only your score is shown, so the check stays fair when you retake it."}</p>}
+      {history.length > 0 && <p style={{ color:"#64748b", fontSize:fz(11), lineHeight:1.6, margin:"10px 0" }}>{T.pcNote || "Only your score is shown, so the check stays fair when you retake it."}</p>}
       {waitDays > 0
-        ? <p style={{ color:"#94a3b8", fontSize:12, margin:0 }}>{progressFill(T.pcRetakeWait || "You can retake it in {n} day(s).", { n: waitDays })}</p>
-        : <button onClick={start} style={{ ...S.btn, padding:"10px 20px", background:"linear-gradient(135deg,#22c55e,#16a34a)", color:"#fff", fontSize:13 }}>{history.length ? (T.pcRetake || "Take it again") : (T.pcStart || "Start the check")}</button>}
+        ? <p style={{ color:"#94a3b8", fontSize:fz(12), margin:0 }}>{progressFill(T.pcRetakeWait || "You can retake it in {n} day(s).", { n: waitDays })}</p>
+        : <button onClick={start} style={{ ...S.btn, padding:"10px 20px", background:"linear-gradient(135deg,#22c55e,#16a34a)", color:"#fff", fontSize:fz(13) }}>{history.length ? (T.pcRetake || "Take it again") : (T.pcStart || "Start the check")}</button>}
+      <div style={{ marginTop:10 }}>
+        <button type="button" onClick={() => setPcHidden(true)} style={{ padding:"6px 14px", borderRadius:8, background:C.card, border:`1px solid ${C.border}`, color:"#94a3b8", fontSize:fz(12), cursor:"pointer" }}>🙈 {T.pcHide || "Hide"}</button>
+      </div>
     </div>
   );
 }
 // Small card on the schedule screen that invites the student to take / retake the check.
 function ProgressNudge({ T, onGo }) {
   const [hidden, setHidden] = useState(false);
+  const [pcHidden, setPcHidden] = useProgressHidden();
   const h = loadProgressChecks();
   let kind = null;
   if (h.length === 0) kind = "start";
   else if (h.length === 1 && Date.now() - h[0].t >= 6 * 86400000) kind = "retake";
   let snoozed = false;
   try { const t = parseInt(localStorage.getItem(scopedKey(PROGRESS_NUDGE_KEY)) || "0", 10) || 0; snoozed = Date.now() - t < 3 * 86400000; } catch {}
-  if (hidden || !kind || snoozed) return null;
+  if (pcHidden || hidden || !kind || snoozed) return null;
   return (
     <div style={{ ...S.card, marginBottom:12, background:"rgba(34,197,94,0.07)", border:"1px solid rgba(34,197,94,0.3)" }}>
-      <p style={{ color:"#bbf7d0", fontSize:12, lineHeight:1.6, margin:"0 0 8px" }}>📈 {kind === "start" ? (T.pcNudgeStart || "Want to see how much you grow? Take a 3-minute starting check.") : (T.pcNudgeRetake || "It's been a while — retake the check and see your growth!")}</p>
+      <p style={{ color:"#bbf7d0", fontSize:fz(12), lineHeight:1.6, margin:"0 0 8px" }}>📈 {kind === "start" ? (T.pcNudgeStart || "Want to see how much you grow? Take a 3-minute starting check.") : (T.pcNudgeRetake || "It's been a while — retake the check and see your growth!")}</p>
       <div style={{ display:"flex", alignItems:"center", gap:12 }}>
-        <button onClick={() => { logFunnel(ACTIVE_USER_ID, "progress_nudge_clicked"); onGo(); }} style={{ ...S.btn, padding:"8px 16px", background:"linear-gradient(135deg,#22c55e,#16a34a)", color:"#fff", fontSize:12 }}>{kind === "start" ? (T.pcStart || "Start the check") : (T.pcRetake || "Take it again")}</button>
-        <button type="button" onClick={() => { try { localStorage.setItem(scopedKey(PROGRESS_NUDGE_KEY), String(Date.now())); } catch {} setHidden(true); }} style={{ background:"none", border:"none", color:"#94a3b8", fontSize:11, cursor:"pointer", padding:0 }}>{T.pcLater || "Later"}</button>
+        <button onClick={() => { logFunnel(ACTIVE_USER_ID, "progress_nudge_clicked"); onGo(); }} style={{ ...S.btn, padding:"8px 16px", background:"linear-gradient(135deg,#22c55e,#16a34a)", color:"#fff", fontSize:fz(12) }}>{kind === "start" ? (T.pcStart || "Start the check") : (T.pcRetake || "Take it again")}</button>
+        <button type="button" onClick={() => { try { localStorage.setItem(scopedKey(PROGRESS_NUDGE_KEY), String(Date.now())); } catch {} setHidden(true); }} style={{ background:"none", border:"none", color:"#94a3b8", fontSize:fz(11), cursor:"pointer", padding:0 }}>{T.pcLater || "Later"}</button>
+        <button type="button" onClick={() => setPcHidden(true)} style={{ padding:"5px 12px", borderRadius:8, background:C.card, border:`1px solid ${C.border}`, color:"#94a3b8", fontSize:fz(11), cursor:"pointer" }}>🙈 {T.pcHide || "Hide"}</button>
       </div>
     </div>
   );
@@ -20178,8 +20480,8 @@ function IntensiveWarn({ T, onOk, onBack }) {
   return (
     <div style={{ position:"fixed", inset:0, background:"rgba(0,0,0,0.78)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1100, padding:16 }}>
       <div style={{ ...S.card, width:"100%", maxWidth:420, maxHeight:"92vh", overflowY:"auto" }}>
-        <p style={{ color:"#fca5a5", fontSize:16, fontWeight:800, margin:"0 0 12px", textAlign:"center" }}>{T.ivWarnTitle || "⚠️ Please read before choosing Intensive Mode"}</p>
-        <p style={{ color:"#e2e8f0", fontSize:13, lineHeight:1.8, margin:"0 0 16px", padding:"12px 14px", borderRadius:10, background:"rgba(239,68,68,0.08)", border:"1px solid rgba(239,68,68,0.3)" }}>{T.ivWarnBody || "Intensive Mode is only for people who are serious about learning Japanese, or who are aiming for an exam or qualification. Every day you must finish a quota of 8 study actions, and some tabs stay locked until you do. If you just want to enjoy learning, choose Enjoyable Mode."}</p>
+        <p style={{ color:"#fca5a5", fontSize:fz(16), fontWeight:800, margin:"0 0 12px", textAlign:"center" }}>{T.ivWarnTitle || "⚠️ Please read before choosing Intensive Mode"}</p>
+        <p style={{ color:"#e2e8f0", fontSize:fz(13), lineHeight:1.8, margin:"0 0 16px", padding:"12px 14px", borderRadius:10, background:"rgba(239,68,68,0.08)", border:"1px solid rgba(239,68,68,0.3)" }}>{T.ivWarnBody || "Intensive Mode is only for people who are serious about learning Japanese, or who are aiming for an exam or qualification. Every day you must finish a quota of 8 study actions, and some tabs stay locked until you do. If you just want to enjoy learning, choose Enjoyable Mode."}</p>
         <button onClick={onOk} style={{ ...S.btn, width:"100%", background:`linear-gradient(135deg,${C.purple},#9333ea)`, color:"#fff", marginBottom:8 }}>{T.ivWarnOk || "OK, I'm serious"}</button>
         <button onClick={onBack} style={{ ...S.btn, width:"100%", background:"transparent", border:`1px solid ${C.border}`, color:"#94a3b8" }}>{T.ivWarnBack || "Choose another mode"}</button>
       </div>
@@ -20189,13 +20491,13 @@ function IntensiveWarn({ T, onOk, onBack }) {
 
 // How to read every number Intensive Mode shows. Shown right after the student confirms the warning, once
 // more to existing Intensive students, and any time from the "How to read this" button in the coach.
-const IV_GUIDE_EN = "🔥 Today's quota — Shows how many of today's 8 study actions you have finished. When you reach 8, the locked tabs open.||⏱ Flip speed / Words seen today — Flip speed is how long you typically take (median of the last 2 weeks) to turn a vocabulary card over. Under 5 seconds is good; 6 seconds or more means words are slow to come back. Words seen today counts the cards you looked at today.||🗣 Pronunciation Practice — The share of your recent pronunciation attempts that were correct. Below 70% means it needs more practice.||✍️ Writing Practice — The share of characters and written answers you got right without a mistake in the last 2 weeks.||✏️ Stroke accuracy — Of all the strokes you wrote, the share that had the correct order and shape.||🎤 Speaking — The share of your spoken answers that had no grammar or word mistakes.||📋 Word by word / Character by character — Open these lists to see the speed of each word and the accuracy of each character. Yellow marks a weak point (6 seconds or slower, or under 70%). ×2 means you tried it twice.||🎯 Coach advice — From your last 2 weeks it suggests today's focus: your most frequent mistake type (particles, verb forms, word choice, word order, spelling), a word you keep getting wrong, or characters to write again. Tap “Let's go” to practice right away.||ℹ️ Good to know — A dash (–) means there is not enough data yet. Your records are kept on this device. You can read this guide again anytime with the “How to read this” button in the coach.";
+const IV_GUIDE_EN = "🔥 Today's quota — Shows how many of today's 8 study actions you have finished. When you reach 8, the locked tabs open.||⏱ Flip speed / Words seen today — Flip speed is how long you typically take (median of the last 2 weeks) to turn a vocabulary card over. Under 5 seconds is good; 6 seconds or more means words are slow to come back. Words seen today counts the cards you looked at today.||🗣 Listening & Pronunciation — The share of your recent pronunciation attempts that were correct. Below 70% means it needs more practice.||✍️ Writing Practice — The share of characters and written answers you got right without a mistake in the last 2 weeks.||✏️ Stroke accuracy — Of all the strokes you wrote, the share that had the correct order and shape.||🎤 Speaking — The share of your spoken answers that had no grammar or word mistakes.||📋 Word by word / Character by character — Open these lists to see the speed of each word and the accuracy of each character. Yellow marks a weak point (6 seconds or slower, or under 70%). ×2 means you tried it twice.||🎯 Coach advice — From your last 2 weeks it suggests today's focus: your most frequent mistake type (particles, verb forms, word choice, word order, spelling), a word you keep getting wrong, or characters to write again. Tap “Let's go” to practice right away.||ℹ️ Good to know — A dash (–) means there is not enough data yet. Your records are kept on this device. You can read this guide again anytime with the “How to read this” button in the coach.";
 function IntensiveGuide({ T, onClose }) {
   const items = String(T.ivGuideItems || IV_GUIDE_EN).split("||").filter(Boolean);
   return (
     <div style={{ position:"fixed", inset:0, background:"rgba(0,0,0,0.78)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1100, padding:16 }}>
       <div style={{ ...S.card, width:"100%", maxWidth:440, maxHeight:"92vh", overflowY:"auto" }}>
-        <p style={{ color:"#f1f5f9", fontSize:17, fontWeight:800, margin:"0 0 14px", textAlign:"center" }}>{T.ivGuideTitle || "How to read your Intensive Mode data"}</p>
+        <p style={{ color:"#f1f5f9", fontSize:fz(17), fontWeight:800, margin:"0 0 14px", textAlign:"center" }}>{T.ivGuideTitle || "How to read your Intensive Mode data"}</p>
         <div style={{ display:"flex", flexDirection:"column", gap:8, marginBottom:14 }}>
           {items.map((txt, i) => {
             const k = txt.indexOf(" — ");
@@ -20203,8 +20505,8 @@ function IntensiveGuide({ T, onClose }) {
             const body = k > 0 ? txt.slice(k + 3) : txt;
             return (
               <div key={i} style={{ padding:"10px 12px", borderRadius:10, background:"rgba(168,85,247,0.10)", border:`1px solid ${C.border}` }}>
-                {head && <p style={{ color:C.purpleLight, fontSize:13, fontWeight:800, margin:"0 0 4px" }}>{head}</p>}
-                <p style={{ color:"#e2e8f0", fontSize:12, lineHeight:1.75, margin:0 }}>{body}</p>
+                {head && <p style={{ color:C.purpleLight, fontSize:fz(13), fontWeight:800, margin:"0 0 4px" }}>{head}</p>}
+                <p style={{ color:"#e2e8f0", fontSize:fz(12), lineHeight:1.75, margin:0 }}>{body}</p>
               </div>
             );
           })}
@@ -20226,12 +20528,12 @@ function ModePicker({ T, trialEnded, onPick }) {
   return (
     <div style={{ position:"fixed", inset:0, background:"rgba(0,0,0,0.78)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1100, padding:16 }}>
       <div style={{ ...S.card, width:"100%", maxWidth:420, maxHeight:"92vh", overflowY:"auto" }}>
-        <p style={{ color:"#f1f5f9", fontSize:17, fontWeight:800, margin:"0 0 14px", textAlign:"center" }}>{trialEnded ? (T.trialEndedTitle || "Your 3-day Intensive trial has ended. Which mode now?") : (T.modePickerTitle || "Which mode do you want to try?")}</p>
+        <p style={{ color:"#f1f5f9", fontSize:fz(17), fontWeight:800, margin:"0 0 14px", textAlign:"center" }}>{trialEnded ? (T.trialEndedTitle || "Your 3-day Intensive trial has ended. Which mode now?") : (T.modePickerTitle || "Which mode do you want to try?")}</p>
         <div style={{ display:"flex", flexDirection:"column", gap:10 }}>
           {opts.map(([id, title, desc]) => (
             <button key={id} onClick={() => choose(id)} style={{ textAlign:"left", padding:"12px 14px", borderRadius:12, cursor:"pointer", border:`1.5px solid ${id === "enjoyable" ? C.border : C.purpleLight}`, background:id === "enjoyable" ? C.card : "rgba(168,85,247,0.12)", color:"#e2e8f0" }}>
-              <span style={{ display:"block", fontSize:14, fontWeight:800, marginBottom:4 }}>{id === "enjoyable" ? "😊 " : "🔥 "}{title}</span>
-              <span style={{ display:"block", fontSize:12, color:"#94a3b8", lineHeight:1.6 }}>{desc}</span>
+              <span style={{ display:"block", fontSize:fz(14), fontWeight:800, marginBottom:4 }}>{id === "enjoyable" ? "😊 " : "🔥 "}{title}</span>
+              <span style={{ display:"block", fontSize:fz(12), color:"#94a3b8", lineHeight:1.6 }}>{desc}</span>
             </button>
           ))}
         </div>
@@ -20245,10 +20547,10 @@ function ModeGuide({ T, onClose }) {
   return (
     <div style={{ position:"fixed", inset:0, background:"rgba(0,0,0,0.78)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1100, padding:16 }}>
       <div style={{ ...S.card, width:"100%", maxWidth:420, maxHeight:"92vh", overflowY:"auto" }}>
-        <p style={{ color:"#f1f5f9", fontSize:17, fontWeight:800, margin:"0 0 14px", textAlign:"center" }}>{T.modeGuideTitle}</p>
+        <p style={{ color:"#f1f5f9", fontSize:fz(17), fontWeight:800, margin:"0 0 14px", textAlign:"center" }}>{T.modeGuideTitle}</p>
         <div style={{ display:"flex", flexDirection:"column", gap:10, marginBottom:14 }}>
           {items.map((txt, i) => (
-            <p key={i} style={{ color:"#e2e8f0", fontSize:13, lineHeight:1.7, margin:0, padding:"10px 12px", borderRadius:10, background:"rgba(168,85,247,0.10)", border:`1px solid ${C.border}` }}>{txt}</p>
+            <p key={i} style={{ color:"#e2e8f0", fontSize:fz(13), lineHeight:1.7, margin:0, padding:"10px 12px", borderRadius:10, background:"rgba(168,85,247,0.10)", border:`1px solid ${C.border}` }}>{txt}</p>
           ))}
         </div>
         <button onClick={onClose} style={{ ...S.btn, width:"100%", background:`linear-gradient(135deg,${C.purple},#9333ea)`, color:"#fff" }}>{T.modeGuideOk}</button>
@@ -20260,33 +20562,49 @@ function ModeGuide({ T, onClose }) {
 function FeaturePicker({ T, initial, onApply }) {
   const [checked, setChecked] = useState(initial || []);
   const labels = {
-    schedule: T.tabSchedule, subtitles: T.tabSubtitles || "Subtitles", links: T.tabResources,
-    content: T.tabPractice || "From Content", conversation: T.convTitle || "Conversation",
-    pronunciation: T.pronTitle || "Pronunciation", writing: T.writeTitle || "Writing", milestones: T.tabMilestones, jlpt: T.tabJlpt || "JLPT",
+    schedule: T.tabSchedule, links: T.tabResources,
+    reading: "📖 " + (T.readTitle || "Reading"), content: T.tabPractice || "From Content", conversation: T.convTitle || "Listening & Conversation",
+    pronunciation: T.pronTitle || "Listening & Pronunciation", writing: T.writeTitle || "Writing", milestones: T.tabMilestones, jlpt: T.tabJlpt || "JLPT",
   };
   const toggle = id => setChecked(c => c.includes(id) ? c.filter(x => x !== id) : [...c, id]);
   return (
     <div style={{ position:"fixed", inset:0, background:"rgba(0,0,0,0.75)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1000, padding:16 }}>
       <div style={{ ...S.card, width:"100%", maxWidth:420, maxHeight:"92vh", overflowY:"auto" }}>
-        <p style={{ color:"#f1f5f9", fontSize:16, fontWeight:800, margin:"0 0 8px", textAlign:"center" }}>{T.featurePickerTitle || "Choose the features you want"}</p>
-        <p style={{ color:"#94a3b8", fontSize:13, lineHeight:1.6, margin:"0 0 14px", textAlign:"center" }}>{T.featurePickerDesc || "Pick only the features you'll use. The rest will be hidden so your screen stays simple. You can change this anytime."}</p>
+        <p style={{ color:"#f1f5f9", fontSize:fz(16), fontWeight:800, margin:"0 0 8px", textAlign:"center" }}>{T.featurePickerTitle || "Choose the features you want"}</p>
+        <p style={{ color:"#94a3b8", fontSize:fz(13), lineHeight:1.6, margin:"0 0 14px", textAlign:"center" }}>{T.featurePickerDesc || "Pick only the features you'll use. The rest will be hidden so your screen stays simple. You can change this anytime."}</p>
         <div style={{ display:"flex", flexDirection:"column", gap:8, marginBottom:12 }}>
           {OPTIONAL_FEATURES.map(id => {
             const on = checked.includes(id);
             return (
-              <button key={id} onClick={() => toggle(id)} style={{ display:"flex", alignItems:"center", gap:10, padding:"10px 12px", borderRadius:10, cursor:"pointer", textAlign:"left", border:`1.5px solid ${on ? C.purpleLight : C.border}`, background:on ? "rgba(168,85,247,0.15)" : C.card, color:"#e2e8f0", fontSize:13, fontWeight:700 }}>
-                <span style={{ width:18, height:18, borderRadius:5, border:`2px solid ${on ? C.purpleLight : "#64748b"}`, background:on ? C.purpleLight : "transparent", color:"#1e1033", fontSize:12, lineHeight:"14px", textAlign:"center", flexShrink:0 }}>{on ? "\u2713" : ""}</span>
+              <button key={id} onClick={() => toggle(id)} style={{ display:"flex", alignItems:"center", gap:10, padding:"10px 12px", borderRadius:10, cursor:"pointer", textAlign:"left", border:`1.5px solid ${on ? C.purpleLight : C.border}`, background:on ? "rgba(168,85,247,0.15)" : C.card, color:"#e2e8f0", fontSize:fz(13), fontWeight:700 }}>
+                <span style={{ width:18, height:18, borderRadius:5, border:`2px solid ${on ? C.purpleLight : "#64748b"}`, background:on ? C.purpleLight : "transparent", color:"#1e1033", fontSize:fz(12), lineHeight:"14px", textAlign:"center", flexShrink:0 }}>{on ? "\u2713" : ""}</span>
                 {labels[id]}
               </button>
             );
           })}
         </div>
-        <p style={{ color:"#64748b", fontSize:11, margin:"0 0 14px", textAlign:"center" }}>{T.featurePickerAlways || "Vocabulary and Feedback are always shown."}</p>
+        <p style={{ color:"#64748b", fontSize:fz(11), margin:"0 0 14px", textAlign:"center" }}>{T.featurePickerAlways || "Vocabulary and Feedback are always shown."}</p>
         <div style={{ display:"flex", flexDirection:"column", gap:8 }}>
           <button disabled={checked.length === 0} onClick={() => onApply(OPTIONAL_FEATURES.filter(x => checked.includes(x)))} style={{ ...S.btn, width:"100%", background:`linear-gradient(135deg,${C.purple},#9333ea)`, color:"#fff", opacity:checked.length === 0 ? 0.4 : 1, cursor:checked.length === 0 ? "not-allowed" : "pointer" }}>{T.featureShowOnly || "Show only these"}</button>
           <button onClick={() => onApply(null)} style={{ ...S.btn, width:"100%", background:"transparent", border:`1px solid ${C.border}`, color:"#94a3b8" }}>{T.featureKeepAll || "Keep everything"}</button>
         </div>
       </div>
+    </div>
+  );
+}
+
+// A− / A+ buttons in the dashboard header (see textSize.js). Tapping the percentage resets to 100%.
+function TextSizeButtons() {
+  const [size, setSize] = useState(getSavedTextSize);
+  const i = TEXT_SIZES.indexOf(size);
+  const change = (next) => { applyTextSize(next); setSize(next); };
+  const btn = (disabled) => ({ ...S.btn, padding:"8px 12px", borderRadius:0, background:"transparent", color:"#f1f5f9", opacity:disabled?0.35:1, cursor:disabled?"default":"pointer" });
+  const atMin = i <= 0, atMax = i >= TEXT_SIZES.length - 1;
+  return (
+    <div role="group" aria-label="Text size" style={{ display:"inline-flex", alignItems:"stretch", background:C.card, border:`1px solid ${C.border}`, borderRadius:10, overflow:"hidden" }}>
+      <button onClick={()=>change(TEXT_SIZES[i - 1])} disabled={atMin} aria-label="Smaller text" title="Smaller text" style={{ ...btn(atMin), fontSize:fz(11) }}>A−</button>
+      <button onClick={()=>change(1)} aria-label="Reset text size" title="Reset text size" style={{ ...btn(false), padding:"8px 4px", minWidth:44, color:"#94a3b8", fontSize:fz(11) }}>{Math.round(size * 100)}%</button>
+      <button onClick={()=>change(TEXT_SIZES[i + 1])} disabled={atMax} aria-label="Larger text" title="Larger text" style={{ ...btn(atMax), fontSize:fz(15) }}>A+</button>
     </div>
   );
 }
@@ -20310,15 +20628,39 @@ function Dashboard({ form, onEdit, onLevelUp, onSetWeek, onLogout, onDeleteAccou
   const [milestones, setMilestones] = useState(() => buildMilestones(form));
   const [msDone, setMsDone] = useState([]);
   const [showHelp, setShowHelp] = useState(false);
+  // Top menu (header buttons) can be shown / hidden with one button; the choice is remembered on this device.
+  const [menuOpen, setMenuOpen] = useState(() => { try { return localStorage.getItem("gaku_menu_hidden") !== "1"; } catch { return true; } });
+  const toggleMenu = () => { const next = !menuOpen; setMenuOpen(next); try { localStorage.setItem("gaku_menu_hidden", next ? "0" : "1"); } catch {} };
   const [visibleFeatures, setVisibleFeatures] = useState(readVisibleFeatures);
   const [showFeaturePicker, setShowFeaturePicker] = useState(false);
   // Study mode (Enjoyable / Intensive / Intensive trial) — chosen after the Tutorial, changeable via the Mode button.
   const [studyMode, setStudyMode] = useState(loadStudyMode);
   const [showModePicker, setShowModePicker] = useState(false);
+  // Daily reminders (Android app only). Re-schedules on every start so a changed UI language or an app update is picked up.
+  const [remindersPref, setRemindersPref] = useState(() => (isAndroidApp() ? lsGetScoped(DAILY_REMINDER_PREF) : null));
+  useEffect(() => {
+    if (isAndroidApp() && lsGetScoped(DAILY_REMINDER_PREF) === "on") scheduleDailyReminders(form?.preferredLang);
+  }, [form?.preferredLang]);
+  const toggleReminders = async () => {
+    if (remindersPref === "on") {
+      await cancelDailyReminders();
+      lsSetScoped(DAILY_REMINDER_PREF, "off");
+      setRemindersPref("off");
+      return;
+    }
+    const r = await enableDailyReminders(form?.preferredLang);
+    setRemindersPref(r === "granted" ? "on" : "off");
+  };
   const [, setLearnTick] = useState(0);
   const effMode = effectiveStudyMode(studyMode);
   const isIntensive = effMode === "intensive" || effMode === "intensive_trial";
   useEffect(() => { if (effMode === "trial_ended") setShowModePicker(true); }, [effMode]);
+  // The Flashcards help has a "Try Intensive Mode" button that asks the Dashboard to open the mode picker.
+  useEffect(() => {
+    const h = () => setShowModePicker(true);
+    window.addEventListener("gaku_open_mode_picker", h);
+    return () => window.removeEventListener("gaku_open_mode_picker", h);
+  }, []);
   useEffect(() => {
     const h = () => setLearnTick(n => n + 1);
     window.addEventListener("gaku_learning_updated", h);
@@ -20341,6 +20683,27 @@ function Dashboard({ form, onEdit, onLevelUp, onSetWeek, onLogout, onDeleteAccou
   // already completed or skipped; always replayable via the header button.
   const [tutorialActive, setTutorialActive] = useState(false);
   const [tutorialStep, setTutorialStep] = useState(0);
+  // Guided pointer (see GuideCoach): started by startGuide() from the "?" help / first-steps card.
+  const [coachGuide, setCoachGuide] = useState(null);
+  // Help -> pick a section: jump straight to that page, then start its guide there.
+  const goToGuide = useCallback((id) => {
+    if (id === "schedule" || id === "vocabulary") setTab(id);
+    else if (["reading", "content", "conversation", "pronunciation", "writing"].includes(id)) { setTab("resources"); setResourceSubTab(id); }
+    setShowHelp(false);
+    setTimeout(() => startGuide(id), 300);
+  }, []);
+  useEffect(() => {
+    const h = (e) => { const id = e && e.detail && e.detail.id; if (id && EASY_GUIDES[id]) { setCoachGuide(null); setTimeout(() => setCoachGuide(id), 30); } };
+    window.addEventListener("gaku_start_guide", h);
+    return () => window.removeEventListener("gaku_start_guide", h);
+  }, []);
+  // First-steps funnel: Create From Content / word saving announce themselves with a window event
+  // (see markFirstStep); log them once per account so the first-session drop-off can be read in SQL.
+  useEffect(() => {
+    const h = (e) => { const s = e && e.detail && e.detail.step; if (s === "content" || s === "word") logFunnel(userId, "first_" + s); };
+    window.addEventListener("gaku_first_step", h);
+    return () => window.removeEventListener("gaku_first_step", h);
+  }, [userId]);
   const [weekTheme, setWeekTheme] = useState(() => (isStudyGuideRegenerationRequested() ? "" : (loadSavedStudyGuide()?.weekTheme || "")));
   const [aiScheduleLoading, setAiScheduleLoading] = useState(false);
   const guideGenInFlight = useRef(false);
@@ -20657,11 +21020,21 @@ function Dashboard({ form, onEdit, onLevelUp, onSetWeek, onLogout, onDeleteAccou
     try {
       if (list === null) localStorage.removeItem(scopedKey("gaku_visible_features"));
       else localStorage.setItem(scopedKey("gaku_visible_features"), JSON.stringify(list));
+      localStorage.setItem(scopedKey("gaku_reading_choice_made"), "1");
     } catch {}
     setShowFeaturePicker(false);
     // Right after the Tutorial + feature choice: ask which study mode to try (only if never chosen).
     if (!loadStudyMode()) setShowModePicker(true);
   }, []);
+
+  // "Hide this tab" button inside Milestones: drops only Milestones from the kept-features list (same
+  // storage the Customize picker uses, so Customize can bring it back) and moves to another tab.
+  const hideMilestonesTab = useCallback(() => {
+    const list = (visibleFeatures === null ? OPTIONAL_FEATURES : visibleFeatures).filter(x => x !== "milestones");
+    setVisibleFeatures(list);
+    try { localStorage.setItem(scopedKey("gaku_visible_features"), JSON.stringify(list)); } catch {}
+    setTab(list.includes("schedule") ? "schedule" : "vocabulary");
+  }, [visibleFeatures]);
 
   const toggleTask = useCallback((day, idx) => {
     const nextDone = !(schedule[day] && schedule[day][idx] && schedule[day][idx].done);
@@ -20710,7 +21083,7 @@ function Dashboard({ form, onEdit, onLevelUp, onSetWeek, onLogout, onDeleteAccou
   // Feedback and the Mode button always stay available as an escape hatch.
   const lockHome = tabShown("schedule") ? "schedule" : (tabShown("resources") ? "resources" : null);
   const quotaLocked = isIntensive && !tutorialActive && !!lockHome && countEventsOnDay(loadLearningLog(), 0) < INTENSIVE_DAILY_GOAL;
-  const LOCKABLE_TABS = ["subtitles", "milestones", "jlpt"]; // Vocabulary stays open: its use counts toward the quota
+  const LOCKABLE_TABS = ["milestones", "jlpt"]; // Vocabulary stays open: its use counts toward the quota
   // Coach (Intensive modes): only judges features the student keeps visible; the button jumps to the practice.
   const coachAllow = (a) => a === "vocab" || featureShown(a);
   const coachGo = (a) => { if (a === "schedule" || a === "vocab") { setTab(a === "vocab" ? "vocabulary" : "schedule"); return; } setTab("resources"); setResourceSubTab(a); };
@@ -20725,7 +21098,6 @@ function Dashboard({ form, onEdit, onLevelUp, onSetWeek, onLogout, onDeleteAccou
   const TABS = [
     { id:"schedule",   label: T.tabSchedule },
     { id:"vocabulary", label: T.tabVocabulary },
-    { id:"subtitles",  label: T.tabSubtitles || "🎬 字幕帳" },
     { id:"resources",  label: T.tabActivities || T.tabResources },
     { id:"milestones", label: T.tabMilestones },
     { id:"jlpt",       label: T.tabJlpt || "🎓 JLPT結果" },
@@ -20733,30 +21105,31 @@ function Dashboard({ form, onEdit, onLevelUp, onSetWeek, onLogout, onDeleteAccou
   ];
   const RESOURCE_SUBTABS = [
     { id:"links",    label: "🔗 " + (T.tabResources || "Resources") },
+    { id:"reading",  label: "📖 " + (T.readTitle || "Reading") },
     { id:"content",  label: T.tabPractice || "✨ From Content" },
-    { id:"conversation", label: "🎙️ " + (T.convTitle || "Conversation") },
-    { id:"pronunciation", label: "🗣️ " + (T.pronTitle || "Pronunciation") },
+    { id:"conversation", label: "🎙️ " + (T.convTitle || "Listening & Conversation") },
+    { id:"pronunciation", label: "🗣️ " + (T.pronTitle || "Listening & Pronunciation") },
     { id:"writing", label: "✍️ " + (T.writeTitle || "Writing") },
   ];
 
   return (
     <div style={{ ...S.page, paddingBottom:60 }}>
-      {showHelp && <HelpModal onClose={()=>setShowHelp(false)} form={form} />}
+      {showHelp && <HelpModal onClose={()=>setShowHelp(false)} form={form} onPickGuide={goToGuide} guides={["start", ...(tabShown("schedule") ? ["schedule"] : []), ...(tabShown("vocabulary") ? ["vocabulary"] : []), ...["reading","content","conversation","pronunciation","writing"].filter(featureShown)]} />}
       {showFounder && (() => { const F = FOUNDER_TEXT[form?.preferredLang] || FOUNDER_TEXT["English"]; return (
         <div onClick={()=>setShowFounder(false)} style={{ position:"fixed", inset:0, background:"rgba(0,0,0,0.75)", zIndex:1000, overflowY:"auto", padding:"24px 14px" }}>
           <div onClick={e=>e.stopPropagation()} style={{ maxWidth:560, margin:"0 auto", background:C.card, border:`1px solid ${C.border}`, borderRadius:16, padding:"24px 22px", position:"relative" }}>
-            <button onClick={()=>setShowFounder(false)} aria-label="Close" style={{ position:"absolute", top:10, right:12, background:"transparent", border:"none", color:"#94a3b8", fontSize:22, cursor:"pointer" }}>{"\u00D7"}</button>
+            <button onClick={()=>setShowFounder(false)} aria-label="Close" style={{ position:"absolute", top:10, right:12, background:"transparent", border:"none", color:"#94a3b8", fontSize:fz(22), cursor:"pointer" }}>{"\u00D7"}</button>
             <div style={{ textAlign:"center" }}>
               <img src="/founder-seito.jpg" alt="Seito Sakamoto" style={{ width:130, height:130, borderRadius:"50%", objectFit:"cover", objectPosition:"center 30%", border:`2px solid ${C.purpleLight}` }} />
-              <p style={{ color:"#f1f5f9", fontSize:18, fontWeight:800, margin:"12px 0 2px" }}>Seito Sakamoto</p>
-              <p style={{ color:C.purpleLight, fontSize:13, fontWeight:700, margin:0 }}>{F[1]}</p>
+              <p style={{ color:"#f1f5f9", fontSize:fz(18), fontWeight:800, margin:"12px 0 2px" }}>Seito Sakamoto</p>
+              <p style={{ color:C.purpleLight, fontSize:fz(13), fontWeight:700, margin:0 }}>{F[1]}</p>
             </div>
-            <p style={{ color:"#f1f5f9", fontSize:14, fontWeight:800, margin:"18px 0 8px" }}>{F[2]}</p>
+            <p style={{ color:"#f1f5f9", fontSize:fz(14), fontWeight:800, margin:"18px 0 8px" }}>{F[2]}</p>
             {[F[3],F[4],F[5]].map((t,i)=>(
-              <p key={i} style={{ color:"#e2e8f0", fontSize:13, margin:"0 0 6px" }}>{"\u2705"} {t}</p>
+              <p key={i} style={{ color:"#e2e8f0", fontSize:fz(13), margin:"0 0 6px" }}>{"\u2705"} {t}</p>
             ))}
             <img src="/founder-chico.jpg" alt="California State University, Chico" style={{ display:"block", width:"100%", borderRadius:12, marginTop:12, border:`1px solid ${C.border}` }} />
-            <div style={{ color:"#cbd5e1", fontSize:13, lineHeight:1.75, marginTop:16 }}>
+            <div style={{ color:"#cbd5e1", fontSize:fz(13), lineHeight:1.75, marginTop:16 }}>
               <p style={{ margin:"0 0 12px" }}>{F[6]}</p>
               <div style={{ margin:"0 0 12px", paddingLeft:12, borderLeft:`3px solid ${C.purpleLight}` }}>
                 {F[7].map((t,i)=>(<p key={i} style={{ margin:"0 0 6px", fontStyle:"italic" }}>{"\u201C"}{t}{"\u201D"}</p>))}
@@ -20771,7 +21144,7 @@ function Dashboard({ form, onEdit, onLevelUp, onSetWeek, onLogout, onDeleteAccou
               <p style={{ margin:"0 0 12px" }}>{F[13]}</p>
               <p style={{ margin:"0 0 4px", color:"#f1f5f9", fontWeight:700 }}>Seito Sakamoto</p>
               <p style={{ margin:"0 0 8px" }}>{F[14]} <a href="mailto:seitojapanese.online@gmail.com" style={{ color:C.purpleLight }}>seitojapanese.online@gmail.com</a></p>
-              <p style={{ margin:0, fontSize:11, color:"#94a3b8" }}>{F[15]}</p>
+              <p style={{ margin:0, fontSize:fz(11), color:"#94a3b8" }}>{F[15]}</p>
             </div>
           </div>
         </div>
@@ -20780,6 +21153,7 @@ function Dashboard({ form, onEdit, onLevelUp, onSetWeek, onLogout, onDeleteAccou
       {!modeGuideSeen && !showIntensiveGuide && !showModePicker && !showFeaturePicker && !tutorialActive && (() => { try { return localStorage.getItem(scopedKey("gaku_tutorial_done")) === "1"; } catch { return false; } })() && !T._loading && T.modeGuideTitle && <ModeGuide T={T} onClose={closeModeGuide} />}
       {(showIntensiveGuide || (isIntensive && !ivSeen && modeGuideSeen && !showModePicker && !showFeaturePicker && !tutorialActive && (() => { try { return localStorage.getItem(scopedKey("gaku_tutorial_done")) === "1"; } catch { return false; } })())) && !T._loading && <IntensiveGuide T={T} onClose={closeIntensiveGuide} />}
       {showModePicker && !showFeaturePicker && !tutorialActive && <ModePicker T={T} trialEnded={effMode === "trial_ended"} onPick={pickStudyMode} />}
+      {coachGuide && !tutorialActive && <GuideCoach key={coachGuide} guide={coachGuide} lang={form?.preferredLang} tab={tab} sub={resourceSubTab} onClose={() => setCoachGuide(null)} />}
       {tutorialActive && (
         <TutorialOverlay
           T={T}
@@ -20795,68 +21169,79 @@ function Dashboard({ form, onEdit, onLevelUp, onSetWeek, onLogout, onDeleteAccou
         />
       )}
 
-      <div style={{ background:"rgba(10,15,30,0.95)", borderBottom:`1px solid ${C.border}`, padding:"calc(14px + env(safe-area-inset-top, 0px)) calc(20px + env(safe-area-inset-right, 0px)) 14px calc(20px + env(safe-area-inset-left, 0px))", position:"sticky", top:0, zIndex:100, display:"flex", justifyContent:"space-between", alignItems:"center" }}>
-        <div>
-          <p style={{ color:C.purpleLight, fontSize:10, fontWeight:700, letterSpacing:2, margin:0 }}>{T.gakuSelfStudy}</p>
+      <div style={{ background:"rgba(10,15,30,0.95)", borderBottom:`1px solid ${C.border}`, padding:"calc(14px + env(safe-area-inset-top, 0px)) calc(20px + env(safe-area-inset-right, 0px)) 14px calc(20px + env(safe-area-inset-left, 0px))", position:"var(--gaku-header-pos, sticky)", top:0, zIndex:100 }}>
+        <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", gap:12 }}>
+        <div style={{ minWidth:0 }}>
+          <p style={{ color:C.purpleLight, fontSize:fz(10), fontWeight:700, letterSpacing:2, margin:0 }}>{T.gakuSelfStudy}</p>
           <div style={{ display:"flex", alignItems:"center", gap:8 }}>
-            <p style={{ color:"#f1f5f9", fontSize:14, fontWeight:800, margin:0 }}>{form.name}'s {T.studyPlan}</p>
+            <p style={{ color:"#f1f5f9", fontSize:fz(14), fontWeight:800, margin:0 }}>{form.name}'s {T.studyPlan}</p>
             {streakDays > 0 && (
-              <span style={{ display:"inline-flex", alignItems:"center", gap:3, padding:"2px 8px", borderRadius:99, background:streakDays>=3?"rgba(251,191,36,0.15)":"rgba(168,85,247,0.15)", border:`1px solid ${streakDays>=3?"rgba(251,191,36,0.4)":"rgba(168,85,247,0.3)"}`, color:streakDays>=3?"#fbbf24":C.purpleLight, fontSize:11, fontWeight:800 }}>
+              <span style={{ display:"inline-flex", alignItems:"center", gap:3, padding:"2px 8px", borderRadius:99, background:streakDays>=3?"rgba(251,191,36,0.15)":"rgba(168,85,247,0.15)", border:`1px solid ${streakDays>=3?"rgba(251,191,36,0.4)":"rgba(168,85,247,0.3)"}`, color:streakDays>=3?"#fbbf24":C.purpleLight, fontSize:fz(11), fontWeight:800 }}>
                 🔥 {streakDays} {T.streakUnit}
               </span>
             )}
           </div>
         </div>
-        <div style={{ display:"flex", gap:8, flexWrap:"wrap" }}>
-          <button onClick={()=>{ const next = themeMode === "light" ? "dark" : "light"; applyTheme(next); setThemeMode(next); }} aria-label={themeMode === "light" ? "Dark mode" : "Light mode"} title={themeMode === "light" ? "Dark mode" : "Light mode"} style={{ ...S.btn, padding:"8px 14px", background:C.card, color:"#94a3b8", border:`1px solid ${C.border}`, fontSize:12 }}>{themeMode === "light" ? "\u{1F319}" : "\u2600\uFE0F"}</button>
-          <button onClick={()=>setShowFounder(true)} style={{ ...S.btn, padding:"8px 14px", background:C.card, color:"#94a3b8", border:`1px solid ${C.border}`, fontSize:12 }}>{"\u{1F464}"} {(FOUNDER_TEXT[form?.preferredLang] || FOUNDER_TEXT["English"])[0]}</button>
-          <button onClick={()=>{ setFeaturePickerInitial(visibleFeatures || OPTIONAL_FEATURES); setShowFeaturePicker(true); }} style={{ ...S.btn, padding:"8px 14px", background:C.card, color:"#94a3b8", border:`1px solid ${C.border}`, fontSize:12 }}>{"\u2699\uFE0F"} {T.featureCustomizeBtn || "Customize"}</button>
-          <button onClick={()=>setShowModePicker(true)} style={{ ...S.btn, padding:"8px 14px", background:isIntensive?"rgba(168,85,247,0.2)":C.card, color:isIntensive?C.purpleLight:"#94a3b8", border:`1px solid ${isIntensive?C.purpleLight:C.border}`, fontSize:12 }}>{isIntensive ? "🔥" : "😊"} {T.modeBtn || "Mode"}</button>
-          <button onClick={()=>{ setTutorialStep(0); setTutorialActive(true); }} style={{ ...S.btn, padding:"8px 14px", background:"transparent", border:`1px solid ${C.purpleLight}`, color:C.purpleLight, fontSize:12 }}>{T.tutorialBtn}</button>
-          <button onClick={()=>setShowHelp(true)} style={{ ...S.btn, padding:"8px 14px", background:`linear-gradient(135deg,${C.amber},#d97706)`, color:"#fff", fontSize:12 }}>{T.help}</button>
-          <button onClick={onEdit} style={{ ...S.btn, padding:"8px 14px", background:C.card, color:"#94a3b8", border:`1px solid ${C.border}`, fontSize:12 }}>{T.editProfile}</button>
+          <button onClick={toggleMenu} aria-expanded={menuOpen} aria-controls="gaku-top-menu" style={{ ...S.btn, flexShrink:0, whiteSpace:"nowrap", padding:"8px 14px", background:menuOpen?"rgba(168,85,247,0.2)":C.card, color:menuOpen?C.purpleLight:"#94a3b8", border:`1px solid ${menuOpen?C.purpleLight:C.border}`, fontSize:fz(12) }}>{"\u2630"} {T.menuBtn || "Menu"} {menuOpen ? "\u25B2" : "\u25BC"}</button>
+        </div>
+        {menuOpen && (
+        <div id="gaku-top-menu" style={{ display:"flex", gap:8, flexWrap:"wrap", marginTop:12 }}>
+          <TextSizeButtons />
+          <button onClick={()=>{ const next = themeMode === "light" ? "dark" : "light"; applyTheme(next); setThemeMode(next); }} aria-label={themeMode === "light" ? "Dark mode" : "Light mode"} title={themeMode === "light" ? "Dark mode" : "Light mode"} style={{ ...S.btn, padding:"8px 14px", background:C.card, color:"#94a3b8", border:`1px solid ${C.border}`, fontSize:fz(12) }}>{themeMode === "light" ? "\u{1F319}" : "\u2600\uFE0F"}</button>
+          <button onClick={()=>setShowFounder(true)} style={{ ...S.btn, padding:"8px 14px", background:C.card, color:"#94a3b8", border:`1px solid ${C.border}`, fontSize:fz(12) }}>{"\u{1F464}"} {(FOUNDER_TEXT[form?.preferredLang] || FOUNDER_TEXT["English"])[0]}</button>
+          <button onClick={()=>{ setFeaturePickerInitial(visibleFeatures || OPTIONAL_FEATURES); setShowFeaturePicker(true); }} style={{ ...S.btn, padding:"8px 14px", background:C.card, color:"#94a3b8", border:`1px solid ${C.border}`, fontSize:fz(12) }}>{"\u2699\uFE0F"} {T.featureCustomizeBtn || "Customize"}</button>
+          <button onClick={()=>setShowModePicker(true)} style={{ ...S.btn, padding:"8px 14px", background:isIntensive?"rgba(168,85,247,0.2)":C.card, color:isIntensive?C.purpleLight:"#94a3b8", border:`1px solid ${isIntensive?C.purpleLight:C.border}`, fontSize:fz(12) }}>{isIntensive ? "🔥" : "😊"} {T.modeBtn || "Mode"}</button>
+          {isAndroidApp() && (() => {
+            const rc = reminderCopy(form?.preferredLang);
+            const on = remindersPref === "on";
+            return (
+              <button onClick={toggleReminders} style={{ ...S.btn, padding:"8px 14px", background:on?"rgba(168,85,247,0.2)":C.card, color:on?C.purpleLight:"#94a3b8", border:`1px solid ${on?C.purpleLight:C.border}`, fontSize:fz(12) }}>{on ? "🔔" : "🔕"} {on ? rc.on : rc.off}</button>
+            );
+          })()}
+          <button onClick={onEdit} style={{ ...S.btn, padding:"8px 14px", background:C.card, color:"#94a3b8", border:`1px solid ${C.border}`, fontSize:fz(12) }}>{T.editProfile}</button>
           {onShowPlans && (
-            <button onClick={onShowPlans} style={{ ...S.btn, padding:"8px 14px", background:"rgba(251,191,36,0.12)", color:"#fbbf24", border:"1px solid rgba(251,191,36,0.45)", fontSize:12 }}>{"⭐"} {T?.storePlansBtn || "Plans"}</button>
+            <button onClick={onShowPlans} style={{ ...S.btn, padding:"8px 14px", background:"rgba(251,191,36,0.12)", color:"#fbbf24", border:"1px solid rgba(251,191,36,0.45)", fontSize:fz(12) }}>{"⭐"} {T?.storePlansBtn || "Plans"}</button>
           )}
           {isGuest && onUpgrade && (
-            <button onClick={onUpgrade} style={{ ...S.btn, padding:"8px 14px", background:C.card, color:"#94a3b8", border:`1px solid ${C.border}`, fontSize:12 }}>{T?.guestCreateAccountBtn || "Create account"}</button>
+            <button onClick={onUpgrade} style={{ ...S.btn, padding:"8px 14px", background:C.card, color:"#94a3b8", border:`1px solid ${C.border}`, fontSize:fz(12) }}>{T?.guestCreateAccountBtn || "Create account"}</button>
           )}
           {onLogout && (
-            <button onClick={onLogout} style={{ ...S.btn, padding:"8px 14px", background:C.card, color:"#94a3b8", border:`1px solid ${C.border}`, fontSize:12 }}>
+            <button onClick={onLogout} style={{ ...S.btn, padding:"8px 14px", background:C.card, color:"#94a3b8", border:`1px solid ${C.border}`, fontSize:fz(12) }}>
               {T.logOut || "Log Out"}
             </button>
           )}
           {onDeleteAccount && (
-            <button onClick={onDeleteAccount} disabled={deleteAccountBusy} style={{ ...S.btn, padding:"8px 14px", background:"rgba(248,113,113,0.08)", color:"#f87171", border:"1px solid rgba(248,113,113,0.3)", fontSize:12, opacity:deleteAccountBusy?0.6:1 }}>
+            <button onClick={onDeleteAccount} disabled={deleteAccountBusy} style={{ ...S.btn, padding:"8px 14px", background:"rgba(248,113,113,0.08)", color:"#f87171", border:"1px solid rgba(248,113,113,0.3)", fontSize:fz(12), opacity:deleteAccountBusy?0.6:1 }}>
               {deleteAccountBusy ? "…" : (T.deleteAccount || "Delete Account")}
             </button>
           )}
         </div>
+        )}
       </div>
 
       {isTranslating && (
         <div style={{ background:"rgba(168,85,247,0.15)", borderBottom:`1px solid rgba(168,85,247,0.3)`, padding:"8px 20px", textAlign:"center" }}>
-          <p style={{ color:C.purpleLight, fontSize:12, fontWeight:700, margin:0 }}>
+          <p style={{ color:C.purpleLight, fontSize:fz(12), fontWeight:700, margin:0 }}>
             🌐 Translating UI into {form.preferredLang}...
           </p>
         </div>
       )}
       {isTrialAccount && (daysUntilTrialEnds === 0 || daysUntilTrialEnds === 1) && (
         <div style={{ background:"rgba(251,191,36,0.12)", borderBottom:"1px solid rgba(251,191,36,0.35)", padding:"10px 20px", display:"flex", alignItems:"center", justifyContent:"center", gap:12, flexWrap:"wrap" }}>
-          <p style={{ color:"#fbbf24", fontSize:12, fontWeight:700, margin:0 }}>
+          <p style={{ color:"#fbbf24", fontSize:fz(12), fontWeight:700, margin:0 }}>
             ⏰ {daysUntilTrialEnds === 0 ? T.trialEndsToday : T.trialEndsTomorrow}
           </p>
-          <a href="/app?preview=paywall" style={{ padding:"5px 12px", borderRadius:8, background:"#fbbf24", color:"#1e293b", fontSize:12, fontWeight:800, textDecoration:"none" }}>
+          <a href="/app?preview=paywall" style={{ padding:"5px 12px", borderRadius:8, background:"#fbbf24", color:"#1e293b", fontSize:fz(12), fontWeight:800, textDecoration:"none" }}>
             {T.viewPlansCta}
           </a>
         </div>
       )}
       {isTrialAccount && (tutorialGraceDaysLeft === 0 || tutorialGraceDaysLeft === 1) && (
         <div style={{ background:"rgba(168,85,247,0.12)", borderBottom:"1px solid rgba(168,85,247,0.35)", padding:"10px 20px", display:"flex", alignItems:"center", justifyContent:"center", gap:12, flexWrap:"wrap" }}>
-          <p style={{ color:C.purpleLight, fontSize:12, fontWeight:700, margin:0 }}>
+          <p style={{ color:C.purpleLight, fontSize:fz(12), fontWeight:700, margin:0 }}>
             ⏰ {tutorialGraceDaysLeft === 0 ? T.tutorialGraceEndsToday : T.tutorialGraceEndsTomorrow}
           </p>
-          <a href="/app?preview=paywall" style={{ padding:"5px 12px", borderRadius:8, background:C.purpleLight, color:"#1e1033", fontSize:12, fontWeight:800, textDecoration:"none" }}>
+          <a href="/app?preview=paywall" style={{ padding:"5px 12px", borderRadius:8, background:C.purpleLight, color:"#1e1033", fontSize:fz(12), fontWeight:800, textDecoration:"none" }}>
             {T.viewPlansCta}
           </a>
         </div>
@@ -20873,10 +21258,10 @@ function Dashboard({ form, onEdit, onLevelUp, onSetWeek, onLogout, onDeleteAccou
       )}
       {onCompleteProfile && (
         <div style={{ background:"rgba(139,92,246,0.1)", borderBottom:"1px solid rgba(139,92,246,0.3)", padding:"10px 20px", display:"flex", alignItems:"center", justifyContent:"center", gap:12, flexWrap:"wrap" }}>
-          <p style={{ color:C.purpleLight, fontSize:12, fontWeight:700, margin:0 }}>
+          <p style={{ color:C.purpleLight, fontSize:fz(12), fontWeight:700, margin:0 }}>
             ✍️ {T.profileNudgeText}
           </p>
-          <button onClick={onCompleteProfile} style={{ padding:"5px 12px", borderRadius:8, background:C.purpleLight, border:"none", color:"#1e1033", fontSize:12, fontWeight:800, cursor:"pointer" }}>
+          <button onClick={onCompleteProfile} style={{ padding:"5px 12px", borderRadius:8, background:C.purpleLight, border:"none", color:"#1e1033", fontSize:fz(12), fontWeight:800, cursor:"pointer" }}>
             {T.profileNudgeCta}
           </button>
         </div>
@@ -20884,56 +21269,56 @@ function Dashboard({ form, onEdit, onLevelUp, onSetWeek, onLogout, onDeleteAccou
       <div style={{ maxWidth:600, margin:"0 auto", padding:"20px 16px" }}>
         {showReaderCard && (
           <div style={{ ...S.card, marginBottom:16, border:"1.5px solid rgba(139,92,246,0.45)", background:"linear-gradient(135deg,#1e1b4b,#0f172a)" }}>
-            <p style={{ color:"#f1f5f9", fontSize:14, fontWeight:800, margin:"0 0 6px" }}>🧩 {T.readerCardTitle}</p>
-            <p style={{ color:"#94a3b8", fontSize:12, lineHeight:1.6, margin:"0 0 12px" }}>{T.readerCardDesc}</p>
+            <p style={{ color:"#f1f5f9", fontSize:fz(14), fontWeight:800, margin:"0 0 6px" }}>🧩 {T.readerCardTitle}</p>
+            <p style={{ color:"#94a3b8", fontSize:fz(12), lineHeight:1.6, margin:"0 0 12px" }}>{T.readerCardDesc}</p>
             <div style={{ display:"flex", gap:10, alignItems:"center", flexWrap:"wrap" }}>
-              <a href="https://chromewebstore.google.com/detail/eambfoiipilfnedcofindninaachibge" target="_blank" rel="noopener noreferrer" style={{ padding:"8px 16px", borderRadius:10, background:`linear-gradient(135deg,${C.purple},#9333ea)`, color:"#fff", fontSize:13, fontWeight:800, textDecoration:"none" }}>{T.readerCardCta}</a>
-              <button onClick={()=>{ const now=Date.now(); setReaderCardHiddenAt(now); try { localStorage.setItem(scopedKey("gaku_reader_card_hidden_at"), String(now)); } catch {} }} style={{ background:"none", border:"none", color:"#64748b", fontSize:12, cursor:"pointer" }}>{T.readerCardLater}</button>
+              <a href="https://chromewebstore.google.com/detail/eambfoiipilfnedcofindninaachibge" target="_blank" rel="noopener noreferrer" style={{ padding:"8px 16px", borderRadius:10, background:`linear-gradient(135deg,${C.purple},#9333ea)`, color:"#fff", fontSize:fz(13), fontWeight:800, textDecoration:"none" }}>{T.readerCardCta}</a>
+              <button onClick={()=>{ const now=Date.now(); setReaderCardHiddenAt(now); try { localStorage.setItem(scopedKey("gaku_reader_card_hidden_at"), String(now)); } catch {} }} style={{ background:"none", border:"none", color:"#64748b", fontSize:fz(12), cursor:"pointer" }}>{T.readerCardLater}</button>
             </div>
           </div>
         )}
         <div style={{ ...S.card, marginBottom:16 }}>
           <div style={{ display:"flex", justifyContent:"space-between", marginBottom:8 }}>
-            <p style={{ color:"#f1f5f9", fontSize:13, fontWeight:700, margin:0 }}>{T.weeklyProgress}</p>
-            <p style={{ color:C.purpleLight, fontSize:13, fontWeight:800, margin:0 }}>{doneTasks}/{totalTasks} · {progress}%</p>
+            <p style={{ color:"#f1f5f9", fontSize:fz(13), fontWeight:700, margin:0 }}>{T.weeklyProgress}</p>
+            <p style={{ color:C.purpleLight, fontSize:fz(13), fontWeight:800, margin:0 }}>{doneTasks}/{totalTasks} · {progress}%</p>
           </div>
           <div style={{ background:C.border, borderRadius:99, height:8 }}>
             <div style={{ width:`${progress}%`, height:"100%", background:`linear-gradient(90deg,${C.purple},${C.purpleLight})`, borderRadius:99, transition:"width 0.4s" }} />
           </div>
           <div style={{ display:"flex", gap:12, marginTop:10, flexWrap:"wrap" }}>
-            <p style={{ color:"#39ff14", fontSize:11, margin:0 }}>🎯 {translateGoal(form.goal, form.customGoal, T)}</p>
-            <p style={{ color:"#39ff14", fontSize:11, margin:0 }}>📅 {translateTimeline(form.timeline, T)}</p>
-            <p style={{ color:"#39ff14", fontSize:11, margin:0 }}>📊 {form.jlpt}</p>
-            <p style={{ color:"#39ff14", fontSize:11, margin:0 }}>🌐 {NATIVE_LANG_NAMES[form.preferredLang] || form.preferredLang}</p>
+            <p style={{ color:"#39ff14", fontSize:fz(11), margin:0 }}>🎯 {translateGoal(form.goal, form.customGoal, T)}</p>
+            <p style={{ color:"#39ff14", fontSize:fz(11), margin:0 }}>📅 {translateTimeline(form.timeline, T)}</p>
+            <p style={{ color:"#39ff14", fontSize:fz(11), margin:0 }}>📊 {form.jlpt}</p>
+            <p style={{ color:"#39ff14", fontSize:fz(11), margin:0 }}>🌐 {NATIVE_LANG_NAMES[form.preferredLang] || form.preferredLang}</p>
           </div>
         </div>
 
         {showJlptMockOffer && jlptMockStep === "offer" && (
           <div style={{ ...S.card, marginBottom:16, background:"rgba(168,85,247,0.1)", border:`1px solid ${C.purpleLight}` }}>
-            <p style={{ color:C.purpleLight, fontSize:12, fontWeight:700, margin:"0 0 10px" }}>🎯 {T.jlptMockOfferTitle}</p>
+            <p style={{ color:C.purpleLight, fontSize:fz(12), fontWeight:700, margin:"0 0 10px" }}>🎯 {T.jlptMockOfferTitle}</p>
             <div style={{ display:"flex", gap:8 }}>
-              <button onClick={acceptJlptMockOffer} disabled={jlptMockCheckingApplied} style={{ ...S.btn, padding:"7px 14px", fontSize:12, background:`linear-gradient(135deg,${C.purple},#9333ea)`, color:"#fff", opacity:jlptMockCheckingApplied?0.6:1 }}>{T.yes}</button>
-              <button onClick={declineJlptMockOffer} style={{ ...S.btn, padding:"7px 14px", fontSize:12, background:"transparent", border:`1px solid ${C.border}`, color:"#94a3b8" }}>{T.no}</button>
+              <button onClick={acceptJlptMockOffer} disabled={jlptMockCheckingApplied} style={{ ...S.btn, padding:"7px 14px", fontSize:fz(12), background:`linear-gradient(135deg,${C.purple},#9333ea)`, color:"#fff", opacity:jlptMockCheckingApplied?0.6:1 }}>{T.yes}</button>
+              <button onClick={declineJlptMockOffer} style={{ ...S.btn, padding:"7px 14px", fontSize:fz(12), background:"transparent", border:`1px solid ${C.border}`, color:"#94a3b8" }}>{T.no}</button>
             </div>
           </div>
         )}
 
         {showJlptMockOffer && jlptMockStep === "form" && (
           <div style={{ ...S.card, marginBottom:16, background:"rgba(168,85,247,0.1)", border:`1px solid ${C.purpleLight}` }}>
-            <p style={{ color:C.purpleLight, fontSize:12, fontWeight:700, margin:"0 0 12px" }}>🎯 {T.jlptFormTitle}</p>
+            <p style={{ color:C.purpleLight, fontSize:fz(12), fontWeight:700, margin:"0 0 12px" }}>🎯 {T.jlptFormTitle}</p>
 
-            <label style={{ ...S.label, fontSize:11 }}>{T.jlptQuestionLevel}</label>
+            <label style={{ ...S.label, fontSize:fz(11) }}>{T.jlptQuestionLevel}</label>
             <select value={jlptMockAnswers.level} onChange={e=>setJlptMockAnswers(a=>({...a, level:e.target.value}))} style={{ ...S.input, marginBottom:10 }}>
               {["N5","N4","N3","N2","N1"].map(l => <option key={l} value={l}>{l}</option>)}
             </select>
 
-            <label style={{ ...S.label, fontSize:11 }}>{T.jlptQuestionMode}</label>
+            <label style={{ ...S.label, fontSize:fz(11) }}>{T.jlptQuestionMode}</label>
             <select value={jlptMockAnswers.mode} onChange={e=>setJlptMockAnswers(a=>({...a, mode:e.target.value}))} style={{ ...S.input, marginBottom:10 }}>
               <option value="self">{T.jlptModeSelf}</option>
               <option value="trial_lesson">{T.jlptModeTrial}</option>
             </select>
 
-            <label style={{ ...S.label, fontSize:11 }}>{T.jlptQuestionSection}</label>
+            <label style={{ ...S.label, fontSize:fz(11) }}>{T.jlptQuestionSection}</label>
             <select value={jlptMockAnswers.section} onChange={e=>setJlptMockAnswers(a=>({...a, section:e.target.value}))} style={{ ...S.input, marginBottom:12 }}>
               <option value="language_knowledge">{T.jlptSectionLanguage}</option>
               <option value="reading">{T.jlptSectionReading}</option>
@@ -20942,23 +21327,23 @@ function Dashboard({ form, onEdit, onLevelUp, onSetWeek, onLogout, onDeleteAccou
             </select>
 
             <div style={{ display:"flex", gap:8 }}>
-              <button onClick={submitJlptMockRequest} disabled={jlptMockSubmitting} style={{ ...S.btn, padding:"7px 14px", fontSize:12, background:`linear-gradient(135deg,${C.purple},#9333ea)`, color:"#fff", opacity:jlptMockSubmitting?0.6:1 }}>
+              <button onClick={submitJlptMockRequest} disabled={jlptMockSubmitting} style={{ ...S.btn, padding:"7px 14px", fontSize:fz(12), background:`linear-gradient(135deg,${C.purple},#9333ea)`, color:"#fff", opacity:jlptMockSubmitting?0.6:1 }}>
                 {jlptMockSubmitting ? T.jlptSubmitting : T.jlptSubmit}
               </button>
-              <button onClick={()=>setJlptMockStep("offer")} style={{ ...S.btn, padding:"7px 14px", fontSize:12, background:"transparent", border:`1px solid ${C.border}`, color:"#94a3b8" }}>{T.jlptBack}</button>
+              <button onClick={()=>setJlptMockStep("offer")} style={{ ...S.btn, padding:"7px 14px", fontSize:fz(12), background:"transparent", border:`1px solid ${C.border}`, color:"#94a3b8" }}>{T.jlptBack}</button>
             </div>
           </div>
         )}
 
         {jlptMockStep === "already_applied" && (
           <div style={{ ...S.card, marginBottom:16, background:"rgba(239,68,68,0.1)", border:"1px solid #ef4444" }}>
-            <p style={{ color:"#f87171", fontSize:12, margin:0 }}>ℹ️ {T.jlptAlreadyAppliedMessage}</p>
+            <p style={{ color:"#f87171", fontSize:fz(12), margin:0 }}>ℹ️ {T.jlptAlreadyAppliedMessage}</p>
           </div>
         )}
 
         {jlptMockStep === "done" && (
           <div style={{ ...S.card, marginBottom:16, background:"rgba(34,197,94,0.1)", border:"1px solid #22c55e" }}>
-            <p style={{ color:"#4ade80", fontSize:12, margin:0 }}>✅ {T.jlptDoneMessage}</p>
+            <p style={{ color:"#4ade80", fontSize:fz(12), margin:0 }}>✅ {T.jlptDoneMessage}</p>
           </div>
         )}
 
@@ -20967,7 +21352,7 @@ function Dashboard({ form, onEdit, onLevelUp, onSetWeek, onLogout, onDeleteAccou
             const tutorialTarget = (tutorialActive && tutorialStep>=1 && tutorialStep<=TUTORIAL_STEPS.length) ? TUTORIAL_STEPS[tutorialStep-1] : null;
             const isTutorialTarget = tutorialTarget?.tab === t.id;
             return (
-              <button key={t.id} onClick={()=>{ if (quotaLocked && LOCKABLE_TABS.includes(t.id)) { setTab(lockHome); return; } setTab(t.id); logFunnel(userId, "tab_" + t.id); }} style={{ padding:"8px 14px", borderRadius:20, border:`1.5px solid ${isTutorialTarget?C.purpleLight:(tab===t.id?C.purpleLight:C.border)}`, background:tab===t.id?"rgba(168,85,247,0.15)":C.card, color:tab===t.id?C.purpleLight:"#64748b", fontSize:12, fontWeight:700, cursor:"pointer", whiteSpace:"nowrap", boxShadow:isTutorialTarget?"0 0 0 3px rgba(168,85,247,0.35)":"none", opacity:(quotaLocked && LOCKABLE_TABS.includes(t.id)) ? 0.45 : 1 }}>
+              <button key={t.id} data-guide={"tab-"+t.id} onClick={()=>{ if (quotaLocked && LOCKABLE_TABS.includes(t.id)) { setTab(lockHome); return; } setTab(t.id); logFunnel(userId, "tab_" + t.id); }} style={{ padding:"8px 14px", borderRadius:20, border:`1.5px solid ${isTutorialTarget?C.purpleLight:(tab===t.id?C.purpleLight:C.border)}`, background:tab===t.id?"rgba(168,85,247,0.15)":C.card, color:tab===t.id?C.purpleLight:"#64748b", fontSize:fz(12), fontWeight:700, cursor:"pointer", whiteSpace:"nowrap", boxShadow:isTutorialTarget?"0 0 0 3px rgba(168,85,247,0.35)":"none", opacity:(quotaLocked && LOCKABLE_TABS.includes(t.id)) ? 0.45 : 1 }}>
                 {(quotaLocked && LOCKABLE_TABS.includes(t.id)) ? "🔒 " : ""}{t.label}
               </button>
             );
@@ -20978,6 +21363,24 @@ function Dashboard({ form, onEdit, onLevelUp, onSetWeek, onLogout, onDeleteAccou
 
         {tab==="schedule" && (
           <div>
+            {!tutorialActive && (
+              <FirstStepsChecklist
+                lang={form?.preferredLang}
+                userId={userId}
+                profileDone={!onCompleteProfile}
+                showContent={featureShown("content")}
+                showVocab={tabShown("vocabulary")}
+                onGoProfile={onCompleteProfile}
+                onGoContent={() => { setTab("resources"); setResourceSubTab("content"); logFunnel(userId, "tab_resources"); }}
+                onGoVocab={() => { setTab("vocabulary"); logFunnel(userId, "tab_vocabulary"); }}
+              />
+            )}
+            {isAndroidApp() && remindersPref === null && !tutorialActive && (
+              <ReminderPromptCard lang={form?.preferredLang} onTurnOn={toggleReminders}
+                onNotNow={() => { lsSetScoped(DAILY_REMINDER_PREF, "off"); setRemindersPref("off"); }} />
+            )}
+            <SectionHelp id="schedule" lang={form?.preferredLang} autoOpen={!tutorialActive}
+              onAction={() => { try { window.dispatchEvent(new CustomEvent("gaku_open_mode_picker")); } catch {} }} />
             {(() => {
               const log = loadLearningLog();
               const today = countEventsOnDay(log, 0);
@@ -20993,27 +21396,27 @@ function Dashboard({ form, onEdit, onLevelUp, onSetWeek, onLogout, onDeleteAccou
               if (!isIntensive && !weak && !enjoyAdv) return null;
               return (
                 <div style={{ ...S.card, marginBottom:12, background:isIntensive ? "linear-gradient(135deg,rgba(239,68,68,0.10),rgba(168,85,247,0.10))" : "rgba(168,85,247,0.08)", border:isIntensive ? "1px solid rgba(239,68,68,0.3)" : "1px solid rgba(168,85,247,0.25)" }}>
-                  {isIntensive && <p style={{ color:"#fca5a5", fontSize:12, fontWeight:800, margin:"0 0 6px" }}>🔥 {(T.quotaTitle || "Today's quota: {done}/{goal}").replace("{done}", Math.min(today, INTENSIVE_DAILY_GOAL)).replace("{goal}", INTENSIVE_DAILY_GOAL)}{doneQuota ? " ✅" : ""}</p>}
+                  {isIntensive && <p style={{ color:"#fca5a5", fontSize:fz(12), fontWeight:800, margin:"0 0 6px" }}>🔥 {(T.quotaTitle || "Today's quota: {done}/{goal}").replace("{done}", Math.min(today, INTENSIVE_DAILY_GOAL)).replace("{goal}", INTENSIVE_DAILY_GOAL)}{doneQuota ? " ✅" : ""}</p>}
                   {isIntensive && <div style={{ height:6, borderRadius:3, background:"rgba(255,255,255,0.08)", overflow:"hidden", marginBottom:8 }}>
                     <div style={{ width:`${Math.min(100, Math.round(today / INTENSIVE_DAILY_GOAL * 100))}%`, height:"100%", background:doneQuota ? C.green : "#f87171" }} />
                   </div>}
-                  {isIntensive && !doneQuota && <p style={{ color:"#fecaca", fontSize:11, lineHeight:1.6, margin:"0 0 8px" }}>🔒 {T.quotaLocked || "Finish today's quota to unlock the other tabs."}</p>}
-                  {isIntensive && missedYesterday && <p style={{ color:"#fecaca", fontSize:12, fontWeight:700, lineHeight:1.6, margin:"0 0 8px" }}>⚠️ {T.quotaMissed || "You missed yesterday's quota. Finish today's quota first — no skipping."}</p>}
+                  {isIntensive && !doneQuota && <p style={{ color:"#fecaca", fontSize:fz(11), lineHeight:1.6, margin:"0 0 8px" }}>🔒 {T.quotaLocked || "Finish today's quota to unlock the other tabs."}</p>}
+                  {isIntensive && missedYesterday && <p style={{ color:"#fecaca", fontSize:fz(12), fontWeight:700, lineHeight:1.6, margin:"0 0 8px" }}>⚠️ {T.quotaMissed || "You missed yesterday's quota. Finish today's quota first — no skipping."}</p>}
                   {isIntensive && <CoachPanel T={T} allow={coachAllow} onGo={coachGo} />}
                   {!isIntensive && weak && (
                     <div>
-                      <p style={{ color:C.purpleLight, fontSize:11, fontWeight:700, margin:"0 0 4px" }}>🎯 {T.coachTitle || "Today's suggestion"}</p>
-                      <p style={{ color:"#e2e8f0", fontSize:13, lineHeight:1.65, margin:"0 0 10px" }}>
+                      <p style={{ color:C.purpleLight, fontSize:fz(11), fontWeight:700, margin:"0 0 4px" }}>🎯 {T.coachTitle || "Today's suggestion"}</p>
+                      <p style={{ color:"#e2e8f0", fontSize:fz(13), lineHeight:1.65, margin:"0 0 10px" }}>
                         {(strong ? (T.coachBoth || "You usually do well in {strong}, and {weak} seems a little hard. How about {weak} today?") : (T.coachWeakOnly || "{weak} seems a little hard for you. How about practicing it today?")).split("{strong}").join(strong ? areaLabel(strong.a) : "").split("{weak}").join(areaLabel(weak.a))}
                       </p>
-                      <button onClick={() => goDrill(weak.a)} style={{ ...S.btn, padding:"8px 16px", background:`linear-gradient(135deg,${C.purple},#9333ea)`, color:"#fff", fontSize:12 }}>{T.coachGo || "Let's go"} →</button>
+                      <button onClick={() => goDrill(weak.a)} style={{ ...S.btn, padding:"8px 16px", background:`linear-gradient(135deg,${C.purple},#9333ea)`, color:"#fff", fontSize:fz(12) }}>{T.coachGo || "Let's go"} →</button>
                     </div>
                   )}
                   {!isIntensive && !weak && enjoyAdv && (
                     <div>
-                      <p style={{ color:C.purpleLight, fontSize:11, fontWeight:700, margin:"0 0 4px" }}>🎯 {T.coachTitle || "Today's suggestion"}</p>
-                      <p style={{ color:"#e2e8f0", fontSize:13, lineHeight:1.65, margin:"0 0 10px" }}>{coachAdviceLine(T, enjoyAdv)} {T.coachEnjoyAsk || "Would you like to work on this today?"}</p>
-                      <button onClick={() => { if (enjoyAdv.type === "writeretry") startWritingRetry(enjoyAdv.chars); goDrill(coachAdviceTarget(enjoyAdv)); }} style={{ ...S.btn, padding:"8px 16px", background:`linear-gradient(135deg,${C.purple},#9333ea)`, color:"#fff", fontSize:12 }}>{T.coachGo || "Let's go"} →</button>
+                      <p style={{ color:C.purpleLight, fontSize:fz(11), fontWeight:700, margin:"0 0 4px" }}>🎯 {T.coachTitle || "Today's suggestion"}</p>
+                      <p style={{ color:"#e2e8f0", fontSize:fz(13), lineHeight:1.65, margin:"0 0 10px" }}>{coachAdviceLine(T, enjoyAdv)} {T.coachEnjoyAsk || "Would you like to work on this today?"}</p>
+                      <button onClick={() => { if (enjoyAdv.type === "writeretry") startWritingRetry(enjoyAdv.chars); goDrill(coachAdviceTarget(enjoyAdv)); }} style={{ ...S.btn, padding:"8px 16px", background:`linear-gradient(135deg,${C.purple},#9333ea)`, color:"#fff", fontSize:fz(12) }}>{T.coachGo || "Let's go"} →</button>
                     </div>
                   )}
                 </div>
@@ -21025,27 +21428,27 @@ function Dashboard({ form, onEdit, onLevelUp, onSetWeek, onLogout, onDeleteAccou
             <div style={{ ...S.card, marginBottom:12, background:"linear-gradient(135deg,rgba(139,92,246,0.12),rgba(6,182,212,0.08))", border:`1px solid rgba(139,92,246,0.25)` }}>
               <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:8 }}>
                 <div>
-                  <p style={{ color:C.purpleLight, fontSize:11, fontWeight:700, letterSpacing:1, margin:0 }}>📅 WEEK {currentWeek} / {totalWeeks}</p>
-                  <p style={{ color:"#ffffff", fontSize:11, margin:"2px 0 0" }}>{totalWeeks - currentWeek} {T.weeksRemaining} · {Math.round((currentWeek/totalWeeks)*100)}{T.percentComplete}</p>
+                  <p style={{ color:C.purpleLight, fontSize:fz(11), fontWeight:700, letterSpacing:1, margin:0 }}>📅 WEEK {currentWeek} / {totalWeeks}</p>
+                  <p style={{ color:"#ffffff", fontSize:fz(11), margin:"2px 0 0" }}>{totalWeeks - currentWeek} {T.weeksRemaining} · {Math.round((currentWeek/totalWeeks)*100)}{T.percentComplete}</p>
                   <div style={{ display:"flex", gap:8, flexWrap:"wrap", alignItems:"center", marginTop:8 }}>
                     {reachedWeek > 1 && (
                       <select value={currentWeek} onChange={e => goToWeek(parseInt(e.target.value, 10), false)} aria-label={T.weekPickLabel || "Go to week"}
-                        style={{ padding:"4px 8px", borderRadius:8, border:"1px solid rgba(139,92,246,0.4)", background:"rgba(15,23,42,0.9)", color:C.purpleLight, fontSize:11, fontWeight:700, cursor:"pointer" }}>
+                        style={{ padding:"4px 8px", borderRadius:8, border:"1px solid rgba(139,92,246,0.4)", background:"rgba(15,23,42,0.9)", color:C.purpleLight, fontSize:fz(11), fontWeight:700, cursor:"pointer" }}>
                         {Array.from({ length: reachedWeek }, (_, i) => i + 1).map(n => (
                           <option key={n} value={n}>{(T.weekPickWeek || "Week {n}").replace("{n}", n)}{n === reachedWeek && reachedWeek > 1 ? " · " + (T.weekPickInProgress || "in progress") : ""}</option>
                         ))}
                       </select>
                     )}
                     {currentWeek < reachedWeek && (
-                      <button type="button" onClick={() => goToWeek(reachedWeek, false)} style={{ padding:"4px 10px", borderRadius:8, border:"1px solid rgba(34,197,94,0.45)", background:"rgba(34,197,94,0.1)", color:"#86efac", fontSize:11, fontWeight:700, cursor:"pointer" }}>→ {(T.weekBackToProgress || "Back to Week {n} (in progress)").replace("{n}", reachedWeek)}</button>
+                      <button type="button" onClick={() => goToWeek(reachedWeek, false)} style={{ padding:"4px 10px", borderRadius:8, border:"1px solid rgba(34,197,94,0.45)", background:"rgba(34,197,94,0.1)", color:"#86efac", fontSize:fz(11), fontWeight:700, cursor:"pointer" }}>→ {(T.weekBackToProgress || "Back to Week {n} (in progress)").replace("{n}", reachedWeek)}</button>
                     )}
-                    <button type="button" onClick={restartWeek1} style={{ padding:"4px 10px", borderRadius:8, border:"1px solid rgba(139,92,246,0.4)", background:"rgba(139,92,246,0.1)", color:C.purpleLight, fontSize:11, fontWeight:700, cursor:"pointer" }}>↺ {T.restartWeek1Btn || "Start over from Week 1"}</button>
+                    <button type="button" onClick={restartWeek1} style={{ padding:"4px 10px", borderRadius:8, border:"1px solid rgba(139,92,246,0.4)", background:"rgba(139,92,246,0.1)", color:C.purpleLight, fontSize:fz(11), fontWeight:700, cursor:"pointer" }}>↺ {T.restartWeek1Btn || "Start over from Week 1"}</button>
                   </div>
                 </div>
                 {/* The old one-tap "Refresh" button that rebuilt the whole guide was removed on purpose:
                     the guide changes ONLY when the student presses "Update my study guide" in Edit Profile. */}
                 {aiScheduleLoading && (
-                  <span style={{ color:"#64748b", fontSize:11, fontWeight:700 }}>{"⏳ " + (T.generating || "Generating...")}</span>
+                  <span style={{ color:"#64748b", fontSize:fz(11), fontWeight:700 }}>{"⏳ " + (T.generating || "Generating...")}</span>
                 )}
               </div>
               {/* Progress bar */}
@@ -21053,18 +21456,18 @@ function Dashboard({ form, onEdit, onLevelUp, onSetWeek, onLogout, onDeleteAccou
                 <div style={{ height:"100%", width:`${Math.round((currentWeek/totalWeeks)*100)}%`, background:`linear-gradient(90deg,${C.purple},${C.teal})`, borderRadius:99, transition:"width 0.6s ease" }} />
               </div>
               {weekTheme && !aiScheduleLoading && (
-                <p style={{ color:"#94a3b8", fontSize:12, margin:"10px 0 0", fontStyle:"italic", lineHeight:1.5 }}>🎯 {weekTheme}</p>
+                <p style={{ color:"#94a3b8", fontSize:fz(12), margin:"10px 0 0", fontStyle:"italic", lineHeight:1.5 }}>🎯 {weekTheme}</p>
               )}
             </div>
 
             <div style={{ ...S.card }}>
-              <p style={{ color:C.purpleLight, fontSize:12, fontWeight:700, letterSpacing:1, marginBottom:16 }}>
+              <p style={{ color:C.purpleLight, fontSize:fz(12), fontWeight:700, letterSpacing:1, marginBottom:16 }}>
                 {aiScheduleLoading ? T.aiBuilding : T.yourWeeklySchedule}
               </p>
               {aiScheduleLoading ? (
                 <div style={{ textAlign:"center", padding:"32px 0" }}>
-                  <div style={{ fontSize:32, marginBottom:12 }}>🤖</div>
-                  <p style={{ color:"#64748b", fontSize:13 }}>{T.personalizing}</p>
+                  <div style={{ fontSize:fz(32), marginBottom:12 }}>🤖</div>
+                  <p style={{ color:"#64748b", fontSize:fz(13) }}>{T.personalizing}</p>
                 </div>
               ) : (
                 WEEKDAY_EN.map((day, di) => {
@@ -21072,16 +21475,16 @@ function Dashboard({ form, onEdit, onLevelUp, onSetWeek, onLogout, onDeleteAccou
                   const dayLabel = (T[DAY_KEYS[di]] || day.toUpperCase()) + " · " + WEEKDAY_JA[di];
                   return (
                     <div key={day} style={{ marginBottom:16 }}>
-                      <p style={{ color:"#94a3b8", fontSize:11, fontWeight:700, letterSpacing:1, borderBottom:`1px solid ${C.border}`, paddingBottom:6, marginBottom:8 }}>{dayLabel}</p>
+                      <p style={{ color:"#94a3b8", fontSize:fz(11), fontWeight:700, letterSpacing:1, borderBottom:`1px solid ${C.border}`, paddingBottom:6, marginBottom:8 }}>{dayLabel}</p>
                       {tasks.map((task, idx) => task.rest ? (
-                        <p key={idx} style={{ color:"#334155", fontSize:13, fontStyle:"italic" }}>{T.restDay || "Rest day 🌸"}</p>
+                        <p key={idx} style={{ color:"#334155", fontSize:fz(13), fontStyle:"italic" }}>{T.restDay || "Rest day 🌸"}</p>
                       ) : (
-                        <div key={idx} onClick={()=>toggleTask(day,idx)} style={{ display:"flex", gap:10, padding:"10px 12px", borderRadius:10, background:task.done?"rgba(34,197,94,0.06)":C.card, border:`1px solid ${task.done?"rgba(34,197,94,0.2)":C.border}`, marginBottom:6, cursor:"pointer", alignItems:"flex-start" }}>
+                        <div key={idx} data-guide={idx===0?"sched-task":undefined} onClick={()=>toggleTask(day,idx)} style={{ display:"flex", gap:10, padding:"10px 12px", borderRadius:10, background:task.done?"rgba(34,197,94,0.06)":C.card, border:`1px solid ${task.done?"rgba(34,197,94,0.2)":C.border}`, marginBottom:6, cursor:"pointer", alignItems:"flex-start" }}>
                           <div style={{ width:20, height:20, borderRadius:6, border:`2px solid ${task.done?C.green:C.border}`, background:task.done?C.green:"transparent", display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0, marginTop:1 }}>
-                            {task.done && <span style={{ color:"#fff", fontSize:11, fontWeight:900 }}>✓</span>}
+                            {task.done && <span style={{ color:"#fff", fontSize:fz(11), fontWeight:900 }}>✓</span>}
                           </div>
                           <div style={{ flex:1, minWidth:0 }}>
-                            <p style={{ color:task.done?"#64748b":"#cbd5e1", fontSize:13, margin:0, lineHeight:1.6, textDecoration:task.done?"line-through":"none" }}>{task.task}</p>
+                            <p style={{ color:task.done?"#64748b":"#cbd5e1", fontSize:fz(13), margin:0, lineHeight:1.6, textDecoration:task.done?"line-through":"none" }}>{task.task}</p>
                             {(() => {
                               const res = findTaskResourceLink(task.task, task.skill);
                               const nav = findTaskAppNav(task.task, task.skill);
@@ -21090,13 +21493,13 @@ function Dashboard({ form, onEdit, onLevelUp, onSetWeek, onLogout, onDeleteAccou
                                 <div style={{ display:"flex", gap:8, flexWrap:"wrap", marginTop:8 }}>
                                   {res && (
                                     <a href={res.url} target="_blank" rel="noopener noreferrer" onClick={e=>e.stopPropagation()}
-                                       style={{ fontSize:11, color:C.teal, textDecoration:"none", border:"1px solid rgba(6,182,212,0.3)", borderRadius:8, padding:"3px 8px", background:"rgba(6,182,212,0.06)" }}>
+                                       style={{ fontSize:fz(11), color:C.teal, textDecoration:"none", border:"1px solid rgba(6,182,212,0.3)", borderRadius:8, padding:"3px 8px", background:"rgba(6,182,212,0.06)" }}>
                                       🔗 {res.name}
                                     </a>
                                   )}
                                   {nav && (nav.alwaysShow || (tabShown(nav.tab) && (nav.tab !== "resources" || featureShown(nav.resourceSubTab || "links")))) && (
                                     <button onClick={e=>{ e.stopPropagation(); setTab(nav.tab); if (nav.resourceSubTab) setResourceSubTab(nav.resourceSubTab); }}
-                                       style={{ fontSize:11, color:C.purpleLight, border:"1px solid rgba(139,92,246,0.3)", borderRadius:8, padding:"3px 8px", background:"rgba(139,92,246,0.06)", cursor:"pointer" }}>
+                                       style={{ fontSize:fz(11), color:C.purpleLight, border:"1px solid rgba(139,92,246,0.3)", borderRadius:8, padding:"3px 8px", background:"rgba(139,92,246,0.06)", cursor:"pointer" }}>
                                       ▶ {T[nav.labelKey]}
                                     </button>
                                   )}
@@ -21117,24 +21520,28 @@ function Dashboard({ form, onEdit, onLevelUp, onSetWeek, onLogout, onDeleteAccou
           </div>
         )}
 
-        {tab==="vocabulary" && <VocabBuilder form={form} />}
+        {tab==="vocabulary" && <VocabBuilder form={form} helpAuto={!tutorialActive} />}
 
-        {tab==="subtitles" && <SubtitleVocabBuilder form={form} />}
 
         {tab==="resources" && (
           <div>
-            <p style={{ color:"#64748b", fontSize:10.5, lineHeight:1.6, margin:"0 0 10px" }}>{T?.resExternalNote || "Links in Resources lead to independent outside websites and official channels. GAKU is not affiliated with them and does not host or copy their content."}</p>
+            <p style={{ color:"#64748b", fontSize:fz(10.5), lineHeight:1.6, margin:"0 0 10px" }}>{T?.resExternalNote || "Links in Resources lead to independent outside websites and official channels. GAKU is not affiliated with them and does not host or copy their content."}</p>
             <div style={{ display:"flex", gap:6, marginBottom:16, overflowX:"auto", paddingBottom:4 }}>
               {RESOURCE_SUBTABS.filter(st => featureShown(st.id)).map(st => {
                 const tutorialTarget = (tutorialActive && tutorialStep>=1 && tutorialStep<=TUTORIAL_STEPS.length) ? TUTORIAL_STEPS[tutorialStep-1] : null;
                 const isTutorialTarget = tutorialTarget?.tab === "resources" && tutorialTarget?.subTab === st.id;
                 return (
-                  <button key={st.id} onClick={()=>setResourceSubTab(st.id)} style={{ padding:"7px 12px", borderRadius:20, border:`1.5px solid ${isTutorialTarget?C.purpleLight:(resourceSubTab===st.id?C.teal:C.border)}`, background:resourceSubTab===st.id?"rgba(6,182,212,0.12)":C.card, color:resourceSubTab===st.id?C.teal:"#64748b", fontSize:11, fontWeight:700, cursor:"pointer", whiteSpace:"nowrap", boxShadow:isTutorialTarget?"0 0 0 3px rgba(168,85,247,0.35)":"none" }}>
+                  <button key={st.id} data-guide={"sub-"+st.id} onClick={()=>setResourceSubTab(st.id)} style={{ padding:"7px 12px", borderRadius:20, border:`1.5px solid ${isTutorialTarget?C.purpleLight:(resourceSubTab===st.id?C.teal:C.border)}`, background:resourceSubTab===st.id?"rgba(6,182,212,0.12)":C.card, color:resourceSubTab===st.id?C.teal:"#64748b", fontSize:fz(11), fontWeight:700, cursor:"pointer", whiteSpace:"nowrap", boxShadow:isTutorialTarget?"0 0 0 3px rgba(168,85,247,0.35)":"none" }}>
                     {st.label}
                   </button>
                 );
               })}
             </div>
+
+            {resourceSubTab !== "writing" && <SectionHelp id={"res_" + resourceSubTab} lang={form?.preferredLang} autoOpen={!tutorialActive}
+              onAction={(resourceSubTab === "conversation" || resourceSubTab === "pronunciation") ? (() => { try { window.dispatchEvent(new CustomEvent("gaku_open_mode_picker")); } catch {} }) : undefined} />}
+
+            {resourceSubTab==="reading" && <ReadingSection form={form} />}
 
             {resourceSubTab==="content" && <ContentAnalyzer form={form} onLevelUp={onLevelUp} />}
 
@@ -21142,7 +21549,7 @@ function Dashboard({ form, onEdit, onLevelUp, onSetWeek, onLogout, onDeleteAccou
 
             {resourceSubTab==="pronunciation" && <PronunciationListenAlong form={form} onLevelUp={onLevelUp} />}
 
-            {resourceSubTab==="writing" && <WritingPractice form={form} />}
+            {resourceSubTab==="writing" && <WritingPractice form={form} helpAuto={!tutorialActive} />}
 
             {resourceSubTab==="links" && (() => {
             // When the student's goal is understanding anime/manga, surface the
@@ -21158,14 +21565,14 @@ function Dashboard({ form, onEdit, onLevelUp, onSetWeek, onLogout, onDeleteAccou
             <div>
             {showTravelResources && (
               <div style={{ ...S.card, marginBottom:16, borderLeft:`3px solid ${C.teal}` }}>
-                <p style={{ color:C.teal, fontSize:12, fontWeight:700, letterSpacing:1, marginBottom:4 }}>{T.travelResourcesTitle}</p>
-                <p style={{ color:"#ffffff", fontSize:12, marginBottom:14 }}>{T.travelResourcesDesc}</p>
+                <p style={{ color:C.teal, fontSize:fz(12), fontWeight:700, letterSpacing:1, marginBottom:4 }}>{T.travelResourcesTitle}</p>
+                <p style={{ color:"#ffffff", fontSize:fz(12), marginBottom:14 }}>{T.travelResourcesDesc}</p>
                 <div style={{ display:"flex", flexDirection:"column", gap:12 }}>
                   {TRAVEL_JAPAN_RESOURCES.map((r,i) => (
                     <div key={i} style={{ background:"rgba(6,182,212,0.04)", borderRadius:12, border:`1px solid rgba(6,182,212,0.15)`, padding:"14px 16px" }}>
-                      <p style={{ color:"#f1f5f9", fontSize:14, fontWeight:700, margin:"0 0 6px" }}>{r.name}</p>
-                      <p style={{ color:"#94a3b8", fontSize:12, margin:"0 0 10px", lineHeight:1.6 }}>{r.desc}</p>
-                      <a href={r.url} target="_blank" rel="noopener noreferrer" style={{ display:"block", textAlign:"center", padding:"9px", background:`linear-gradient(135deg,${C.teal},#0891b2)`, color:"#fff", borderRadius:8, fontSize:12, fontWeight:700, textDecoration:"none" }}>
+                      <p style={{ color:"#f1f5f9", fontSize:fz(14), fontWeight:700, margin:"0 0 6px" }}>{r.name}</p>
+                      <p style={{ color:"#94a3b8", fontSize:fz(12), margin:"0 0 10px", lineHeight:1.6 }}>{r.desc}</p>
+                      <a href={r.url} target="_blank" rel="noopener noreferrer" style={{ display:"block", textAlign:"center", padding:"9px", background:`linear-gradient(135deg,${C.teal},#0891b2)`, color:"#fff", borderRadius:8, fontSize:fz(12), fontWeight:700, textDecoration:"none" }}>
                         → {T.openResource} {r.name}
                       </a>
                     </div>
@@ -21175,14 +21582,14 @@ function Dashboard({ form, onEdit, onLevelUp, onSetWeek, onLogout, onDeleteAccou
             )}
             {((form.skills||[]).includes("onlyHiragana") || (form.skills||[]).includes("onlyKatakana") || form.jlpt === "Beginner") && (
               <div style={{ ...S.card, marginBottom:16, borderLeft:`3px solid ${C.teal}` }}>
-                <p style={{ color:C.teal, fontSize:12, fontWeight:700, letterSpacing:1, marginBottom:4 }}>{T.kanaResourcesTitle}</p>
-                <p style={{ color:"#ffffff", fontSize:12, marginBottom:14 }}>{T.kanaResourcesDesc}</p>
+                <p style={{ color:C.teal, fontSize:fz(12), fontWeight:700, letterSpacing:1, marginBottom:4 }}>{T.kanaResourcesTitle}</p>
+                <p style={{ color:"#ffffff", fontSize:fz(12), marginBottom:14 }}>{T.kanaResourcesDesc}</p>
                 <div style={{ display:"flex", flexDirection:"column", gap:12 }}>
                   {KANA_PRACTICE_RESOURCES.map((r,i) => (
                     <div key={i} style={{ background:"rgba(6,182,212,0.04)", borderRadius:12, border:`1px solid rgba(6,182,212,0.15)`, padding:"14px 16px" }}>
-                      <p style={{ color:"#f1f5f9", fontSize:14, fontWeight:700, margin:"0 0 6px" }}>{r.name}</p>
-                      <p style={{ color:"#94a3b8", fontSize:12, margin:"0 0 10px", lineHeight:1.6 }}>{r.desc}</p>
-                      <a href={r.url} target="_blank" rel="noopener noreferrer" style={{ display:"block", textAlign:"center", padding:"9px", background:`linear-gradient(135deg,${C.teal},#0891b2)`, color:"#fff", borderRadius:8, fontSize:12, fontWeight:700, textDecoration:"none" }}>
+                      <p style={{ color:"#f1f5f9", fontSize:fz(14), fontWeight:700, margin:"0 0 6px" }}>{r.name}</p>
+                      <p style={{ color:"#94a3b8", fontSize:fz(12), margin:"0 0 10px", lineHeight:1.6 }}>{r.desc}</p>
+                      <a href={r.url} target="_blank" rel="noopener noreferrer" style={{ display:"block", textAlign:"center", padding:"9px", background:`linear-gradient(135deg,${C.teal},#0891b2)`, color:"#fff", borderRadius:8, fontSize:fz(12), fontWeight:700, textDecoration:"none" }}>
                         → {T.openResource} {r.name}
                       </a>
                     </div>
@@ -21192,25 +21599,25 @@ function Dashboard({ form, onEdit, onLevelUp, onSetWeek, onLogout, onDeleteAccou
             )}
             {resList.length > 0 && (
               <div style={{ ...S.card, marginBottom:16, borderLeft:`3px solid ${C.teal}` }}>
-                <p style={{ color:C.teal, fontSize:12, fontWeight:700, letterSpacing:1, marginBottom:4 }}>{T.recommendedForLevel}</p>
-                <p style={{ color:"#ffffff", fontSize:12, marginBottom:14 }}>{T.curatedFor} {form.jlpt}</p>
+                <p style={{ color:C.teal, fontSize:fz(12), fontWeight:700, letterSpacing:1, marginBottom:4 }}>{T.recommendedForLevel}</p>
+                <p style={{ color:"#ffffff", fontSize:fz(12), marginBottom:14 }}>{T.curatedFor} {form.jlpt}</p>
                 <div style={{ display:"flex", flexDirection:"column", gap:12 }}>
                   {resList.map((r,i) => (
                     <div key={i} style={{ background:"rgba(6,182,212,0.04)", borderRadius:12, border:`1px solid rgba(6,182,212,0.15)`, padding:"14px 16px" }}>
                       <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-start", marginBottom:6 }}>
-                        <p style={{ color:"#f1f5f9", fontSize:14, fontWeight:700, margin:0 }}>{r.name}</p>
-                        <span style={{ color:C.teal, fontSize:10, fontWeight:700, background:"rgba(6,182,212,0.1)", padding:"2px 8px", borderRadius:99, whiteSpace:"nowrap", marginLeft:8 }}>{T[r.levelKey]}</span>
+                        <p style={{ color:"#f1f5f9", fontSize:fz(14), fontWeight:700, margin:0 }}>{r.name}</p>
+                        <span style={{ color:C.teal, fontSize:fz(10), fontWeight:700, background:"rgba(6,182,212,0.1)", padding:"2px 8px", borderRadius:99, whiteSpace:"nowrap", marginLeft:8 }}>{T[r.levelKey]}</span>
                       </div>
-                      <p style={{ color:"#94a3b8", fontSize:12, margin:"0 0 10px", lineHeight:1.6 }}>{(r.descKey && T[r.descKey]) || r.desc}</p>
+                      <p style={{ color:"#94a3b8", fontSize:fz(12), margin:"0 0 10px", lineHeight:1.6 }}>{(r.descKey && T[r.descKey]) || r.desc}</p>
                       <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:"3px 12px", marginBottom:10 }}>
                         {[[T.vocab,r.skills.vocab],[T.grammar,r.skills.grammar],[T.reading,r.skills.reading],[T.speaking,r.skills.speaking],[T.listening,r.skills.listening]].map(([label,val])=>(
                           <div key={label} style={{ display:"flex", alignItems:"center", gap:4 }}>
-                            <span style={{ color:"#ffffff", fontSize:10, minWidth:60 }}>{label}</span>
-                            <span style={{ fontSize:10, letterSpacing:1 }}>{"★".repeat(val)}{"☆".repeat(5-val)}</span>
+                            <span style={{ color:"#ffffff", fontSize:fz(10), minWidth:60 }}>{label}</span>
+                            <span style={{ fontSize:fz(10), letterSpacing:1 }}>{"★".repeat(val)}{"☆".repeat(5-val)}</span>
                           </div>
                         ))}
                       </div>
-                      <a href={r.url} target="_blank" rel="noopener noreferrer" style={{ display:"block", textAlign:"center", padding:"9px", background:`linear-gradient(135deg,${C.teal},#0891b2)`, color:"#fff", borderRadius:8, fontSize:12, fontWeight:700, textDecoration:"none" }}>
+                      <a href={r.url} target="_blank" rel="noopener noreferrer" style={{ display:"block", textAlign:"center", padding:"9px", background:`linear-gradient(135deg,${C.teal},#0891b2)`, color:"#fff", borderRadius:8, fontSize:fz(12), fontWeight:700, textDecoration:"none" }}>
                         → {T.openResource} {r.name}
                       </a>
                     </div>
@@ -21220,19 +21627,19 @@ function Dashboard({ form, onEdit, onLevelUp, onSetWeek, onLogout, onDeleteAccou
             )}
 
             <div style={{ ...S.card }}>
-              <p style={{ color:C.amber, fontSize:12, fontWeight:700, letterSpacing:1, marginBottom:4 }}>{T.yourResources}</p>
-              <p style={{ color:"#ffffff", fontSize:12, marginBottom:16 }}>{T.curatedForLevel} {form.jlpt}, {T.skills} {(form.skills||[]).map(s=>T[SKILL_LABEL_KEY[s]]||SKILL_LABELS[s]).join(", ")}</p>
-              {selectedResources.length === 0 && <p style={{ color:"#64748b", fontSize:13 }}>{T.noResources}</p>}
+              <p style={{ color:C.amber, fontSize:fz(12), fontWeight:700, letterSpacing:1, marginBottom:4 }}>{T.yourResources}</p>
+              <p style={{ color:"#ffffff", fontSize:fz(12), marginBottom:16 }}>{T.curatedForLevel} {form.jlpt}, {T.skills} {(form.skills||[]).map(s=>T[SKILL_LABEL_KEY[s]]||SKILL_LABELS[s]).join(", ")}</p>
+              {selectedResources.length === 0 && <p style={{ color:"#64748b", fontSize:fz(13) }}>{T.noResources}</p>}
               <div style={{ display:"flex", flexDirection:"column", gap:12 }}>
                 {selectedResources.map((r,i) => (
                   <div key={i} style={{ background:"rgba(255,255,255,0.03)", borderRadius:12, border:`1px solid ${C.border}`, padding:"14px 16px" }}>
                     <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-start", marginBottom:4 }}>
-                      <p style={{ color:"#f1f5f9", fontSize:14, fontWeight:700, margin:0 }}>{r.name}</p>
-                      <span style={{ color:r.free?C.green:C.amber, fontSize:10, fontWeight:700, background:r.free?"rgba(34,197,94,0.1)":"rgba(245,158,11,0.1)", padding:"2px 8px", borderRadius:99 }}>{r.free ? T.free : T.paid}</span>
+                      <p style={{ color:"#f1f5f9", fontSize:fz(14), fontWeight:700, margin:0 }}>{r.name}</p>
+                      <span style={{ color:r.free?C.green:C.amber, fontSize:fz(10), fontWeight:700, background:r.free?"rgba(34,197,94,0.1)":"rgba(245,158,11,0.1)", padding:"2px 8px", borderRadius:99 }}>{r.free ? T.free : T.paid}</span>
                     </div>
-                    <p style={{ color:C.purpleLight, fontSize:11, fontWeight:700, margin:"0 0 4px" }}>{T[SKILL_LABEL_KEY[r.skill]]||SKILL_LABELS[r.skill]}</p>
-                    <p style={{ color:"#ffffff", fontSize:12, margin:"0 0 10px", lineHeight:1.6 }}>{(r.descKey && T[r.descKey]) || r.desc}</p>
-                    <a href={r.url} target="_blank" rel="noopener noreferrer" style={{ display:"block", textAlign:"center", padding:"9px", background:`linear-gradient(135deg,${C.purple},#9333ea)`, color:"#fff", borderRadius:8, fontSize:12, fontWeight:700, textDecoration:"none" }}>
+                    <p style={{ color:C.purpleLight, fontSize:fz(11), fontWeight:700, margin:"0 0 4px" }}>{T[SKILL_LABEL_KEY[r.skill]]||SKILL_LABELS[r.skill]}</p>
+                    <p style={{ color:"#ffffff", fontSize:fz(12), margin:"0 0 10px", lineHeight:1.6 }}>{(r.descKey && T[r.descKey]) || r.desc}</p>
+                    <a href={r.url} target="_blank" rel="noopener noreferrer" style={{ display:"block", textAlign:"center", padding:"9px", background:`linear-gradient(135deg,${C.purple},#9333ea)`, color:"#fff", borderRadius:8, fontSize:fz(12), fontWeight:700, textDecoration:"none" }}>
                       → {T.openResource} {r.name}
                     </a>
                   </div>
@@ -21247,25 +21654,30 @@ function Dashboard({ form, onEdit, onLevelUp, onSetWeek, onLogout, onDeleteAccou
 
         {tab==="milestones" && (
           <>
+          <SectionHelp id="milestones" lang={form?.preferredLang} autoOpen={!tutorialActive} />
+          <div style={{ margin:"0 0 12px", display:"flex", alignItems:"center", gap:10, flexWrap:"wrap" }}>
+            <button type="button" onClick={hideMilestonesTab} style={{ padding:"7px 14px", borderRadius:8, background:C.card, border:`1px solid ${C.border}`, color:"#94a3b8", fontSize:fz(12), cursor:"pointer" }}>🙈 {T.msHideTab || "Hide this tab"}</button>
+            <span style={{ color:"#64748b", fontSize:fz(11) }}>{(T.msHideNote || "You can show it again anytime in {c}.").replace("{c}", "\u2699\uFE0F " + (T.featureCustomizeBtn || "Customize"))}</span>
+          </div>
           <ProgressCheck T={T} userId={userId} />
           <div style={{ ...S.card }}>
-            <p style={{ color:C.red, fontSize:12, fontWeight:700, letterSpacing:1, marginBottom:16 }}>{T.yourGoalRoadmap}</p>
-            <p style={{ color:"#ffffff", fontSize:13, marginBottom:16 }}>{T.levelToGoal}: {form.jlpt} → {T.goal}: {translateGoal(form.goal, form.customGoal, T)}</p>
+            <p style={{ color:C.red, fontSize:fz(12), fontWeight:700, letterSpacing:1, marginBottom:16 }}>{T.yourGoalRoadmap}</p>
+            <p style={{ color:"#ffffff", fontSize:fz(13), marginBottom:16 }}>{T.levelToGoal}: {form.jlpt} → {T.goal}: {translateGoal(form.goal, form.customGoal, T)}</p>
             {milestones.map((m,i) => (
               <div key={i} onClick={()=>setMsDone(p=>p.includes(i)?p.filter(x=>x!==i):[...p,i])} style={{ display:"flex", gap:12, padding:"12px 14px", borderRadius:12, background:msDone.includes(i)?"rgba(34,197,94,0.06)":C.card, border:`1px solid ${msDone.includes(i)?"rgba(34,197,94,0.2)":C.border}`, marginBottom:8, cursor:"pointer", alignItems:"flex-start" }}>
                 <div style={{ width:24, height:24, borderRadius:8, border:`2px solid ${msDone.includes(i)?C.green:C.border}`, background:msDone.includes(i)?C.green:"transparent", display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0 }}>
-                  {msDone.includes(i)?<span style={{ color:"#fff", fontWeight:900, fontSize:12 }}>✓</span>:<span style={{ color:"#ffffff", fontWeight:700, fontSize:11 }}>{i+1}</span>}
+                  {msDone.includes(i)?<span style={{ color:"#fff", fontWeight:900, fontSize:fz(12) }}>✓</span>:<span style={{ color:"#ffffff", fontWeight:700, fontSize:fz(11) }}>{i+1}</span>}
                 </div>
-                <p style={{ color:msDone.includes(i)?"#ffffff":"#7fffd4", fontSize:13, margin:0, lineHeight:1.6, textDecoration:msDone.includes(i)?"line-through":"none" }}>{m}</p>
+                <p style={{ color:msDone.includes(i)?"#ffffff":"#7fffd4", fontSize:fz(13), margin:0, lineHeight:1.6, textDecoration:msDone.includes(i)?"line-through":"none" }}>{m}</p>
               </div>
             ))}
             <div style={{ marginTop:20, padding:"16px", background:"rgba(168,85,247,0.06)", borderRadius:12, textAlign:"center", border:`1px solid rgba(168,85,247,0.2)` }}>
-              <p style={{ fontSize:20, margin:"0 0 8px" }}>🌸</p>
-              <p style={{ color:"#ffffff", fontSize:13, fontWeight:700, margin:"0 0 6px" }}>{T.youveGotThis}</p>
-              <p style={{ color:"#ffb3d9", fontSize:12, lineHeight:1.7, margin:0 }}>{T.motivationText}</p>
+              <p style={{ fontSize:fz(20), margin:"0 0 8px" }}>🌸</p>
+              <p style={{ color:"#ffffff", fontSize:fz(13), fontWeight:700, margin:"0 0 6px" }}>{T.youveGotThis}</p>
+              <p style={{ color:"#ffb3d9", fontSize:fz(12), lineHeight:1.7, margin:0 }}>{T.motivationText}</p>
             </div>
             {!IS_STORE_APP && (
-            <a href="https://www.seitojapanese.online/" target="_blank" rel="noopener noreferrer" style={{ display:"block", textAlign:"center", padding:"13px", background:`linear-gradient(135deg,${C.amber},#d97706)`, color:"#fff", borderRadius:10, fontSize:14, fontWeight:700, textDecoration:"none", marginTop:16 }}>
+            <a href="https://www.seitojapanese.online/" target="_blank" rel="noopener noreferrer" style={{ display:"block", textAlign:"center", padding:"13px", background:`linear-gradient(135deg,${C.amber},#d97706)`, color:"#fff", borderRadius:10, fontSize:fz(14), fontWeight:700, textDecoration:"none", marginTop:16 }}>
               {T.bookLesson}
             </a>
             )}
@@ -21273,36 +21685,38 @@ function Dashboard({ form, onEdit, onLevelUp, onSetWeek, onLogout, onDeleteAccou
           </>
         )}
 
-        {tab==="jlpt" && <JlptResultsPanel userId={userId} T={T} />}
+        {tab==="jlpt" && <><SectionHelp id="jlpt" lang={form?.preferredLang} autoOpen={!tutorialActive} /><JlptResultsPanel userId={userId} T={T} /></>}
 
         {tab==="feedback" && (
+          <div>
+          <SectionHelp id="feedback" lang={form?.preferredLang} autoOpen={!tutorialActive} />
           <div style={{ ...S.card }}>
-            <p style={{ color:C.purpleLight, fontSize:13, fontWeight:700, marginBottom:6 }}>
+            <p style={{ color:C.purpleLight, fontSize:fz(13), fontWeight:700, marginBottom:6 }}>
               {T.feedbackTitle || "💬 Feedback & Opinion"}
             </p>
-            <p style={{ color:"#94a3b8", fontSize:12, marginBottom:14, lineHeight:1.5 }}>
+            <p style={{ color:"#94a3b8", fontSize:fz(12), marginBottom:14, lineHeight:1.5 }}>
               {T.feedbackSubtitle || "Tell us what you'd like improved or anything that's bothering you about the app. We read every message."}
             </p>
             <div style={{ marginTop:-6, marginBottom:14, textAlign:"left" }}><SupportEmailLine T={T} /></div>
 
             <div style={{ background:"rgba(239,68,68,0.1)", border:"1px solid rgba(239,68,68,0.4)", borderRadius:10, padding:"10px 12px", marginBottom:14 }}>
-              <p style={{ color:"#f87171", fontSize:11, margin:0, lineHeight:1.5, fontWeight:600 }}>
+              <p style={{ color:"#f87171", fontSize:fz(11), margin:0, lineHeight:1.5, fontWeight:600 }}>
                 ⚠️ {T.feedbackWarning || "万が一誹謗中傷、暴言、差別用語などを書いた場合は直ちにアカウント停止。訴訟が起こっても一切の責任は負いません。"}
               </p>
             </div>
 
             {feedbackStatus === "checking" && (
-              <p style={{ color:"#64748b", fontSize:12 }}>{T.feedbackChecking || "Checking..."}</p>
+              <p style={{ color:"#64748b", fontSize:fz(12) }}>{T.feedbackChecking || "Checking..."}</p>
             )}
 
             {feedbackStatus === "already_submitted" && (
-              <p style={{ color:"#fbbf24", fontSize:12, margin:0 }}>
+              <p style={{ color:"#fbbf24", fontSize:fz(12), margin:0 }}>
                 ℹ️ {T.feedbackAlreadySubmitted || "You've already submitted your one-time feedback. Thank you! (GAKU-invited students can submit as many times as they like.)"}
               </p>
             )}
 
             {feedbackStatus === "success" && (
-              <p style={{ color:"#4ade80", fontSize:12, margin:0 }}>
+              <p style={{ color:"#4ade80", fontSize:fz(12), margin:0 }}>
                 ✅ {T.feedbackSuccess || "Thank you — your feedback was sent."}
               </p>
             )}
@@ -21316,15 +21730,15 @@ function Dashboard({ form, onEdit, onLevelUp, onSetWeek, onLogout, onDeleteAccou
                   rows={6}
                   style={{ ...S.input, resize:"vertical", lineHeight:1.5 }}
                 />
-                <p style={{ color:"#64748b", fontSize:10, textAlign:"right", margin:"4px 0 10px" }}>{feedbackText.length}/3000</p>
+                <p style={{ color:"#64748b", fontSize:fz(10), textAlign:"right", margin:"4px 0 10px" }}>{feedbackText.length}/3000</p>
 
                 {feedbackStatus === "rejected" && (
-                  <p style={{ color:"#f87171", fontSize:12, marginBottom:10 }}>
+                  <p style={{ color:"#f87171", fontSize:fz(12), marginBottom:10 }}>
                     ⚠️ {T.feedbackRejected || "This message couldn't be accepted. Please rephrase without personal insults, harassment, or discriminatory language."}
                   </p>
                 )}
                 {feedbackStatus === "error" && (
-                  <p style={{ color:"#f87171", fontSize:12, marginBottom:10 }}>
+                  <p style={{ color:"#f87171", fontSize:fz(12), marginBottom:10 }}>
                     ⚠️ {T.feedbackError || "Something went wrong sending your feedback. Please try again."}
                   </p>
                 )}
@@ -21338,6 +21752,7 @@ function Dashboard({ form, onEdit, onLevelUp, onSetWeek, onLogout, onDeleteAccou
                 </button>
               </div>
             )}
+          </div>
           </div>
         )}
       </div>
@@ -21451,21 +21866,21 @@ function PolicyGate({ T, name, email, plan, userId, onAgreed, onCancel }) {
   return (
     <div style={{ minHeight:"100vh", background:"linear-gradient(160deg,#0a0f1e 0%,#0f172a 60%,#0a0f1e 100%)", display:"flex", alignItems:"center", justifyContent:"center", padding:24 }}>
       <div style={{ maxWidth:480, width:"100%", background:"rgba(15,23,42,0.9)", border:"1px solid rgba(148,163,184,0.2)", borderRadius:16, padding:"24px 22px" }}>
-        <h2 style={{ color:"#f1f5f9", fontSize:17, fontWeight:900, margin:"0 0 14px" }}>{T?.policyTitle || "GAKU Master Policy"}</h2>
+        <h2 style={{ color:"#f1f5f9", fontSize:fz(17), fontWeight:900, margin:"0 0 14px" }}>{T?.policyTitle || "GAKU Master Policy"}</h2>
         <div style={{ maxHeight:280, overflowY:"auto", background:"rgba(2,6,23,0.5)", border:"1px solid rgba(148,163,184,0.15)", borderRadius:10, padding:14, marginBottom:16 }}>
-          <p style={{ color:"#94a3b8", fontSize:12.5, lineHeight:1.7, whiteSpace:"pre-wrap", margin:0 }}>{PLACEHOLDER_POLICY_TEXT}</p>
+          <p style={{ color:"#94a3b8", fontSize:fz(12.5), lineHeight:1.7, whiteSpace:"pre-wrap", margin:0 }}>{PLACEHOLDER_POLICY_TEXT}</p>
         </div>
         <label style={{ display:"flex", alignItems:"flex-start", gap:8, marginBottom:12, cursor:"pointer" }}>
           <input type="checkbox" checked={agreed} onChange={(e)=>setAgreed(e.target.checked)} style={{ marginTop:2 }} />
-          <span style={{ color:"#e2e8f0", fontSize:12.5, fontWeight:600 }}>{T?.policyAgreeLabel || "I agree to all terms"}</span>
+          <span style={{ color:"#e2e8f0", fontSize:fz(12.5), fontWeight:600 }}>{T?.policyAgreeLabel || "I agree to all terms"}</span>
         </label>
-        <p style={{ color:"#fca5a5", fontSize:11, fontWeight:600, margin:"0 0 16px", lineHeight:1.6 }}>
+        <p style={{ color:"#fca5a5", fontSize:fz(11), fontWeight:600, margin:"0 0 16px", lineHeight:1.6 }}>
           ⚠️ {T?.dataResetWarningShort || "Reminder: if you don't finish payment within 1 week, your saved data will be reset."}
         </p>
-        {error && <p style={{ color:"#f87171", fontSize:11.5, margin:"0 0 12px" }}>{error}</p>}
+        {error && <p style={{ color:"#f87171", fontSize:fz(11.5), margin:"0 0 12px" }}>{error}</p>}
         <div style={{ display:"flex", gap:10 }}>
-          <button onClick={onCancel} style={{ flex:1, padding:"11px 14px", background:"transparent", border:"1px solid rgba(148,163,184,0.3)", borderRadius:10, color:"#94a3b8", fontSize:12.5, fontWeight:700, cursor:"pointer" }}>{T?.cancel || "Cancel"}</button>
-          <button onClick={handleContinue} disabled={!agreed || submitting} style={{ flex:2, padding:"11px 14px", background: agreed ? "linear-gradient(135deg,#7c3aed,#a855f7)" : "rgba(148,163,184,0.15)", border:"none", borderRadius:10, color:"#fff", fontSize:12.5, fontWeight:800, cursor: agreed ? "pointer":"not-allowed", opacity: submitting?0.7:1 }}>
+          <button onClick={onCancel} style={{ flex:1, padding:"11px 14px", background:"transparent", border:"1px solid rgba(148,163,184,0.3)", borderRadius:10, color:"#94a3b8", fontSize:fz(12.5), fontWeight:700, cursor:"pointer" }}>{T?.cancel || "Cancel"}</button>
+          <button onClick={handleContinue} disabled={!agreed || submitting} style={{ flex:2, padding:"11px 14px", background: agreed ? "linear-gradient(135deg,#7c3aed,#a855f7)" : "rgba(148,163,184,0.15)", border:"none", borderRadius:10, color:"#fff", fontSize:fz(12.5), fontWeight:800, cursor: agreed ? "pointer":"not-allowed", opacity: submitting?0.7:1 }}>
             {submitting ? "…" : (T?.continueLabel || "Continue")}
           </button>
         </div>
@@ -21499,24 +21914,24 @@ function SetNewPasswordScreen({ hasSession, onDone }) {
       setErr(e2.message || "Could not update the password.");
     } finally { setBusy(false); }
   };
-  const box = { width:"100%", boxSizing:"border-box", padding:"11px 14px", marginBottom:10, background:"#0f172a", border:"1.5px solid rgba(255,255,255,0.1)", borderRadius:10, color:"#f1f5f9", fontSize:14 };
+  const box = { width:"100%", boxSizing:"border-box", padding:"11px 14px", marginBottom:10, background:"#0f172a", border:"1.5px solid rgba(255,255,255,0.1)", borderRadius:10, color:"#f1f5f9", fontSize:fz(14) };
   return (
     <div style={{ minHeight:"100vh", background:"linear-gradient(160deg,#0a0f1e 0%,#0f172a 60%,#0a0f1e 100%)", display:"flex", alignItems:"center", justifyContent:"center", padding:24 }}>
       <form onSubmit={submit} style={{ width:"100%", maxWidth:380, background:"rgba(255,255,255,0.03)", border:"1.5px solid rgba(255,255,255,0.1)", borderRadius:20, padding:28 }}>
-        <h2 style={{ color:"#f1f5f9", fontSize:20, fontWeight:900, margin:"0 0 18px", textAlign:"center" }}>Set a new password</h2>
+        <h2 style={{ color:"#f1f5f9", fontSize:fz(20), fontWeight:900, margin:"0 0 18px", textAlign:"center" }}>Set a new password</h2>
         {hasSession ? (
           <>
             <input type="password" required minLength={6} placeholder="New password" value={pw} onChange={e=>setPw(e.target.value)} style={box} />
             <input type="password" required minLength={6} placeholder="Confirm new password" value={pw2} onChange={e=>setPw2(e.target.value)} style={box} />
-            {err && <p style={{ color:"#f87171", fontSize:12, margin:"0 0 10px" }}>{err}</p>}
-            <button type="submit" disabled={busy} style={{ width:"100%", padding:"12px", background:"linear-gradient(135deg,#7c3aed,#a855f7)", border:"none", borderRadius:10, color:"#fff", fontSize:14, fontWeight:800, cursor:"pointer", opacity:busy?0.6:1 }}>
+            {err && <p style={{ color:"#f87171", fontSize:fz(12), margin:"0 0 10px" }}>{err}</p>}
+            <button type="submit" disabled={busy} style={{ width:"100%", padding:"12px", background:"linear-gradient(135deg,#7c3aed,#a855f7)", border:"none", borderRadius:10, color:"#fff", fontSize:fz(14), fontWeight:800, cursor:"pointer", opacity:busy?0.6:1 }}>
               {busy ? "…" : "Save new password"}
             </button>
           </>
         ) : (
           <>
-            <p style={{ color:"#f87171", fontSize:13, margin:"0 0 14px", textAlign:"center" }}>This reset link has expired or was already used. Please ask your teacher to send a new one.</p>
-            <button type="button" onClick={onDone} style={{ width:"100%", padding:"12px", background:"linear-gradient(135deg,#7c3aed,#a855f7)", border:"none", borderRadius:10, color:"#fff", fontSize:14, fontWeight:800, cursor:"pointer" }}>Go to GAKU Master</button>
+            <p style={{ color:"#f87171", fontSize:fz(13), margin:"0 0 14px", textAlign:"center" }}>This reset link has expired or was already used. Please ask your teacher to send a new one.</p>
+            <button type="button" onClick={onDone} style={{ width:"100%", padding:"12px", background:"linear-gradient(135deg,#7c3aed,#a855f7)", border:"none", borderRadius:10, color:"#fff", fontSize:fz(14), fontWeight:800, cursor:"pointer" }}>Go to GAKU Master</button>
           </>
         )}
       </form>
@@ -21538,7 +21953,7 @@ function AuthScreen({ onAuthed, T, prefillEmail, initialMode, quickStartStep, li
   const fillEmail = (str, email) => String(str).split("{email}").join(email);
 
   if (!supabase) {
-    return <p style={{ color:"#f87171", fontSize:13 }}>Account features are not configured yet.</p>;
+    return <p style={{ color:"#f87171", fontSize:fz(13) }}>Account features are not configured yet.</p>;
   }
 
   const resendConfirmation = async (emailArg) => {
@@ -21638,22 +22053,22 @@ function AuthScreen({ onAuthed, T, prefillEmail, initialMode, quickStartStep, li
     return (
       <div style={{ minHeight:"100vh", background:"linear-gradient(160deg,#0a0f1e 0%,#0f172a 60%,#0a0f1e 100%)", display:"flex", alignItems:"center", justifyContent:"center", padding:24 }}>
         <div style={{ width:"100%", maxWidth:380, background:"rgba(255,255,255,0.03)", border:"1.5px solid rgba(255,255,255,0.1)", borderRadius:20, padding:28, textAlign:"center" }}>
-          <p style={{ fontSize:34, margin:"0 0 8px" }}>📧</p>
-          <h2 style={{ color:"#f1f5f9", fontSize:20, fontWeight:900, margin:"0 0 12px" }}>{T?.confirmEmailTitle || "Check your email"}</h2>
-          <p style={{ color:"#cbd5e1", fontSize:13, lineHeight:1.7, margin:"0 0 8px" }}>
+          <p style={{ fontSize:fz(34), margin:"0 0 8px" }}>📧</p>
+          <h2 style={{ color:"#f1f5f9", fontSize:fz(20), fontWeight:900, margin:"0 0 12px" }}>{T?.confirmEmailTitle || "Check your email"}</h2>
+          <p style={{ color:"#cbd5e1", fontSize:fz(13), lineHeight:1.7, margin:"0 0 8px" }}>
             {fillEmail(T?.confirmEmailDesc || "We sent a confirmation email to {email}. Open it and tap “Confirm my email”, then come back here.", confirmEmail)}
           </p>
-          <p style={{ color:"#94a3b8", fontSize:12, lineHeight:1.6, margin:"0 0 18px" }}>{T?.confirmEmailSpam || "Can't find it? Check your spam or promotions folder."}</p>
-          {confirmNote && <p style={{ color:"#fbbf24", fontSize:12, lineHeight:1.6, margin:"0 0 12px" }}>{confirmNote}</p>}
+          <p style={{ color:"#94a3b8", fontSize:fz(12), lineHeight:1.6, margin:"0 0 18px" }}>{T?.confirmEmailSpam || "Can't find it? Check your spam or promotions folder."}</p>
+          {confirmNote && <p style={{ color:"#fbbf24", fontSize:fz(12), lineHeight:1.6, margin:"0 0 12px" }}>{confirmNote}</p>}
           {password ? (
-            <button onClick={loginAfterConfirm} disabled={busy} style={{ width:"100%", padding:"12px", background:"linear-gradient(135deg,#7c3aed,#a855f7)", border:"none", borderRadius:10, color:"#fff", fontSize:14, fontWeight:800, cursor:"pointer", marginBottom:10 }}>
+            <button onClick={loginAfterConfirm} disabled={busy} style={{ width:"100%", padding:"12px", background:"linear-gradient(135deg,#7c3aed,#a855f7)", border:"none", borderRadius:10, color:"#fff", fontSize:fz(14), fontWeight:800, cursor:"pointer", marginBottom:10 }}>
               {busy ? "…" : (T?.confirmEmailDone || "I've confirmed — log in")}
             </button>
           ) : null}
-          <button onClick={() => resendConfirmation()} disabled={busy} style={{ width:"100%", padding:"11px", background:"transparent", border:"1px solid rgba(255,255,255,0.15)", borderRadius:10, color:"#cbd5e1", fontSize:13, fontWeight:700, cursor:"pointer", marginBottom:10 }}>
+          <button onClick={() => resendConfirmation()} disabled={busy} style={{ width:"100%", padding:"11px", background:"transparent", border:"1px solid rgba(255,255,255,0.15)", borderRadius:10, color:"#cbd5e1", fontSize:fz(13), fontWeight:700, cursor:"pointer", marginBottom:10 }}>
             {T?.confirmEmailResend || "Resend confirmation email"}
           </button>
-          <button onClick={()=>{ setConfirmEmail(""); setConfirmNote(""); setMode("login"); }} style={{ background:"none", border:"none", color:"#94a3b8", fontSize:12, cursor:"pointer" }}>
+          <button onClick={()=>{ setConfirmEmail(""); setConfirmNote(""); setMode("login"); }} style={{ background:"none", border:"none", color:"#94a3b8", fontSize:fz(12), cursor:"pointer" }}>
             {T?.confirmEmailBack || "← Back to log in"}
           </button>
         </div>
@@ -21672,11 +22087,11 @@ function AuthScreen({ onAuthed, T, prefillEmail, initialMode, quickStartStep, li
             entirely rather than realizing one more field would finish signup. */}
         {linkError && (
           <div style={{ background:"rgba(251,191,36,0.1)", border:"1px solid rgba(251,191,36,0.4)", borderRadius:10, padding:"10px 12px", marginBottom:14 }}>
-            <p style={{ color:"#fbbf24", fontSize:12, lineHeight:1.6, margin:"0 0 8px" }}>{T?.confirmLinkExpired || "That confirmation link is invalid or has expired. Enter your email below and tap the button to get a new one, then open it right away."}</p>
-            <button type="button" disabled={busy || !rawEmail.trim()} onClick={() => resendConfirmation(rawEmail.trim().toLowerCase())} style={{ padding:"8px 12px", borderRadius:8, border:"1px solid rgba(251,191,36,0.5)", background:"transparent", color:"#fbbf24", fontSize:12, fontWeight:700, cursor:"pointer" }}>
+            <p style={{ color:"#fbbf24", fontSize:fz(12), lineHeight:1.6, margin:"0 0 8px" }}>{T?.confirmLinkExpired || "That confirmation link is invalid or has expired. Enter your email below and tap the button to get a new one, then open it right away."}</p>
+            <button type="button" disabled={busy || !rawEmail.trim()} onClick={() => resendConfirmation(rawEmail.trim().toLowerCase())} style={{ padding:"8px 12px", borderRadius:8, border:"1px solid rgba(251,191,36,0.5)", background:"transparent", color:"#fbbf24", fontSize:fz(12), fontWeight:700, cursor:"pointer" }}>
               {T?.confirmEmailResend || "Resend confirmation email"}
             </button>
-            {confirmNote && <p style={{ color:"#cbd5e1", fontSize:12, margin:"8px 0 0" }}>{confirmNote}</p>}
+            {confirmNote && <p style={{ color:"#cbd5e1", fontSize:fz(12), margin:"8px 0 0" }}>{confirmNote}</p>}
           </div>
         )}
         {quickStartStep && mode === "signup" && (
@@ -21686,25 +22101,25 @@ function AuthScreen({ onAuthed, T, prefillEmail, initialMode, quickStartStep, li
                 <div key={i} style={{ flex:1, height:4, borderRadius:2, background:`linear-gradient(135deg,${C.purple},#9333ea)` }} />
               ))}
             </div>
-            <p style={{ color:C.purpleLight, fontSize:11, fontWeight:700, letterSpacing:2, marginBottom:4, textAlign:"center" }}>LAST STEP</p>
+            <p style={{ color:C.purpleLight, fontSize:fz(11), fontWeight:700, letterSpacing:2, marginBottom:4, textAlign:"center" }}>LAST STEP</p>
           </>
         )}
-        <h2 style={{ color:"#f1f5f9", fontSize:20, fontWeight:900, margin:"0 0 18px", textAlign:"center" }}>
+        <h2 style={{ color:"#f1f5f9", fontSize:fz(20), fontWeight:900, margin:"0 0 18px", textAlign:"center" }}>
           {mode === "login" ? (T?.loginTitle || "Log In") : (quickStartStep ? "Create a password to save your plan" : (T?.signupTitle || "Create Your Account"))}
         </h2>
         <input type="email" required placeholder={T?.emailPlaceholder || "Email"} value={rawEmail} onChange={e=>setRawEmail(e.target.value)}
-          style={{ width:"100%", boxSizing:"border-box", padding:"11px 14px", marginBottom:10, background:"#0f172a", border:"1.5px solid rgba(255,255,255,0.1)", borderRadius:10, color:"#f1f5f9", fontSize:14 }} />
+          style={{ width:"100%", boxSizing:"border-box", padding:"11px 14px", marginBottom:10, background:"#0f172a", border:"1.5px solid rgba(255,255,255,0.1)", borderRadius:10, color:"#f1f5f9", fontSize:fz(14) }} />
         <input type="password" required minLength={6} placeholder={T?.passwordPlaceholder || "Password"} value={password} onChange={e=>setPassword(e.target.value)}
-          style={{ width:"100%", boxSizing:"border-box", padding:"11px 14px", marginBottom:10, background:"#0f172a", border:"1.5px solid rgba(255,255,255,0.1)", borderRadius:10, color:"#f1f5f9", fontSize:14 }} />
+          style={{ width:"100%", boxSizing:"border-box", padding:"11px 14px", marginBottom:10, background:"#0f172a", border:"1.5px solid rgba(255,255,255,0.1)", borderRadius:10, color:"#f1f5f9", fontSize:fz(14) }} />
         {mode === "signup" && !IS_IOS_APP && (
           <input placeholder={T?.invitationCodeOptional || "GAKU invite code (optional)"} value={inviteCode} onChange={e=>setInviteCode(e.target.value)}
-            style={{ width:"100%", boxSizing:"border-box", padding:"11px 14px", marginBottom:10, background:"#0f172a", border:"1.5px solid rgba(255,255,255,0.1)", borderRadius:10, color:"#f1f5f9", fontSize:14 }} />
+            style={{ width:"100%", boxSizing:"border-box", padding:"11px 14px", marginBottom:10, background:"#0f172a", border:"1.5px solid rgba(255,255,255,0.1)", borderRadius:10, color:"#f1f5f9", fontSize:fz(14) }} />
         )}
-        {err && <p style={{ color:"#f87171", fontSize:12, margin:"0 0 10px" }}>{err}</p>}
-        <button type="submit" disabled={busy} style={{ width:"100%", padding:"12px", background:"linear-gradient(135deg,#7c3aed,#a855f7)", border:"none", borderRadius:10, color:"#fff", fontSize:14, fontWeight:800, cursor:"pointer", opacity:busy?0.6:1 }}>
+        {err && <p style={{ color:"#f87171", fontSize:fz(12), margin:"0 0 10px" }}>{err}</p>}
+        <button type="submit" disabled={busy} style={{ width:"100%", padding:"12px", background:"linear-gradient(135deg,#7c3aed,#a855f7)", border:"none", borderRadius:10, color:"#fff", fontSize:fz(14), fontWeight:800, cursor:"pointer", opacity:busy?0.6:1 }}>
           {busy ? "…" : (mode === "login" ? (T?.loginButton || "Log In") : (T?.signupButton || "Sign Up"))}
         </button>
-        <button type="button" onClick={()=>{setMode(m=>m==="login"?"signup":"login"); setErr("");}} style={{ display:"block", width:"100%", marginTop:14, background:"none", border:"none", color:"#94a3b8", fontSize:12, cursor:"pointer" }}>
+        <button type="button" onClick={()=>{setMode(m=>m==="login"?"signup":"login"); setErr("");}} style={{ display:"block", width:"100%", marginTop:14, background:"none", border:"none", color:"#94a3b8", fontSize:fz(12), cursor:"pointer" }}>
           {mode === "login" ? (T?.needAccount || "Need an account? Sign up") : (T?.haveAccount || "Already have an account? Log in")}
         </button>
         <SupportEmailLine T={T} />
@@ -21820,7 +22235,7 @@ function StorePlansScreen({ T, userId, onClose, onPurchased }) {
 const SUPPORT_EMAIL = "support@reply.seitojapanese.online";
 function SupportEmailLine({ T }) {
   return (
-    <p style={{ color:"#94a3b8", fontSize:12, lineHeight:1.6, margin:"14px 0 0", textAlign:"center" }}>
+    <p style={{ color:"#94a3b8", fontSize:fz(12), lineHeight:1.6, margin:"14px 0 0", textAlign:"center" }}>
       {T?.supportEmailNote || "Can't log in or having trouble with the app? Email us:"}{" "}
       <a href={"mailto:" + SUPPORT_EMAIL} style={{ color:"#a78bfa", fontWeight:700, wordBreak:"break-all" }}>{SUPPORT_EMAIL}</a>
     </p>
@@ -21832,9 +22247,9 @@ function DeviceApprovalGate({ T }) {
   return (
     <div style={{ minHeight:"100vh", background:"linear-gradient(160deg,#0a0f1e 0%,#0f172a 60%,#0a0f1e 100%)", display:"flex", alignItems:"center", justifyContent:"center", padding:24, textAlign:"center" }}>
       <div style={{ maxWidth:380 }}>
-        <p style={{ fontSize:36, margin:"0 0 12px" }}>📩</p>
-        <h2 style={{ color:"#f1f5f9", fontSize:18, fontWeight:900, margin:"0 0 10px" }}>{T?.deviceApprovalTitle || "New Device Detected"}</h2>
-        <p style={{ color:"#94a3b8", fontSize:13, lineHeight:1.6 }}>{T?.deviceApprovalDesc || "We've sent an approval email to you and to GAKU. Once both approve, this device will be unlocked — please check your inbox."}</p>
+        <p style={{ fontSize:fz(36), margin:"0 0 12px" }}>📩</p>
+        <h2 style={{ color:"#f1f5f9", fontSize:fz(18), fontWeight:900, margin:"0 0 10px" }}>{T?.deviceApprovalTitle || "New Device Detected"}</h2>
+        <p style={{ color:"#94a3b8", fontSize:fz(13), lineHeight:1.6 }}>{T?.deviceApprovalDesc || "We've sent an approval email to you and to GAKU. Once both approve, this device will be unlocked — please check your inbox."}</p>
         <SupportEmailLine T={T} />
       </div>
     </div>
@@ -21846,10 +22261,10 @@ function DeviceCheckErrorGate({ onRetry }) {
   return (
     <div style={{ minHeight:"100vh", background:"linear-gradient(160deg,#0a0f1e 0%,#0f172a 60%,#0a0f1e 100%)", display:"flex", alignItems:"center", justifyContent:"center", padding:24, textAlign:"center" }}>
       <div style={{ maxWidth:380 }}>
-        <p style={{ fontSize:36, margin:"0 0 12px" }}>📡</p>
-        <h2 style={{ color:"#f1f5f9", fontSize:18, fontWeight:900, margin:"0 0 10px" }}>Connection problem</h2>
-        <p style={{ color:"#94a3b8", fontSize:13, lineHeight:1.6, margin:"0 0 16px" }}>We couldn't reach the GAKU server to check your device. Please check your internet connection (try switching between Wi-Fi and mobile data) and try again.</p>
-        <button type="button" onClick={onRetry} style={{ padding:"12px 28px", background:"linear-gradient(135deg,#7c3aed,#a855f7)", border:"none", borderRadius:10, color:"#fff", fontSize:14, fontWeight:800, cursor:"pointer" }}>Try again</button>
+        <p style={{ fontSize:fz(36), margin:"0 0 12px" }}>📡</p>
+        <h2 style={{ color:"#f1f5f9", fontSize:fz(18), fontWeight:900, margin:"0 0 10px" }}>Connection problem</h2>
+        <p style={{ color:"#94a3b8", fontSize:fz(13), lineHeight:1.6, margin:"0 0 16px" }}>We couldn't reach the GAKU server to check your device. Please check your internet connection (try switching between Wi-Fi and mobile data) and try again.</p>
+        <button type="button" onClick={onRetry} style={{ padding:"12px 28px", background:"linear-gradient(135deg,#7c3aed,#a855f7)", border:"none", borderRadius:10, color:"#fff", fontSize:fz(14), fontWeight:800, cursor:"pointer" }}>Try again</button>
       </div>
     </div>
   );
@@ -21861,9 +22276,9 @@ function DeviceSuspendedGate({ T, suspendedUntil }) {
   return (
     <div style={{ minHeight:"100vh", background:"linear-gradient(160deg,#0a0f1e 0%,#0f172a 60%,#0a0f1e 100%)", display:"flex", alignItems:"center", justifyContent:"center", padding:24, textAlign:"center" }}>
       <div style={{ maxWidth:380 }}>
-        <p style={{ fontSize:36, margin:"0 0 12px" }}>⏸️</p>
-        <h2 style={{ color:"#f1f5f9", fontSize:18, fontWeight:900, margin:"0 0 10px" }}>{T?.deviceSuspendedTitle || "Account Temporarily Suspended"}</h2>
-        <p style={{ color:"#94a3b8", fontSize:13, lineHeight:1.6 }}>
+        <p style={{ fontSize:fz(36), margin:"0 0 12px" }}>⏸️</p>
+        <h2 style={{ color:"#f1f5f9", fontSize:fz(18), fontWeight:900, margin:"0 0 10px" }}>{T?.deviceSuspendedTitle || "Account Temporarily Suspended"}</h2>
+        <p style={{ color:"#94a3b8", fontSize:fz(13), lineHeight:1.6 }}>
           {(T?.deviceSuspendedDesc || "A 3rd device logged into this account, beyond the 2 devices already approved. As a precaution against account sharing, access is suspended until {date}.").replace("{date}", untilLabel)}
         </p>
       </div>
@@ -22596,6 +23011,7 @@ export default function GakuApp({ onBack, initialJlpt, initialName, initialEmail
   const handleLogout = async () => {
     if (!supabase) return;
     try { localStorage.setItem("gaku_just_logged_out", "1"); } catch {}
+    try { await cancelDailyReminders(); } catch {}
     try {
       await supabase.auth.signOut();
     } finally {
@@ -22619,6 +23035,7 @@ export default function GakuApp({ onBack, initialJlpt, initialName, initialEmail
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "Failed to delete account.");
+      try { await cancelDailyReminders(); } catch {}
       await supabase.auth.signOut();
       window.location.reload();
     } catch (e) {
@@ -22655,7 +23072,7 @@ export default function GakuApp({ onBack, initialJlpt, initialName, initialEmail
   // per-student data.
   if (!authChecked) {
     return (
-      <div style={{ minHeight:"60vh", display:"flex", alignItems:"center", justifyContent:"center", color:"#94a3b8", fontSize:13 }}>
+      <div style={{ minHeight:"60vh", display:"flex", alignItems:"center", justifyContent:"center", color:"#94a3b8", fontSize:fz(13) }}>
         {T.loading || "Loading..."}
       </div>
     );
@@ -22754,31 +23171,31 @@ export default function GakuApp({ onBack, initialJlpt, initialName, initialEmail
     return (
       <div style={{ minHeight:"100vh", background:"linear-gradient(160deg,#0a0f1e 0%,#0f172a 60%,#0a0f1e 100%)", display:"flex", alignItems:"flex-start", justifyContent:"center", padding:24, boxSizing:"border-box" }}>
         <div style={{ background:"linear-gradient(135deg,#1e1b4b,#0f172a)", border:"1.5px solid rgba(139,92,246,0.4)", borderRadius:20, padding:"32px 26px", maxWidth:420, width:"92%", margin:"auto", textAlign:"center" }}>
-          <h2 style={{ color:"#f1f5f9", fontSize:20, fontWeight:900, margin:"0 0 10px" }}>{absenceSuspended ? (T?.storeSuspendedTitle || "GAKU Master is temporarily suspended") : (T?.storeTrialEndedTitle || "Your free trial has ended")}</h2>
+          <h2 style={{ color:"#f1f5f9", fontSize:fz(20), fontWeight:900, margin:"0 0 10px" }}>{absenceSuspended ? (T?.storeSuspendedTitle || "GAKU Master is temporarily suspended") : (T?.storeTrialEndedTitle || "Your free trial has ended")}</h2>
           {(IS_IOS_APP || !absenceSuspended) && <StorePlans T={T} userId={authUser.id} onPurchased={() => setIsPaid(true)} />}
           {!IS_IOS_APP && (<>
-          <p style={{ color:"#94a3b8", fontSize:13, margin:"0 0 16px", lineHeight:1.6 }}>{T?.storeInviteHint || "If you have an invitation code, enter it below to continue."}</p>
+          <p style={{ color:"#94a3b8", fontSize:fz(13), margin:"0 0 16px", lineHeight:1.6 }}>{T?.storeInviteHint || "If you have an invitation code, enter it below to continue."}</p>
           <div style={{ display:"flex", gap:6, marginBottom:8 }}>
-            <input value={lockedInviteCode} onChange={e=>setLockedInviteCode(e.target.value)} placeholder={T?.inviteCodePlaceholder || "Enter invite code..."} style={{ flex:1, minWidth:0, padding:"9px 10px", borderRadius:8, border:"1px solid rgba(148,163,184,0.3)", background:"rgba(2,6,23,0.5)", color:"#f1f5f9", fontSize:13 }} />
-            <button onClick={handleLockedInviteRedeem} disabled={lockedInviteBusy || !lockedInviteCode.trim()} style={{ padding:"9px 14px", borderRadius:8, border:"none", background:"linear-gradient(135deg,#7c3aed,#a855f7)", color:"#fff", fontWeight:800, fontSize:12.5, cursor:"pointer" }}>{lockedInviteBusy ? "\u2026" : (T?.unlockBtn || "Unlock")}</button>
+            <input value={lockedInviteCode} onChange={e=>setLockedInviteCode(e.target.value)} placeholder={T?.inviteCodePlaceholder || "Enter invite code..."} style={{ flex:1, minWidth:0, padding:"9px 10px", borderRadius:8, border:"1px solid rgba(148,163,184,0.3)", background:"rgba(2,6,23,0.5)", color:"#f1f5f9", fontSize:fz(13) }} />
+            <button onClick={handleLockedInviteRedeem} disabled={lockedInviteBusy || !lockedInviteCode.trim()} style={{ padding:"9px 14px", borderRadius:8, border:"none", background:"linear-gradient(135deg,#7c3aed,#a855f7)", color:"#fff", fontWeight:800, fontSize:fz(12.5), cursor:"pointer" }}>{lockedInviteBusy ? "\u2026" : (T?.unlockBtn || "Unlock")}</button>
           </div>
-          {lockedInviteErr && <p style={{ color:"#f87171", fontSize:11, margin:"0 0 8px" }}>{lockedInviteErr}</p>}
+          {lockedInviteErr && <p style={{ color:"#f87171", fontSize:fz(11), margin:"0 0 8px" }}>{lockedInviteErr}</p>}
           {!reqOpen && !reqDone && !isGuestUser && (
-            <button onClick={()=>setReqOpen(true)} style={{ background:"none", border:"none", color:"#a78bfa", fontSize:12.5, textDecoration:"underline", cursor:"pointer", margin:"6px 0 12px" }}>{T?.storeRequestCode || "Request an invitation code"}</button>
+            <button onClick={()=>setReqOpen(true)} style={{ background:"none", border:"none", color:"#a78bfa", fontSize:fz(12.5), textDecoration:"underline", cursor:"pointer", margin:"6px 0 12px" }}>{T?.storeRequestCode || "Request an invitation code"}</button>
           )}
           {reqOpen && !reqDone && !isGuestUser && (
             <div style={{ textAlign:"left", margin:"8px 0 12px" }}>
-              <p style={{ color:"#94a3b8", fontSize:12, margin:"0 0 6px" }}>{(T?.storeReplyTo || "We will reply to {email}.").replace("{email}", authUser.email)}</p>
-              <textarea value={reqMsg} onChange={e=>setReqMsg(e.target.value.slice(0,1000))} placeholder={T?.storeMessagePh || "Message (optional)"} rows={3} style={{ width:"100%", boxSizing:"border-box", padding:"8px 10px", borderRadius:8, border:"1px solid rgba(148,163,184,0.3)", background:"rgba(2,6,23,0.5)", color:"#f1f5f9", fontSize:13 }} />
-              {reqErr && <p style={{ color:"#f87171", fontSize:11, margin:"6px 0 0" }}>{reqErr}</p>}
-              <button onClick={submitInviteRequest} disabled={reqBusy} style={{ marginTop:8, width:"100%", padding:"10px", borderRadius:8, border:"none", background:"linear-gradient(135deg,#7c3aed,#a855f7)", color:"#fff", fontWeight:800, fontSize:13, cursor:"pointer" }}>{reqBusy ? "\u2026" : (T?.storeSendRequest || "Send request")}</button>
+              <p style={{ color:"#94a3b8", fontSize:fz(12), margin:"0 0 6px" }}>{(T?.storeReplyTo || "We will reply to {email}.").replace("{email}", authUser.email)}</p>
+              <textarea value={reqMsg} onChange={e=>setReqMsg(e.target.value.slice(0,1000))} placeholder={T?.storeMessagePh || "Message (optional)"} rows={3} style={{ width:"100%", boxSizing:"border-box", padding:"8px 10px", borderRadius:8, border:"1px solid rgba(148,163,184,0.3)", background:"rgba(2,6,23,0.5)", color:"#f1f5f9", fontSize:fz(13) }} />
+              {reqErr && <p style={{ color:"#f87171", fontSize:fz(11), margin:"6px 0 0" }}>{reqErr}</p>}
+              <button onClick={submitInviteRequest} disabled={reqBusy} style={{ marginTop:8, width:"100%", padding:"10px", borderRadius:8, border:"none", background:"linear-gradient(135deg,#7c3aed,#a855f7)", color:"#fff", fontWeight:800, fontSize:fz(13), cursor:"pointer" }}>{reqBusy ? "\u2026" : (T?.storeSendRequest || "Send request")}</button>
             </div>
           )}
-          {reqDone && <p style={{ color:"#86efac", fontSize:12.5, margin:"8px 0 12px" }}>{T?.storeThanks || "Thank you. We will reply by email."}</p>}
+          {reqDone && <p style={{ color:"#86efac", fontSize:fz(12.5), margin:"8px 0 12px" }}>{T?.storeThanks || "Thank you. We will reply by email."}</p>}
           </>)}
-          <p style={{ color:"#64748b", fontSize:11, margin:"4px 0 12px", lineHeight:1.6 }}>{T?.storeDataKept || "Your saved study data is kept for a limited time."}</p>
-          <button onClick={authUser ? handleDeleteAccount : undefined} disabled={deleteAccountBusy} style={{ background:"none", border:"none", color:"#64748b", fontSize:11, textDecoration:"underline", cursor:"pointer" }}>{T?.deleteAccountLink || "Delete my account instead"}</button>
-          <p style={{ color:"#64748b", fontSize:11, margin:"12px 0 0" }}>
+          <p style={{ color:"#64748b", fontSize:fz(11), margin:"4px 0 12px", lineHeight:1.6 }}>{T?.storeDataKept || "Your saved study data is kept for a limited time."}</p>
+          <button onClick={authUser ? handleDeleteAccount : undefined} disabled={deleteAccountBusy} style={{ background:"none", border:"none", color:"#64748b", fontSize:fz(11), textDecoration:"underline", cursor:"pointer" }}>{T?.deleteAccountLink || "Delete my account instead"}</button>
+          <p style={{ color:"#64748b", fontSize:fz(11), margin:"12px 0 0" }}>
             <a href="https://app.seitojapanese.online/terms.html" target="_blank" rel="noopener noreferrer" style={{ color:"#a78bfa" }}>{T?.termsOfUseLabel || "Terms of Use"}</a>{" \u00b7 "}<a href="https://app.seitojapanese.online/privacy.html" target="_blank" rel="noopener noreferrer" style={{ color:"#a78bfa" }}>{T?.privacyPolicyLabel || "Privacy Policy"}</a>
           </p>
         </div>
@@ -22789,9 +23206,9 @@ export default function GakuApp({ onBack, initialJlpt, initialName, initialEmail
     return (
       <div style={{ minHeight:"100vh", background:"linear-gradient(160deg,#0a0f1e 0%,#0f172a 60%,#0a0f1e 100%)", display:"flex", alignItems:"flex-start", justifyContent:"center", padding:24, boxSizing:"border-box" }}>
         <div style={{ background:"linear-gradient(135deg,#1e1b4b,#0f172a)", border:"1.5px solid rgba(139,92,246,0.4)", borderRadius:20, padding:"36px 32px", maxWidth:420, width:"90%", margin:"auto", textAlign:"center", boxShadow:"0 8px 40px rgba(139,92,246,0.25)" }}>
-          <p style={{ fontSize:28, margin:"0 0 6px" }}>⏳</p>
-          <h2 style={{ color:"#f1f5f9", fontSize:20, fontWeight:900, margin:"0 0 8px" }}>{absenceSuspended ? "GAKU Master is temporarily suspended" : (T?.trialEndedTitle || "Your 7-day free trial has ended")}</h2>
-          <p style={{ color:"#94a3b8", fontSize:13, margin:"0 0 14px", lineHeight:1.6 }}>
+          <p style={{ fontSize:fz(28), margin:"0 0 6px" }}>⏳</p>
+          <h2 style={{ color:"#f1f5f9", fontSize:fz(20), fontWeight:900, margin:"0 0 8px" }}>{absenceSuspended ? "GAKU Master is temporarily suspended" : (T?.trialEndedTitle || "Your 7-day free trial has ended")}</h2>
+          <p style={{ color:"#94a3b8", fontSize:fz(13), margin:"0 0 14px", lineHeight:1.6 }}>
             {absenceSuspended ? "Your GAKU Master is temporarily suspended because you have been absent from lessons for longer than the requirements allow. Please reopen your account by taking a lesson or by paying the normal fee for the app." : (T?.trialEndedDesc || "Choose a plan below to keep your progress.")}
           </p>
 
@@ -22801,7 +23218,7 @@ export default function GakuApp({ onBack, initialJlpt, initialName, initialEmail
               Shown unconditionally on this screen, regardless of whether the
               student goes on to agree to the policy or just closes the tab. */}
           <div style={{ background:"rgba(239,68,68,0.08)", border:"1px solid rgba(239,68,68,0.35)", borderRadius:10, padding:"10px 12px", marginBottom:18, textAlign:"left" }}>
-            <p style={{ color:"#fca5a5", fontSize:12, fontWeight:700, margin:0, lineHeight:1.6 }}>
+            <p style={{ color:"#fca5a5", fontSize:fz(12), fontWeight:700, margin:0, lineHeight:1.6 }}>
               ⚠️ {T?.dataResetWarning || "If payment isn't completed within 1 week, or you don't become an official student of GAKU, all your saved study data (vocabulary, progress, and settings) will be permanently reset. Subscribe now to keep everything you've built so far."}
             </p>
           </div>
@@ -22809,83 +23226,83 @@ export default function GakuApp({ onBack, initialJlpt, initialName, initialEmail
           </>)}
 
           <div style={{ background:"rgba(255,255,255,0.03)", border:"1px solid rgba(255,255,255,0.08)", borderRadius:10, padding:"10px 12px", marginBottom:18, textAlign:"left" }}>
-            <p style={{ color:"#94a3b8", fontSize:10, fontWeight:800, letterSpacing:1, margin:"0 0 8px" }}>💱 {T?.convertCurrencyLabel || "SEE PRICES IN YOUR CURRENCY"}</p>
+            <p style={{ color:"#94a3b8", fontSize:fz(10), fontWeight:800, letterSpacing:1, margin:"0 0 8px" }}>💱 {T?.convertCurrencyLabel || "SEE PRICES IN YOUR CURRENCY"}</p>
             <div style={{ display:"flex", gap:6 }}>
-              <select value={paywallCurrency} onChange={e=>{ setPaywallCurrency(e.target.value); setPaywallRate(null); }} style={{ flex:1, background:"rgba(255,255,255,0.05)", border:`1px solid ${C.border}`, borderRadius:8, color:"#f1f5f9", fontSize:12, padding:"6px 8px" }}>
+              <select value={paywallCurrency} onChange={e=>{ setPaywallCurrency(e.target.value); setPaywallRate(null); }} style={{ flex:1, background:"rgba(255,255,255,0.05)", border:`1px solid ${C.border}`, borderRadius:8, color:"#f1f5f9", fontSize:fz(12), padding:"6px 8px" }}>
                 {CURRENCY_OPTIONS.map(c => <option key={c.code} value={c.code} style={{ color:"#000" }}>{c.label}</option>)}
               </select>
-              <button onClick={fetchPaywallRate} disabled={paywallRateLoading} style={{ padding:"6px 14px", borderRadius:8, background:"linear-gradient(135deg,#06b6d4,#0891b2)", border:"none", color:"#fff", fontSize:12, fontWeight:700, cursor:"pointer", whiteSpace:"nowrap" }}>
+              <button onClick={fetchPaywallRate} disabled={paywallRateLoading} style={{ padding:"6px 14px", borderRadius:8, background:"linear-gradient(135deg,#06b6d4,#0891b2)", border:"none", color:"#fff", fontSize:fz(12), fontWeight:700, cursor:"pointer", whiteSpace:"nowrap" }}>
                 {paywallRateLoading ? "⏳" : (T?.convertBtn || "Convert")}
               </button>
             </div>
             {paywallRate && (
-              <p style={{ color:"#67e8f9", fontSize:11, margin:"8px 0 0" }}>
+              <p style={{ color:"#67e8f9", fontSize:fz(11), margin:"8px 0 0" }}>
                 1 USD = {paywallRate.toLocaleString(undefined,{maximumFractionDigits:4})} {paywallCurrency} · {paywallRateTime?.toLocaleTimeString()}
               </p>
             )}
-            {paywallRateError && <p style={{ color:C.red, fontSize:11, margin:"8px 0 0" }}>{paywallRateError}</p>}
+            {paywallRateError && <p style={{ color:C.red, fontSize:fz(11), margin:"8px 0 0" }}>{paywallRateError}</p>}
           </div>
 
           {!absenceSuspended && (<>
           <div style={{ background:"rgba(74,222,128,0.06)", border:"1px solid rgba(74,222,128,0.3)", borderRadius:10, padding:"12px 14px", marginBottom:18, textAlign:"left" }}>
-            <p style={{ color:"#4ade80", fontSize:11, fontWeight:800, letterSpacing:0.5, margin:"0 0 8px" }}>🎓 {T?.freePlanGakuStudent || "FREE Plan (Only GAKU students)"}</p>
+            <p style={{ color:"#4ade80", fontSize:fz(11), fontWeight:800, letterSpacing:0.5, margin:"0 0 8px" }}>🎓 {T?.freePlanGakuStudent || "FREE Plan (Only GAKU students)"}</p>
             <div style={{ display:"flex", gap:6 }}>
-              <input value={lockedInviteCode} onChange={e=>setLockedInviteCode(e.target.value)} placeholder={T?.inviteCodePlaceholder || "Enter invite code..."} style={{ flex:1, background:"rgba(255,255,255,0.05)", border:`1px solid ${C.border}`, borderRadius:8, color:"#f1f5f9", fontSize:12, padding:"8px 10px" }} />
-              <button onClick={handleLockedInviteRedeem} disabled={lockedInviteBusy || !lockedInviteCode.trim()} style={{ padding:"8px 14px", borderRadius:8, background:"linear-gradient(135deg,#22c55e,#16a34a)", border:"none", color:"#fff", fontSize:12, fontWeight:700, cursor:"pointer", whiteSpace:"nowrap" }}>
+              <input value={lockedInviteCode} onChange={e=>setLockedInviteCode(e.target.value)} placeholder={T?.inviteCodePlaceholder || "Enter invite code..."} style={{ flex:1, background:"rgba(255,255,255,0.05)", border:`1px solid ${C.border}`, borderRadius:8, color:"#f1f5f9", fontSize:fz(12), padding:"8px 10px" }} />
+              <button onClick={handleLockedInviteRedeem} disabled={lockedInviteBusy || !lockedInviteCode.trim()} style={{ padding:"8px 14px", borderRadius:8, background:"linear-gradient(135deg,#22c55e,#16a34a)", border:"none", color:"#fff", fontSize:fz(12), fontWeight:700, cursor:"pointer", whiteSpace:"nowrap" }}>
                 {lockedInviteBusy ? "⏳" : (T?.unlockBtn || "Unlock")}
               </button>
             </div>
-            {lockedInviteErr && <p style={{ color:C.red, fontSize:11, margin:"8px 0 0" }}>{lockedInviteErr}</p>}
-            <a href="https://app.seitojapanese.online/trial-lesson.html" target="_blank" rel="noopener noreferrer" style={{ display:"block", color:"#86efac", fontSize:11, fontWeight:600, margin:"8px 0 0", textDecoration:"underline" }}>
+            {lockedInviteErr && <p style={{ color:C.red, fontSize:fz(11), margin:"8px 0 0" }}>{lockedInviteErr}</p>}
+            <a href="https://app.seitojapanese.online/trial-lesson.html" target="_blank" rel="noopener noreferrer" style={{ display:"block", color:"#86efac", fontSize:fz(11), fontWeight:600, margin:"8px 0 0", textDecoration:"underline" }}>
               {T?.freePlanGakuStudentHint || "GAKU lesson students get the app included free. No code? Book a lesson to become one →"}
             </a>
           </div>
           </>)}
 
-          <p style={{ color:"#a855f7", fontSize:10, fontWeight:800, margin:"0 0 6px", textAlign:"left", letterSpacing:1 }}>{T?.appOnlyLabel}</p>
+          <p style={{ color:"#a855f7", fontSize:fz(10), fontWeight:800, margin:"0 0 6px", textAlign:"left", letterSpacing:1 }}>{T?.appOnlyLabel}</p>
           <div style={{ display:"flex", flexDirection:"column", gap:8, marginBottom:14 }}>
-            <button onClick={()=>handlePayClick("https://buy.stripe.com/6oU7sL7qWg7C7wV1OqbMQ00", "App Only - Monthly ($14.99)")} style={{ display:"block", width:"100%", padding:"11px 14px", background:"linear-gradient(135deg,rgba(124,58,237,0.2),rgba(168,85,247,0.1))", border:"1.5px solid rgba(139,92,246,0.5)", borderRadius:10, color:"#f1f5f9", fontSize:12, fontWeight:700, cursor:"pointer", textAlign:"left" }}>
-              <span style={{ color:"#a855f7", fontSize:10, fontWeight:800, display:"block", marginBottom:1 }}>{T?.monthlyLabel}</span>
+            <button onClick={()=>handlePayClick("https://buy.stripe.com/6oU7sL7qWg7C7wV1OqbMQ00", "App Only - Monthly ($14.99)")} style={{ display:"block", width:"100%", padding:"11px 14px", background:"linear-gradient(135deg,rgba(124,58,237,0.2),rgba(168,85,247,0.1))", border:"1.5px solid rgba(139,92,246,0.5)", borderRadius:10, color:"#f1f5f9", fontSize:fz(12), fontWeight:700, cursor:"pointer", textAlign:"left" }}>
+              <span style={{ color:"#a855f7", fontSize:fz(10), fontWeight:800, display:"block", marginBottom:1 }}>{T?.monthlyLabel}</span>
               💳 $14.99 {T?.perMonth} {formatConverted(14.99) && <span style={{ color:"#67e8f9", fontWeight:400 }}>(≈ {formatConverted(14.99)} {paywallCurrency})</span>}
             </button>
-            <button onClick={()=>handlePayClick("https://buy.stripe.com/28E28r9z46x2dVj0KmbMQ02", "App Only - 3 Months ($42.70)")} style={{ display:"block", width:"100%", padding:"11px 14px", background:"linear-gradient(135deg,rgba(6,182,212,0.2),rgba(6,182,212,0.1))", border:"1.5px solid rgba(6,182,212,0.5)", borderRadius:10, color:"#f1f5f9", fontSize:12, fontWeight:700, cursor:"pointer", textAlign:"left" }}>
-              <span style={{ color:"#06b6d4", fontSize:10, fontWeight:800, display:"block", marginBottom:1 }}>{T?.threeMonthsSave5}</span>
-              💳 $42.70 <span style={{ color:"#64748b", fontSize:10, fontWeight:400 }}>($14.23/mo)</span> {formatConverted(42.70) && <span style={{ color:"#67e8f9", fontWeight:400 }}>(≈ {formatConverted(42.70)} {paywallCurrency})</span>}
+            <button onClick={()=>handlePayClick("https://buy.stripe.com/28E28r9z46x2dVj0KmbMQ02", "App Only - 3 Months ($42.70)")} style={{ display:"block", width:"100%", padding:"11px 14px", background:"linear-gradient(135deg,rgba(6,182,212,0.2),rgba(6,182,212,0.1))", border:"1.5px solid rgba(6,182,212,0.5)", borderRadius:10, color:"#f1f5f9", fontSize:fz(12), fontWeight:700, cursor:"pointer", textAlign:"left" }}>
+              <span style={{ color:"#06b6d4", fontSize:fz(10), fontWeight:800, display:"block", marginBottom:1 }}>{T?.threeMonthsSave5}</span>
+              💳 $42.70 <span style={{ color:"#64748b", fontSize:fz(10), fontWeight:400 }}>($14.23/mo)</span> {formatConverted(42.70) && <span style={{ color:"#67e8f9", fontWeight:400 }}>(≈ {formatConverted(42.70)} {paywallCurrency})</span>}
             </button>
-            <button onClick={()=>handlePayClick("https://buy.stripe.com/28E5kD8v07B6bNbct4bMQ03", "App Only - 6 Months ($80.95)")} style={{ display:"block", width:"100%", padding:"11px 14px", background:"linear-gradient(135deg,rgba(34,197,94,0.2),rgba(34,197,94,0.1))", border:"1.5px solid rgba(34,197,94,0.5)", borderRadius:10, color:"#f1f5f9", fontSize:12, fontWeight:700, cursor:"pointer", textAlign:"left" }}>
-              <span style={{ color:"#22c55e", fontSize:10, fontWeight:800, display:"block", marginBottom:1 }}>{T?.sixMonthsSave10}</span>
-              💳 $80.95 <span style={{ color:"#64748b", fontSize:10, fontWeight:400 }}>($13.49/mo)</span> {formatConverted(80.95) && <span style={{ color:"#67e8f9", fontWeight:400 }}>(≈ {formatConverted(80.95)} {paywallCurrency})</span>}
+            <button onClick={()=>handlePayClick("https://buy.stripe.com/28E5kD8v07B6bNbct4bMQ03", "App Only - 6 Months ($80.95)")} style={{ display:"block", width:"100%", padding:"11px 14px", background:"linear-gradient(135deg,rgba(34,197,94,0.2),rgba(34,197,94,0.1))", border:"1.5px solid rgba(34,197,94,0.5)", borderRadius:10, color:"#f1f5f9", fontSize:fz(12), fontWeight:700, cursor:"pointer", textAlign:"left" }}>
+              <span style={{ color:"#22c55e", fontSize:fz(10), fontWeight:800, display:"block", marginBottom:1 }}>{T?.sixMonthsSave10}</span>
+              💳 $80.95 <span style={{ color:"#64748b", fontSize:fz(10), fontWeight:400 }}>($13.49/mo)</span> {formatConverted(80.95) && <span style={{ color:"#67e8f9", fontWeight:400 }}>(≈ {formatConverted(80.95)} {paywallCurrency})</span>}
             </button>
           </div>
-          <p style={{ color:"#f59e0b", fontSize:10, fontWeight:800, margin:"0 0 6px", textAlign:"left", letterSpacing:1 }}>{T?.appLessonsLabel}</p>
+          <p style={{ color:"#f59e0b", fontSize:fz(10), fontWeight:800, margin:"0 0 6px", textAlign:"left", letterSpacing:1 }}>{T?.appLessonsLabel}</p>
           <div style={{ display:"flex", flexDirection:"column", gap:8, marginBottom:14 }}>
-            <button onClick={()=>handleLessonPlanClick("/book-lesson.html?plan=3mo_30min", "App + Lessons - 3 Months, 30min/mo ($68.95)")} style={{ display:"block", width:"100%", padding:"11px 14px", background:"linear-gradient(135deg,rgba(245,158,11,0.15),rgba(245,158,11,0.05))", border:"1.5px solid rgba(245,158,11,0.4)", borderRadius:10, color:"#f1f5f9", fontSize:12, fontWeight:700, cursor:"pointer", textAlign:"left" }}>
-              <span style={{ color:"#f59e0b", fontSize:10, fontWeight:800, display:"block", marginBottom:1 }}>{T?.threeMonthsSave5_30min}</span>
-              💳 $68.95 <span style={{ color:"#64748b", fontSize:10, fontWeight:400 }}>($22.98/mo)</span> {formatConverted(68.95) && <span style={{ color:"#67e8f9", fontWeight:400 }}>(≈ {formatConverted(68.95)} {paywallCurrency})</span>}
+            <button onClick={()=>handleLessonPlanClick("/book-lesson.html?plan=3mo_30min", "App + Lessons - 3 Months, 30min/mo ($68.95)")} style={{ display:"block", width:"100%", padding:"11px 14px", background:"linear-gradient(135deg,rgba(245,158,11,0.15),rgba(245,158,11,0.05))", border:"1.5px solid rgba(245,158,11,0.4)", borderRadius:10, color:"#f1f5f9", fontSize:fz(12), fontWeight:700, cursor:"pointer", textAlign:"left" }}>
+              <span style={{ color:"#f59e0b", fontSize:fz(10), fontWeight:800, display:"block", marginBottom:1 }}>{T?.threeMonthsSave5_30min}</span>
+              💳 $68.95 <span style={{ color:"#64748b", fontSize:fz(10), fontWeight:400 }}>($22.98/mo)</span> {formatConverted(68.95) && <span style={{ color:"#67e8f9", fontWeight:400 }}>(≈ {formatConverted(68.95)} {paywallCurrency})</span>}
             </button>
-            <button onClick={()=>handleLessonPlanClick("/book-lesson.html?plan=3mo_1hr", "App + Lessons - 3 Months, 1hr/mo ($95.20)")} style={{ display:"block", width:"100%", padding:"11px 14px", background:"linear-gradient(135deg,rgba(245,158,11,0.15),rgba(245,158,11,0.05))", border:"1.5px solid rgba(245,158,11,0.4)", borderRadius:10, color:"#f1f5f9", fontSize:12, fontWeight:700, cursor:"pointer", textAlign:"left" }}>
-              <span style={{ color:"#f59e0b", fontSize:10, fontWeight:800, display:"block", marginBottom:1 }}>{T?.threeMonthsSave5_1hr}</span>
-              💳 $95.20 <span style={{ color:"#64748b", fontSize:10, fontWeight:400 }}>($31.73/mo)</span> {formatConverted(95.20) && <span style={{ color:"#67e8f9", fontWeight:400 }}>(≈ {formatConverted(95.20)} {paywallCurrency})</span>}
+            <button onClick={()=>handleLessonPlanClick("/book-lesson.html?plan=3mo_1hr", "App + Lessons - 3 Months, 1hr/mo ($95.20)")} style={{ display:"block", width:"100%", padding:"11px 14px", background:"linear-gradient(135deg,rgba(245,158,11,0.15),rgba(245,158,11,0.05))", border:"1.5px solid rgba(245,158,11,0.4)", borderRadius:10, color:"#f1f5f9", fontSize:fz(12), fontWeight:700, cursor:"pointer", textAlign:"left" }}>
+              <span style={{ color:"#f59e0b", fontSize:fz(10), fontWeight:800, display:"block", marginBottom:1 }}>{T?.threeMonthsSave5_1hr}</span>
+              💳 $95.20 <span style={{ color:"#64748b", fontSize:fz(10), fontWeight:400 }}>($31.73/mo)</span> {formatConverted(95.20) && <span style={{ color:"#67e8f9", fontWeight:400 }}>(≈ {formatConverted(95.20)} {paywallCurrency})</span>}
             </button>
-            <button onClick={()=>handleLessonPlanClick("/book-lesson.html?plan=6mo_30min", "App + Lessons - 6 Months, 30min/mo ($133.45)")} style={{ display:"block", width:"100%", padding:"11px 14px", background:"linear-gradient(135deg,rgba(251,191,36,0.2),rgba(251,191,36,0.08))", border:"1.5px solid rgba(251,191,36,0.5)", borderRadius:10, color:"#f1f5f9", fontSize:12, fontWeight:700, cursor:"pointer", textAlign:"left" }}>
-              <span style={{ color:"#fbbf24", fontSize:10, fontWeight:800, display:"block", marginBottom:1 }}>{T?.sixMonthsSave5_30min}</span>
-              💳 $133.45 <span style={{ color:"#64748b", fontSize:10, fontWeight:400 }}>($22.24/mo)</span> {formatConverted(133.45) && <span style={{ color:"#67e8f9", fontWeight:400 }}>(≈ {formatConverted(133.45)} {paywallCurrency})</span>}
+            <button onClick={()=>handleLessonPlanClick("/book-lesson.html?plan=6mo_30min", "App + Lessons - 6 Months, 30min/mo ($133.45)")} style={{ display:"block", width:"100%", padding:"11px 14px", background:"linear-gradient(135deg,rgba(251,191,36,0.2),rgba(251,191,36,0.08))", border:"1.5px solid rgba(251,191,36,0.5)", borderRadius:10, color:"#f1f5f9", fontSize:fz(12), fontWeight:700, cursor:"pointer", textAlign:"left" }}>
+              <span style={{ color:"#fbbf24", fontSize:fz(10), fontWeight:800, display:"block", marginBottom:1 }}>{T?.sixMonthsSave5_30min}</span>
+              💳 $133.45 <span style={{ color:"#64748b", fontSize:fz(10), fontWeight:400 }}>($22.24/mo)</span> {formatConverted(133.45) && <span style={{ color:"#67e8f9", fontWeight:400 }}>(≈ {formatConverted(133.45)} {paywallCurrency})</span>}
             </button>
-            <button onClick={()=>handleLessonPlanClick("/book-lesson.html?plan=6mo_1hr", "App + Lessons - 6 Months, 1hr/mo ($185.95)")} style={{ display:"block", width:"100%", padding:"11px 14px", background:"linear-gradient(135deg,rgba(251,191,36,0.2),rgba(251,191,36,0.08))", border:"1.5px solid rgba(251,191,36,0.5)", borderRadius:10, color:"#f1f5f9", fontSize:12, fontWeight:700, cursor:"pointer", textAlign:"left" }}>
-              <span style={{ color:"#fbbf24", fontSize:10, fontWeight:800, display:"block", marginBottom:1 }}>{T?.sixMonthsSave10_1hr}</span>
-              💳 $185.95 <span style={{ color:"#64748b", fontSize:10, fontWeight:400 }}>($30.99/mo)</span> {formatConverted(185.95) && <span style={{ color:"#67e8f9", fontWeight:400 }}>(≈ {formatConverted(185.95)} {paywallCurrency})</span>}
+            <button onClick={()=>handleLessonPlanClick("/book-lesson.html?plan=6mo_1hr", "App + Lessons - 6 Months, 1hr/mo ($185.95)")} style={{ display:"block", width:"100%", padding:"11px 14px", background:"linear-gradient(135deg,rgba(251,191,36,0.2),rgba(251,191,36,0.08))", border:"1.5px solid rgba(251,191,36,0.5)", borderRadius:10, color:"#f1f5f9", fontSize:fz(12), fontWeight:700, cursor:"pointer", textAlign:"left" }}>
+              <span style={{ color:"#fbbf24", fontSize:fz(10), fontWeight:800, display:"block", marginBottom:1 }}>{T?.sixMonthsSave10_1hr}</span>
+              💳 $185.95 <span style={{ color:"#64748b", fontSize:fz(10), fontWeight:400 }}>($30.99/mo)</span> {formatConverted(185.95) && <span style={{ color:"#67e8f9", fontWeight:400 }}>(≈ {formatConverted(185.95)} {paywallCurrency})</span>}
             </button>
           </div>
 
-          <button onClick={authUser ? handleDeleteAccount : undefined} disabled={deleteAccountBusy} style={{ background:"none", border:"none", color:"#475569", fontSize:11, cursor:"pointer", textDecoration:"underline" }}>
+          <button onClick={authUser ? handleDeleteAccount : undefined} disabled={deleteAccountBusy} style={{ background:"none", border:"none", color:"#475569", fontSize:fz(11), cursor:"pointer", textDecoration:"underline" }}>
             {T?.deleteAccountLink || "Delete my account instead"}
           </button>
 
           <div style={{ marginTop:18, paddingTop:14, borderTop:"1px solid rgba(148,163,184,0.15)", textAlign:"center" }}>
-            <p style={{ color:"#94a3b8", fontSize:10.5, lineHeight:1.7, margin:"0 0 8px" }}>
+            <p style={{ color:"#94a3b8", fontSize:fz(10.5), lineHeight:1.7, margin:"0 0 8px" }}>
               {T?.paywallRenewNote || "Plans renew automatically at the price shown until cancelled. Payments on the web are processed securely by Stripe. Links to outside websites open in a new tab; those sites are independent and not affiliated with GAKU."}
             </p>
-            <p style={{ color:"#94a3b8", fontSize:11, margin:0 }}>
+            <p style={{ color:"#94a3b8", fontSize:fz(11), margin:0 }}>
               <a href="https://app.seitojapanese.online/terms.html" target="_blank" rel="noopener noreferrer" style={{ color:"#a78bfa" }}>{T?.termsOfUseLabel || "Terms of Use"}</a>
               {" \u00b7 "}
               <a href="https://app.seitojapanese.online/privacy.html" target="_blank" rel="noopener noreferrer" style={{ color:"#a78bfa" }}>{T?.privacyPolicyLabel || "Privacy Policy"}</a>
@@ -22943,17 +23360,17 @@ export default function GakuApp({ onBack, initialJlpt, initialName, initialEmail
     return (
       <div style={{ minHeight:"100vh", background:C.bg, display:"flex", alignItems:"center", justifyContent:"center", padding:24 }}>
         <div style={{ background:"linear-gradient(135deg,#1e1b4b,#0f172a)", border:"1.5px solid rgba(139,92,246,0.4)", borderRadius:20, padding:"36px 32px", maxWidth:420, width:"90%", textAlign:"center", boxShadow:"0 8px 40px rgba(139,92,246,0.25)" }}>
-          <p style={{ color:C.purpleLight, fontSize:11, fontWeight:800, letterSpacing:1, margin:"0 0 8px" }}>{T.firstWinKicker}</p>
-          <h2 style={{ color:"#f1f5f9", fontSize:20, fontWeight:900, margin:"0 0 20px" }}>{T.firstWinTitle}</h2>
+          <p style={{ color:C.purpleLight, fontSize:fz(11), fontWeight:800, letterSpacing:1, margin:"0 0 8px" }}>{T.firstWinKicker}</p>
+          <h2 style={{ color:"#f1f5f9", fontSize:fz(20), fontWeight:900, margin:"0 0 20px" }}>{T.firstWinTitle}</h2>
           <div onClick={()=>{ setFirstWinRevealed(true); logFunnel(authUser?.id, "first_win_revealed"); }} style={{ background:"rgba(255,255,255,0.04)", border:`1.5px solid ${C.border}`, borderRadius:14, padding:"30px 16px", marginBottom:20, cursor:"pointer" }}>
-            <p style={{ color:"#f1f5f9", fontSize:34, fontWeight:900, margin:"0 0 10px" }}>{item.word}</p>
+            <p style={{ color:"#f1f5f9", fontSize:fz(34), fontWeight:900, margin:"0 0 10px" }}>{item.word}</p>
             {firstWinRevealed ? (
               <>
-                <p style={{ color:C.purpleLight, fontSize:15, margin:"0 0 4px" }}>{item.reading}</p>
-                <p style={{ color:"#94a3b8", fontSize:13, margin:0 }}>{item.meaning}</p>
+                <p style={{ color:C.purpleLight, fontSize:fz(15), margin:"0 0 4px" }}>{item.reading}</p>
+                <p style={{ color:"#94a3b8", fontSize:fz(13), margin:0 }}>{item.meaning}</p>
               </>
             ) : (
-              <p style={{ color:"#64748b", fontSize:12, margin:0 }}>{T.firstWinTapToReveal}</p>
+              <p style={{ color:"#64748b", fontSize:fz(12), margin:0 }}>{T.firstWinTapToReveal}</p>
             )}
           </div>
           {firstWinRevealed ? (
@@ -22978,7 +23395,7 @@ export default function GakuApp({ onBack, initialJlpt, initialName, initialEmail
               🎉 {T.firstWinDoneBtn}
             </button>
           ) : (
-            <p style={{ color:"#64748b", fontSize:11, margin:0 }}>{T.firstWinHint}</p>
+            <p style={{ color:"#64748b", fontSize:fz(11), margin:0 }}>{T.firstWinHint}</p>
           )}
         </div>
       </div>
@@ -22989,12 +23406,12 @@ export default function GakuApp({ onBack, initialJlpt, initialName, initialEmail
     return (
       <div style={{ minHeight:"100vh", background:C.bg, display:"flex", alignItems:"center", justifyContent:"center", padding:24 }}>
         <div style={{ background:"linear-gradient(135deg,#1e1b4b,#0f172a)", border:"1.5px solid rgba(139,92,246,0.4)", borderRadius:20, padding:"34px 28px", maxWidth:420, width:"90%", textAlign:"center", boxShadow:"0 8px 40px rgba(139,92,246,0.25)" }}>
-          <p style={{ fontSize:32, margin:"0 0 6px" }}>📖</p>
-          <h2 style={{ color:"#f1f5f9", fontSize:19, fontWeight:900, margin:"0 0 8px" }}>{T.readerCardTitle}</h2>
-          <p style={{ color:"#94a3b8", fontSize:13, margin:"0 0 20px", lineHeight:1.6 }}>{T.readerCardDesc}</p>
+          <p style={{ fontSize:fz(32), margin:"0 0 6px" }}>📖</p>
+          <h2 style={{ color:"#f1f5f9", fontSize:fz(19), fontWeight:900, margin:"0 0 8px" }}>{T.readerCardTitle}</h2>
+          <p style={{ color:"#94a3b8", fontSize:fz(13), margin:"0 0 20px", lineHeight:1.6 }}>{T.readerCardDesc}</p>
           <a href="https://chromewebstore.google.com/detail/eambfoiipilfnedcofindninaachibge" target="_blank" rel="noopener noreferrer"
             onClick={()=>{ logFunnel(authUser?.id, "reader_clicked"); hideCard(); setOnboardingStep("remind"); }}
-            style={{ display:"block", padding:"13px 16px", borderRadius:12, background:`linear-gradient(135deg,${C.purple},#9333ea)`, color:"#fff", fontSize:14, fontWeight:800, textDecoration:"none", marginBottom:10 }}>{T.readerCardCta}</a>
+            style={{ display:"block", padding:"13px 16px", borderRadius:12, background:`linear-gradient(135deg,${C.purple},#9333ea)`, color:"#fff", fontSize:fz(14), fontWeight:800, textDecoration:"none", marginBottom:10 }}>{T.readerCardCta}</a>
           <button onClick={()=>{ logFunnel(authUser?.id, "reader_later"); hideCard(); setOnboardingStep("remind"); }} style={{ ...S.btn, width:"100%", background:"none", border:"none", color:"#64748b" }}>{T.readerCardLater}</button>
         </div>
       </div>
@@ -23009,15 +23426,30 @@ export default function GakuApp({ onBack, initialJlpt, initialName, initialEmail
       const canShowInstallStep = !alreadyStandalone && (canInstallPwa || isIOSNow);
       setOnboardingStep(canShowInstallStep ? "install" : nextStepAfterOnboarding);
     };
+    // Android app: instead of downloading a calendar file, turn on the 5 daily reminder notifications.
+    if (isAndroidApp()) {
+      const rc = reminderCopy(form?.preferredLang);
+      return (
+        <div style={{ minHeight:"100vh", background:C.bg, display:"flex", alignItems:"center", justifyContent:"center", padding:24 }}>
+          <div style={{ background:"linear-gradient(135deg,#1e1b4b,#0f172a)", border:"1.5px solid rgba(139,92,246,0.4)", borderRadius:20, padding:"36px 32px", maxWidth:420, width:"90%", textAlign:"center", boxShadow:"0 8px 40px rgba(139,92,246,0.25)" }}>
+            <p style={{ fontSize:fz(32), margin:"0 0 6px" }}>🔔</p>
+            <h2 style={{ color:"#f1f5f9", fontSize:fz(19), fontWeight:900, margin:"0 0 8px" }}>{rc.title}</h2>
+            <p style={{ color:"#94a3b8", fontSize:fz(13), margin:"0 0 20px", lineHeight:1.6 }}>{rc.desc}</p>
+            <button onClick={async () => { logFunnel(authUser?.id, "remind_set"); await enableDailyReminders(form?.preferredLang); afterRemind(); }} style={{ ...S.btn, width:"100%", marginBottom:10, background:`linear-gradient(135deg,${C.purple},#9333ea)`, color:"#fff" }}>{rc.turnOn}</button>
+            <button onClick={() => { logFunnel(authUser?.id, "remind_skipped"); lsSetScoped(DAILY_REMINDER_PREF, "off"); afterRemind(); }} style={{ ...S.btn, width:"100%", background:"none", border:"none", color:"#64748b" }}>{rc.notNow}</button>
+          </div>
+        </div>
+      );
+    }
     const slots = [
       [T.remindMorning, 8, 0], [T.remindLunch, 12, 30], [T.remindEvening, 19, 0], [T.remindNight, 21, 30],
     ];
     return (
       <div style={{ minHeight:"100vh", background:C.bg, display:"flex", alignItems:"center", justifyContent:"center", padding:24 }}>
         <div style={{ background:"linear-gradient(135deg,#1e1b4b,#0f172a)", border:"1.5px solid rgba(139,92,246,0.4)", borderRadius:20, padding:"36px 32px", maxWidth:420, width:"90%", textAlign:"center", boxShadow:"0 8px 40px rgba(139,92,246,0.25)" }}>
-          <p style={{ fontSize:32, margin:"0 0 6px" }}>⏰</p>
-          <h2 style={{ color:"#f1f5f9", fontSize:19, fontWeight:900, margin:"0 0 8px" }}>{T.remindTitle}</h2>
-          <p style={{ color:"#94a3b8", fontSize:13, margin:"0 0 20px", lineHeight:1.6 }}>{T.remindDesc}</p>
+          <p style={{ fontSize:fz(32), margin:"0 0 6px" }}>⏰</p>
+          <h2 style={{ color:"#f1f5f9", fontSize:fz(19), fontWeight:900, margin:"0 0 8px" }}>{T.remindTitle}</h2>
+          <p style={{ color:"#94a3b8", fontSize:fz(13), margin:"0 0 20px", lineHeight:1.6 }}>{T.remindDesc}</p>
           {slots.map(([label, h, m]) => (
             <button key={label} onClick={() => { logFunnel(authUser?.id, "remind_set"); addReviewToCalendar(h, m); afterRemind(); }} style={{ ...S.btn, width:"100%", marginBottom:10, background:`linear-gradient(135deg,${C.purple},#9333ea)`, color:"#fff" }}>{label}</button>
           ))}
@@ -23041,18 +23473,18 @@ export default function GakuApp({ onBack, initialJlpt, initialName, initialEmail
     return (
       <div style={{ minHeight:"100vh", background:C.bg, display:"flex", alignItems:"center", justifyContent:"center", padding:24 }}>
         <div style={{ background:"linear-gradient(135deg,#1e1b4b,#0f172a)", border:"1.5px solid rgba(139,92,246,0.4)", borderRadius:20, padding:"36px 32px", maxWidth:420, width:"90%", textAlign:"center", boxShadow:"0 8px 40px rgba(139,92,246,0.25)" }}>
-          <p style={{ fontSize:32, margin:"0 0 6px" }}>📲</p>
-          <h2 style={{ color:"#f1f5f9", fontSize:19, fontWeight:900, margin:"0 0 8px" }}>{T.installPromptTitle}</h2>
-          <p style={{ color:"#94a3b8", fontSize:13, margin:"0 0 22px", lineHeight:1.6 }}>{T.installPromptDesc}</p>
+          <p style={{ fontSize:fz(32), margin:"0 0 6px" }}>📲</p>
+          <h2 style={{ color:"#f1f5f9", fontSize:fz(19), fontWeight:900, margin:"0 0 8px" }}>{T.installPromptTitle}</h2>
+          <p style={{ color:"#94a3b8", fontSize:fz(13), margin:"0 0 22px", lineHeight:1.6 }}>{T.installPromptDesc}</p>
           {isIOS ? (
             <>
-              <p style={{ color:"#cbd5e1", fontSize:12, margin:"0 0 18px", lineHeight:1.6 }}>{T.installPromptIosSteps}</p>
+              <p style={{ color:"#cbd5e1", fontSize:fz(12), margin:"0 0 18px", lineHeight:1.6 }}>{T.installPromptIosSteps}</p>
               <button onClick={()=>{ logFunnel(authUser?.id, "install_skipped"); setOnboardingStep(nextStepAfterOnboarding); }} style={{ ...S.btn, width:"100%", background:C.card, color:"#94a3b8", border:`1px solid ${C.border}` }}>{T.installPromptSkip}</button>
             </>
           ) : (
             <>
               <button onClick={handleInstallClick} style={{ ...S.btn, width:"100%", marginBottom:10, background:`linear-gradient(135deg,${C.purple},#9333ea)`, color:"#fff" }}>{T.installPromptCta}</button>
-              <p style={{ color:"#94a3b8", fontSize:11, margin:"0 0 12px", lineHeight:1.6 }}>{T.installPromptHaveApp}</p>
+              <p style={{ color:"#94a3b8", fontSize:fz(11), margin:"0 0 12px", lineHeight:1.6 }}>{T.installPromptHaveApp}</p>
               <button onClick={()=>{ logFunnel(authUser?.id, "install_skipped"); setOnboardingStep(nextStepAfterOnboarding); }} style={{ ...S.btn, width:"100%", background:"none", border:"none", color:"#64748b" }}>{T.installPromptSkip}</button>
             </>
           )}
@@ -23082,78 +23514,78 @@ export default function GakuApp({ onBack, initialJlpt, initialName, initialEmail
       {showPaywall && !IS_STORE_APP && !(authUser && (isGakuStudent || isPaid)) && (
         <div style={{ position:"fixed", inset:0, zIndex:9999, display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"flex-start", overflowY:"auto", WebkitOverflowScrolling:"touch", padding:"16px 0", boxSizing:"border-box", background:"rgba(10,15,30,0.85)", backdropFilter:"blur(12px)" }}>
           <div style={{ background:"linear-gradient(135deg,#1e1b4b,#0f172a)", border:"1.5px solid rgba(139,92,246,0.4)", borderRadius:20, padding:"36px 32px", maxWidth:420, width:"90%", margin:"auto", textAlign:"center", boxShadow:"0 8px 40px rgba(139,92,246,0.25)" }}>
-            <p style={{ fontSize:28, margin:"0 0 6px" }}>🎌</p>
-            <h2 style={{ color:"#f1f5f9", fontSize:20, fontWeight:900, margin:"0 0 8px" }}>{T.studyPlanReadyTitle}</h2>
-            <p style={{ color:"#94a3b8", fontSize:13, margin:"0 0 20px", lineHeight:1.6 }}>{T.studyPlanReadyDesc}</p>
+            <p style={{ fontSize:fz(28), margin:"0 0 6px" }}>🎌</p>
+            <h2 style={{ color:"#f1f5f9", fontSize:fz(20), fontWeight:900, margin:"0 0 8px" }}>{T.studyPlanReadyTitle}</h2>
+            <p style={{ color:"#94a3b8", fontSize:fz(13), margin:"0 0 20px", lineHeight:1.6 }}>{T.studyPlanReadyDesc}</p>
 
-            <button onClick={()=>{ setAuthInitialMode("signup"); setShowAuthScreen(true); }} style={{ display:"block", width:"100%", padding:"11px 14px", background:"linear-gradient(135deg,rgba(34,197,94,0.15),rgba(34,197,94,0.05))", border:"1.5px solid rgba(34,197,94,0.45)", borderRadius:10, color:"#4ade80", fontSize:12, fontWeight:800, cursor:"pointer", textAlign:"center", marginBottom:8 }}>
+            <button onClick={()=>{ setAuthInitialMode("signup"); setShowAuthScreen(true); }} style={{ display:"block", width:"100%", padding:"11px 14px", background:"linear-gradient(135deg,rgba(34,197,94,0.15),rgba(34,197,94,0.05))", border:"1.5px solid rgba(34,197,94,0.45)", borderRadius:10, color:"#4ade80", fontSize:fz(12), fontWeight:800, cursor:"pointer", textAlign:"center", marginBottom:8 }}>
               🎓 {T.freePlanGakuStudent}
             </button>
-            <button onClick={()=>{ setAuthInitialMode("login"); setShowAuthScreen(true); }} style={{ display:"block", width:"100%", background:"none", border:"none", color:"#64748b", fontSize:11, cursor:"pointer", marginBottom:18 }}>
+            <button onClick={()=>{ setAuthInitialMode("login"); setShowAuthScreen(true); }} style={{ display:"block", width:"100%", background:"none", border:"none", color:"#64748b", fontSize:fz(11), cursor:"pointer", marginBottom:18 }}>
               {T.haveAccount || "Already have an account? Log in"}
             </button>
 
             {(plansUnlocked || (previewPaywall && previewPlans)) && (
             <>
             <div style={{ background:"rgba(255,255,255,0.03)", border:"1px solid rgba(255,255,255,0.08)", borderRadius:10, padding:"10px 12px", marginBottom:18, textAlign:"left" }}>
-              <p style={{ color:"#94a3b8", fontSize:10, fontWeight:800, letterSpacing:1, margin:"0 0 8px" }}>💱 {T.convertCurrencyLabel || "SEE PRICES IN YOUR CURRENCY"}</p>
+              <p style={{ color:"#94a3b8", fontSize:fz(10), fontWeight:800, letterSpacing:1, margin:"0 0 8px" }}>💱 {T.convertCurrencyLabel || "SEE PRICES IN YOUR CURRENCY"}</p>
               <div style={{ display:"flex", gap:6 }}>
-                <select value={paywallCurrency} onChange={e=>{ setPaywallCurrency(e.target.value); setPaywallRate(null); }} style={{ flex:1, background:"rgba(255,255,255,0.05)", border:`1px solid ${C.border}`, borderRadius:8, color:"#f1f5f9", fontSize:12, padding:"6px 8px" }}>
+                <select value={paywallCurrency} onChange={e=>{ setPaywallCurrency(e.target.value); setPaywallRate(null); }} style={{ flex:1, background:"rgba(255,255,255,0.05)", border:`1px solid ${C.border}`, borderRadius:8, color:"#f1f5f9", fontSize:fz(12), padding:"6px 8px" }}>
                   {CURRENCY_OPTIONS.map(c => <option key={c.code} value={c.code} style={{ color:"#000" }}>{c.label}</option>)}
                 </select>
-                <button onClick={fetchPaywallRate} disabled={paywallRateLoading} style={{ padding:"6px 14px", borderRadius:8, background:"linear-gradient(135deg,#06b6d4,#0891b2)", border:"none", color:"#fff", fontSize:12, fontWeight:700, cursor:"pointer", whiteSpace:"nowrap" }}>
+                <button onClick={fetchPaywallRate} disabled={paywallRateLoading} style={{ padding:"6px 14px", borderRadius:8, background:"linear-gradient(135deg,#06b6d4,#0891b2)", border:"none", color:"#fff", fontSize:fz(12), fontWeight:700, cursor:"pointer", whiteSpace:"nowrap" }}>
                   {paywallRateLoading ? "⏳" : (T.convertBtn || "Convert")}
                 </button>
               </div>
               {paywallRate && (
-                <p style={{ color:"#67e8f9", fontSize:11, margin:"8px 0 0" }}>
+                <p style={{ color:"#67e8f9", fontSize:fz(11), margin:"8px 0 0" }}>
                   1 USD = {paywallRate.toLocaleString(undefined,{maximumFractionDigits:4})} {paywallCurrency} · {paywallRateTime?.toLocaleTimeString()}
                 </p>
               )}
-              {paywallRateError && <p style={{ color:C.red, fontSize:11, margin:"8px 0 0" }}>{paywallRateError}</p>}
+              {paywallRateError && <p style={{ color:C.red, fontSize:fz(11), margin:"8px 0 0" }}>{paywallRateError}</p>}
             </div>
 
-            <p style={{ color:"#a855f7", fontSize:10, fontWeight:800, margin:"0 0 6px", textAlign:"left", letterSpacing:1 }}>{T.appOnlyLabel}</p>
+            <p style={{ color:"#a855f7", fontSize:fz(10), fontWeight:800, margin:"0 0 6px", textAlign:"left", letterSpacing:1 }}>{T.appOnlyLabel}</p>
             <div style={{ display:"flex", flexDirection:"column", gap:8, marginBottom:14 }}>
-              <button onClick={()=>handlePayClick("https://buy.stripe.com/6oU7sL7qWg7C7wV1OqbMQ00", "App Only - Monthly ($14.99)")} style={{ display:"block", width:"100%", padding:"11px 14px", background:"linear-gradient(135deg,rgba(124,58,237,0.2),rgba(168,85,247,0.1))", border:"1.5px solid rgba(139,92,246,0.5)", borderRadius:10, color:"#f1f5f9", fontSize:12, fontWeight:700, cursor:"pointer", textAlign:"left" }}>
-                <span style={{ color:"#a855f7", fontSize:10, fontWeight:800, display:"block", marginBottom:1 }}>{T.monthlyLabel}</span>
+              <button onClick={()=>handlePayClick("https://buy.stripe.com/6oU7sL7qWg7C7wV1OqbMQ00", "App Only - Monthly ($14.99)")} style={{ display:"block", width:"100%", padding:"11px 14px", background:"linear-gradient(135deg,rgba(124,58,237,0.2),rgba(168,85,247,0.1))", border:"1.5px solid rgba(139,92,246,0.5)", borderRadius:10, color:"#f1f5f9", fontSize:fz(12), fontWeight:700, cursor:"pointer", textAlign:"left" }}>
+                <span style={{ color:"#a855f7", fontSize:fz(10), fontWeight:800, display:"block", marginBottom:1 }}>{T.monthlyLabel}</span>
                 💳 $14.99 {T.perMonth} {formatConverted(14.99) && <span style={{ color:"#67e8f9", fontWeight:400 }}>(≈ {formatConverted(14.99)} {paywallCurrency})</span>}
               </button>
-              <button onClick={()=>handlePayClick("https://buy.stripe.com/28E28r9z46x2dVj0KmbMQ02", "App Only - 3 Months ($42.70)")} style={{ display:"block", width:"100%", padding:"11px 14px", background:"linear-gradient(135deg,rgba(6,182,212,0.2),rgba(6,182,212,0.1))", border:"1.5px solid rgba(6,182,212,0.5)", borderRadius:10, color:"#f1f5f9", fontSize:12, fontWeight:700, cursor:"pointer", textAlign:"left" }}>
-                <span style={{ color:"#06b6d4", fontSize:10, fontWeight:800, display:"block", marginBottom:1 }}>{T.threeMonthsSave5}</span>
-                💳 $42.70 <span style={{ color:"#64748b", fontSize:10, fontWeight:400 }}>($14.23/mo)</span> {formatConverted(42.70) && <span style={{ color:"#67e8f9", fontWeight:400 }}>(≈ {formatConverted(42.70)} {paywallCurrency})</span>}
+              <button onClick={()=>handlePayClick("https://buy.stripe.com/28E28r9z46x2dVj0KmbMQ02", "App Only - 3 Months ($42.70)")} style={{ display:"block", width:"100%", padding:"11px 14px", background:"linear-gradient(135deg,rgba(6,182,212,0.2),rgba(6,182,212,0.1))", border:"1.5px solid rgba(6,182,212,0.5)", borderRadius:10, color:"#f1f5f9", fontSize:fz(12), fontWeight:700, cursor:"pointer", textAlign:"left" }}>
+                <span style={{ color:"#06b6d4", fontSize:fz(10), fontWeight:800, display:"block", marginBottom:1 }}>{T.threeMonthsSave5}</span>
+                💳 $42.70 <span style={{ color:"#64748b", fontSize:fz(10), fontWeight:400 }}>($14.23/mo)</span> {formatConverted(42.70) && <span style={{ color:"#67e8f9", fontWeight:400 }}>(≈ {formatConverted(42.70)} {paywallCurrency})</span>}
               </button>
-              <button onClick={()=>handlePayClick("https://buy.stripe.com/28E5kD8v07B6bNbct4bMQ03", "App Only - 6 Months ($80.95)")} style={{ display:"block", width:"100%", padding:"11px 14px", background:"linear-gradient(135deg,rgba(34,197,94,0.2),rgba(34,197,94,0.1))", border:"1.5px solid rgba(34,197,94,0.5)", borderRadius:10, color:"#f1f5f9", fontSize:12, fontWeight:700, cursor:"pointer", textAlign:"left" }}>
-                <span style={{ color:"#22c55e", fontSize:10, fontWeight:800, display:"block", marginBottom:1 }}>{T.sixMonthsSave10}</span>
-                💳 $80.95 <span style={{ color:"#64748b", fontSize:10, fontWeight:400 }}>($13.49/mo)</span> {formatConverted(80.95) && <span style={{ color:"#67e8f9", fontWeight:400 }}>(≈ {formatConverted(80.95)} {paywallCurrency})</span>}
+              <button onClick={()=>handlePayClick("https://buy.stripe.com/28E5kD8v07B6bNbct4bMQ03", "App Only - 6 Months ($80.95)")} style={{ display:"block", width:"100%", padding:"11px 14px", background:"linear-gradient(135deg,rgba(34,197,94,0.2),rgba(34,197,94,0.1))", border:"1.5px solid rgba(34,197,94,0.5)", borderRadius:10, color:"#f1f5f9", fontSize:fz(12), fontWeight:700, cursor:"pointer", textAlign:"left" }}>
+                <span style={{ color:"#22c55e", fontSize:fz(10), fontWeight:800, display:"block", marginBottom:1 }}>{T.sixMonthsSave10}</span>
+                💳 $80.95 <span style={{ color:"#64748b", fontSize:fz(10), fontWeight:400 }}>($13.49/mo)</span> {formatConverted(80.95) && <span style={{ color:"#67e8f9", fontWeight:400 }}>(≈ {formatConverted(80.95)} {paywallCurrency})</span>}
               </button>
             </div>
-            <p style={{ color:"#f59e0b", fontSize:10, fontWeight:800, margin:"0 0 6px", textAlign:"left", letterSpacing:1 }}>{T.appLessonsLabel}</p>
+            <p style={{ color:"#f59e0b", fontSize:fz(10), fontWeight:800, margin:"0 0 6px", textAlign:"left", letterSpacing:1 }}>{T.appLessonsLabel}</p>
             <div style={{ display:"flex", flexDirection:"column", gap:8, marginBottom:12 }}>
-              <button onClick={()=>handleLessonPlanClick("/book-lesson.html?plan=3mo_30min", "App + Lessons - 3 Months, 30min/mo ($68.95)")} style={{ display:"block", width:"100%", padding:"11px 14px", background:"linear-gradient(135deg,rgba(245,158,11,0.15),rgba(245,158,11,0.05))", border:"1.5px solid rgba(245,158,11,0.4)", borderRadius:10, color:"#f1f5f9", fontSize:12, fontWeight:700, cursor:"pointer", textAlign:"left" }}>
-                <span style={{ color:"#f59e0b", fontSize:10, fontWeight:800, display:"block", marginBottom:1 }}>{T.threeMonthsSave5_30min}</span>
-                💳 $68.95 <span style={{ color:"#64748b", fontSize:10, fontWeight:400 }}>($22.98/mo)</span> {formatConverted(68.95) && <span style={{ color:"#67e8f9", fontWeight:400 }}>(≈ {formatConverted(68.95)} {paywallCurrency})</span>}
+              <button onClick={()=>handleLessonPlanClick("/book-lesson.html?plan=3mo_30min", "App + Lessons - 3 Months, 30min/mo ($68.95)")} style={{ display:"block", width:"100%", padding:"11px 14px", background:"linear-gradient(135deg,rgba(245,158,11,0.15),rgba(245,158,11,0.05))", border:"1.5px solid rgba(245,158,11,0.4)", borderRadius:10, color:"#f1f5f9", fontSize:fz(12), fontWeight:700, cursor:"pointer", textAlign:"left" }}>
+                <span style={{ color:"#f59e0b", fontSize:fz(10), fontWeight:800, display:"block", marginBottom:1 }}>{T.threeMonthsSave5_30min}</span>
+                💳 $68.95 <span style={{ color:"#64748b", fontSize:fz(10), fontWeight:400 }}>($22.98/mo)</span> {formatConverted(68.95) && <span style={{ color:"#67e8f9", fontWeight:400 }}>(≈ {formatConverted(68.95)} {paywallCurrency})</span>}
               </button>
-              <button onClick={()=>handleLessonPlanClick("/book-lesson.html?plan=3mo_1hr", "App + Lessons - 3 Months, 1hr/mo ($95.20)")} style={{ display:"block", width:"100%", padding:"11px 14px", background:"linear-gradient(135deg,rgba(245,158,11,0.15),rgba(245,158,11,0.05))", border:"1.5px solid rgba(245,158,11,0.4)", borderRadius:10, color:"#f1f5f9", fontSize:12, fontWeight:700, cursor:"pointer", textAlign:"left" }}>
-                <span style={{ color:"#f59e0b", fontSize:10, fontWeight:800, display:"block", marginBottom:1 }}>{T.threeMonthsSave5_1hr}</span>
-                💳 $95.20 <span style={{ color:"#64748b", fontSize:10, fontWeight:400 }}>($31.73/mo)</span> {formatConverted(95.20) && <span style={{ color:"#67e8f9", fontWeight:400 }}>(≈ {formatConverted(95.20)} {paywallCurrency})</span>}
+              <button onClick={()=>handleLessonPlanClick("/book-lesson.html?plan=3mo_1hr", "App + Lessons - 3 Months, 1hr/mo ($95.20)")} style={{ display:"block", width:"100%", padding:"11px 14px", background:"linear-gradient(135deg,rgba(245,158,11,0.15),rgba(245,158,11,0.05))", border:"1.5px solid rgba(245,158,11,0.4)", borderRadius:10, color:"#f1f5f9", fontSize:fz(12), fontWeight:700, cursor:"pointer", textAlign:"left" }}>
+                <span style={{ color:"#f59e0b", fontSize:fz(10), fontWeight:800, display:"block", marginBottom:1 }}>{T.threeMonthsSave5_1hr}</span>
+                💳 $95.20 <span style={{ color:"#64748b", fontSize:fz(10), fontWeight:400 }}>($31.73/mo)</span> {formatConverted(95.20) && <span style={{ color:"#67e8f9", fontWeight:400 }}>(≈ {formatConverted(95.20)} {paywallCurrency})</span>}
               </button>
-              <button onClick={()=>handleLessonPlanClick("/book-lesson.html?plan=6mo_30min", "App + Lessons - 6 Months, 30min/mo ($133.45)")} style={{ display:"block", width:"100%", padding:"11px 14px", background:"linear-gradient(135deg,rgba(251,191,36,0.2),rgba(251,191,36,0.08))", border:"1.5px solid rgba(251,191,36,0.5)", borderRadius:10, color:"#f1f5f9", fontSize:12, fontWeight:700, cursor:"pointer", textAlign:"left" }}>
-                <span style={{ color:"#fbbf24", fontSize:10, fontWeight:800, display:"block", marginBottom:1 }}>{T.sixMonthsSave5_30min}</span>
-                💳 $133.45 <span style={{ color:"#64748b", fontSize:10, fontWeight:400 }}>($22.24/mo)</span> {formatConverted(133.45) && <span style={{ color:"#67e8f9", fontWeight:400 }}>(≈ {formatConverted(133.45)} {paywallCurrency})</span>}
+              <button onClick={()=>handleLessonPlanClick("/book-lesson.html?plan=6mo_30min", "App + Lessons - 6 Months, 30min/mo ($133.45)")} style={{ display:"block", width:"100%", padding:"11px 14px", background:"linear-gradient(135deg,rgba(251,191,36,0.2),rgba(251,191,36,0.08))", border:"1.5px solid rgba(251,191,36,0.5)", borderRadius:10, color:"#f1f5f9", fontSize:fz(12), fontWeight:700, cursor:"pointer", textAlign:"left" }}>
+                <span style={{ color:"#fbbf24", fontSize:fz(10), fontWeight:800, display:"block", marginBottom:1 }}>{T.sixMonthsSave5_30min}</span>
+                💳 $133.45 <span style={{ color:"#64748b", fontSize:fz(10), fontWeight:400 }}>($22.24/mo)</span> {formatConverted(133.45) && <span style={{ color:"#67e8f9", fontWeight:400 }}>(≈ {formatConverted(133.45)} {paywallCurrency})</span>}
               </button>
-              <button onClick={()=>handleLessonPlanClick("/book-lesson.html?plan=6mo_1hr", "App + Lessons - 6 Months, 1hr/mo ($185.95)")} style={{ display:"block", width:"100%", padding:"11px 14px", background:"linear-gradient(135deg,rgba(251,191,36,0.2),rgba(251,191,36,0.08))", border:"1.5px solid rgba(251,191,36,0.5)", borderRadius:10, color:"#f1f5f9", fontSize:12, fontWeight:700, cursor:"pointer", textAlign:"left" }}>
-                <span style={{ color:"#fbbf24", fontSize:10, fontWeight:800, display:"block", marginBottom:1 }}>{T.sixMonthsSave10_1hr}</span>
-                💳 $185.95 <span style={{ color:"#64748b", fontSize:10, fontWeight:400 }}>($30.99/mo)</span> {formatConverted(185.95) && <span style={{ color:"#67e8f9", fontWeight:400 }}>(≈ {formatConverted(185.95)} {paywallCurrency})</span>}
+              <button onClick={()=>handleLessonPlanClick("/book-lesson.html?plan=6mo_1hr", "App + Lessons - 6 Months, 1hr/mo ($185.95)")} style={{ display:"block", width:"100%", padding:"11px 14px", background:"linear-gradient(135deg,rgba(251,191,36,0.2),rgba(251,191,36,0.08))", border:"1.5px solid rgba(251,191,36,0.5)", borderRadius:10, color:"#f1f5f9", fontSize:fz(12), fontWeight:700, cursor:"pointer", textAlign:"left" }}>
+                <span style={{ color:"#fbbf24", fontSize:fz(10), fontWeight:800, display:"block", marginBottom:1 }}>{T.sixMonthsSave10_1hr}</span>
+                💳 $185.95 <span style={{ color:"#64748b", fontSize:fz(10), fontWeight:400 }}>($30.99/mo)</span> {formatConverted(185.95) && <span style={{ color:"#67e8f9", fontWeight:400 }}>(≈ {formatConverted(185.95)} {paywallCurrency})</span>}
               </button>
             </div>
             </>
             )}
             <div style={{ marginBottom:14, textAlign:"center" }}>
-              <p style={{ color:"#64748b", fontSize:11, margin:"0 0 8px" }}>{T.wantToJoinGaku}</p>
-              <a href="https://app.seitojapanese.online/trial-lesson.html" target="_blank" rel="noopener noreferrer" style={{ display:"inline-block", padding:"9px 28px", background:"linear-gradient(135deg,#22c55e,#16a34a)", color:"#fff", borderRadius:10, fontSize:13, fontWeight:800, textDecoration:"none" }}>{T.yes}</a>
+              <p style={{ color:"#64748b", fontSize:fz(11), margin:"0 0 8px" }}>{T.wantToJoinGaku}</p>
+              <a href="https://app.seitojapanese.online/trial-lesson.html" target="_blank" rel="noopener noreferrer" style={{ display:"inline-block", padding:"9px 28px", background:"linear-gradient(135deg,#22c55e,#16a34a)", color:"#fff", borderRadius:10, fontSize:fz(13), fontWeight:800, textDecoration:"none" }}>{T.yes}</a>
             </div>
-            <button onClick={()=>setShowPaywall(false)} style={{ background:"none", border:"none", color:"#475569", fontSize:11, cursor:"pointer" }}>{T.checkLater}</button>
+            <button onClick={()=>setShowPaywall(false)} style={{ background:"none", border:"none", color:"#475569", fontSize:fz(11), cursor:"pointer" }}>{T.checkLater}</button>
           </div>
         </div>
       )}
