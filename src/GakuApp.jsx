@@ -23383,7 +23383,7 @@ export default function GakuApp({ onBack, initialJlpt, initialName, initialEmail
               // do there: Chrome/Android fired beforeinstallprompt, or iOS (which
               // never fires it, but has its own manual "Share > Add to Home
               // Screen" steps worth showing). Otherwise skip straight to the dashboard.
-              const canShowInstallStep = !alreadyStandalone && (canInstallPwa || isIOSNow);
+              const canShowInstallStep = !IS_STORE_APP && !alreadyStandalone && (canInstallPwa || isIOSNow); // never inside the store apps
               logFunnel(authUser?.id, "first_win_done");
               // (The old "Make your own quiz" step was retired.) On desktop Chrome/Edge,
               // for anyone who hasn't used GAKU Reader yet, show its one optional card
@@ -23423,7 +23423,7 @@ export default function GakuApp({ onBack, initialJlpt, initialName, initialEmail
         window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true
       );
       const isIOSNow = typeof navigator !== "undefined" && /iphone|ipad|ipod/i.test(navigator.userAgent);
-      const canShowInstallStep = !alreadyStandalone && (canInstallPwa || isIOSNow);
+      const canShowInstallStep = !IS_STORE_APP && !alreadyStandalone && (canInstallPwa || isIOSNow); // never inside the store apps
       setOnboardingStep(canShowInstallStep ? "install" : nextStepAfterOnboarding);
     };
     // Android app: instead of downloading a calendar file, turn on the 5 daily reminder notifications.
