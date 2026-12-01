@@ -4,6 +4,7 @@ import './index.css';
 import App from './App';
 import reportWebVitals from './reportWebVitals';
 import './nativeSpeech';
+import { installAiConsentGate } from './aiConsent';
 import { installGlobalCrashReporting } from './crashReport';
 installGlobalCrashReporting();
 
@@ -44,6 +45,8 @@ if (IS_NATIVE_APP) {
     }
     return origFetch(input, init);
   };
+  // Ask permission before any student data is sent to a third-party AI.
+  installAiConsentGate();
 }
 
 const root = ReactDOM.createRoot(document.getElementById('root'));

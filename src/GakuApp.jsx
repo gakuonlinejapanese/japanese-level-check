@@ -8,6 +8,8 @@ import HanziWriter from "hanzi-writer";
 import { reportClientCrash } from "./crashReport";
 import { isAndroidNative, nativeSpeak, nativeStop } from "./nativeTts";
 import { fz, TEXT_SIZES, getSavedTextSize, applyTextSize } from "./textSize";
+import { ensureAiConsent, isAiGateActive, openAiSettings, setAiConsentLang } from "./aiConsent";
+import AI_CONSENT_TEXT from "./aiConsentText";
 
 // True inside the iOS/Android store apps (Capacitor shell). Also forceable with ?store=1 for previews.
 // Store builds never show prices, purchase buttons, or links to outside purchase/lesson pages.
@@ -12922,7 +12924,7 @@ function splitKeys(obj) {
 
 async function fetchTranslationBatch(keyValueObj, lang, attempt = 0) {
   const keyList = Object.keys(keyValueObj).map(k => `${k}: ${keyValueObj[k]}`).join("\n");
-  const res = await fetch("/api/claude", {
+  const res = await fetch("/api/claude", { aiNoUserData: true,
     method:"POST", headers:{"Content-Type":"application/json"},
     body: JSON.stringify({
       model:"claude-sonnet-4-20250514", max_tokens:6000,
@@ -13308,7 +13310,7 @@ async function repairMissingMeanings(userId) {
       const chunk = targets.slice(i, i + 15);
       const list = chunk.map((c, n) => `${n + 1}. ${c.word}${c.reading ? ` (${c.reading})` : ""}`).join("\n");
       try {
-        const res = await fetch("/api/claude", {
+        const res = await fetch("/api/claude", { aiBackground: true,
           method: "POST", headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ provider: "fast", max_tokens: 1800, messages: [{ role: "user", content:
             `For each numbered Japanese word or grammar pattern below, write a short, clear meaning in ${lang} (max 15 words each). Respond ONLY with a raw JSON array of strings, in the same order and with the same number of items as the list. No markdown, no extra text.\n\n${list}` }] }),
@@ -13707,7 +13709,7 @@ async function repairVocabReadings(force = false) {
       const prompt = `You are an expert Japanese lexicographer. For each numbered entry give the ONE correct reading of the WORD, in HIRAGANA, exactly as a standard dictionary (大辞林 / 広辞苑) gives it.\n\nChoose correctly between 音読み (on'yomi) and 訓読み (kun'yomi) for THIS word: most compounds of 2+ kanji use 音読み (勉強=べんきょう, 電話=でんわ), words written with okurigana use 訓読み (食べる=たべる, 大きい=おおきい, 思い出す=おもいだす), and mixed or special readings (重箱読み・湯桶読み・熟字訓・当て字) must follow the dictionary (今日=きょう, 大人=おとな, 景色=けしき, 一人=ひとり, 二十歳=はたち, 場所=ばしょ, 本棚=ほんだな). When a word has several readings, use the meaning and example sentence to pick the right one (e.g. 生物, 人気, 上手, 一日, 大事, 行った).\n\nWrite the reading of the WHOLE word, including its okurigana and any kana already in the word (お願い=おねがい). If an entry already has a "current" reading that is correct for this word and meaning, return it unchanged. Output hiragana only — never romaji, katakana, kanji, spaces or explanations.\n\nOutput ONLY lines in the form number=reading, one per entry:\n\n${list}`;
       let fixes = null;
       try {
-        const res = await fetch("/api/claude", {
+        const res = await fetch("/api/claude", { aiBackground: true,
           method: "POST", headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ provider: "content", max_tokens: 700, messages: [{ role: "user", content: prompt }] }),
         });
@@ -13947,7 +13949,7 @@ function WordDetailCard({ card: cardProp, onSave, onBack, form, prefLang, onRevi
         const userPrompt = hasExample && !cardProp.example_translated
           ? `For the Japanese word "${cardProp.word}" (reading: "${cardProp.reading || cardProp.word}"), fill in the missing fields.\nThe example sentence already exists: "${cardProp.example}"\nReturn a JSON object with these fields:\n- meaning: ${cardProp.meaning ? `"${cardProp.meaning}"` : `translation in ${lang}`}\n- meaningNative: ${cardProp.meaningNative ? `"${cardProp.meaningNative}"` : "simple Japanese definition"}\n- example: "${cardProp.example}"\n- reading_example: romaji reading of the above example sentence\n- example_translated: translation of the above example sentence into ${lang} (REQUIRED - must not be empty)\n- tip: usage tip in ${lang}\nOnly output the JSON object, no markdown, no backticks.`
           : `Fill in the missing fields for this Japanese word: "${cardProp.word}" (reading: "${cardProp.reading || cardProp.word}").\nReturn a JSON object with these fields:\n- meaning: translation in ${lang}\n- meaningNative: simple Japanese definition (e.g.「食べ物を料理すること」)\n- example: natural Japanese example sentence\n- reading_example: romaji reading of the example sentence\n- example_translated: translation of example in ${lang} (REQUIRED - must not be empty)\n- tip: usage tip in ${lang}\nOnly output the JSON object.`;
-        const res = await fetch("/api/claude", {
+        const res = await fetch("/api/claude", { aiBackground: true,
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -14412,7 +14414,7 @@ function FlashcardView({ form, onBack, focusWord }) {
     setFillingCard(true);
     (async () => {
       try {
-        const res = await fetch("/api/claude", {
+        const res = await fetch("/api/claude", { aiBackground: true,
           method:"POST", headers:{"Content-Type":"application/json"},
           body: JSON.stringify({ max_tokens:300, messages:[
             { role:"system", content:"You are a Japanese dictionary. Respond ONLY with raw JSON, no markdown, no backticks." },
@@ -15167,6 +15169,7 @@ function VocabBuilder({ form, helpAuto = true }) {
 
   const findWords = async (retryCount = 0) => {
     if (!search.trim()) return;
+    if (!(await ensureAiConsent())) return;
     lsSetScoped("gaku_hint_vocab_search", "1"); // the first-time hint bubble has done its job
     setLoading(true);
     setFindError("");
@@ -18404,7 +18407,7 @@ async function translateMilestonesAI(milestones, lang) {
   const cacheKey = `${lang}:${milestones.join("|")}`;
   if (MILESTONE_TRANS_CACHE[cacheKey]) return MILESTONE_TRANS_CACHE[cacheKey];
   try {
-    const res = await fetch("/api/claude", {
+    const res = await fetch("/api/claude", { aiBackground: true,
       method:"POST", headers:{"Content-Type":"application/json"},
       body: JSON.stringify({
         model:"claude-sonnet-4-20250514", max_tokens:800,
@@ -20612,6 +20615,7 @@ function TextSizeButtons() {
 function Dashboard({ form, onEdit, onLevelUp, onSetWeek, onLogout, onDeleteAccount, deleteAccountBusy, userId, streakDays, daysUntilTrialEnds, tutorialGraceDaysLeft, isTrialAccount, isGakuStudent, onCompleteProfile, readerInstalled, isGuest, onUpgrade, onShowPlans }) {
   const [themeMode, setThemeMode] = useState(getSavedTheme);
   const T = useUITranslations(form?.preferredLang || "English");
+  setAiConsentLang(form?.preferredLang || "English");
   // GAKU Reader promo card: shown on desktop Chrome/Edge to accounts that have
   // never used the extension (server says readerInstalled=false); dismissible
   // for 5 days. Reader is the tool students actually open daily, so this is
@@ -21209,6 +21213,9 @@ function Dashboard({ form, onEdit, onLevelUp, onSetWeek, onLogout, onDeleteAccou
             <button onClick={onLogout} style={{ ...S.btn, padding:"8px 14px", background:C.card, color:"#94a3b8", border:`1px solid ${C.border}`, fontSize:fz(12) }}>
               {T.logOut || "Log Out"}
             </button>
+          )}
+          {isAiGateActive() && (
+            <button onClick={openAiSettings} style={{ ...S.btn, padding:"8px 14px", background:C.card, color:"#94a3b8", border:`1px solid ${C.border}`, fontSize:fz(12) }}>{"\uD83D\uDD12"} {(AI_CONSENT_TEXT[form?.preferredLang] || AI_CONSENT_TEXT.English).button}</button>
           )}
           {onDeleteAccount && (
             <button onClick={onDeleteAccount} disabled={deleteAccountBusy} style={{ ...S.btn, padding:"8px 14px", background:"rgba(248,113,113,0.08)", color:"#f87171", border:"1px solid rgba(248,113,113,0.3)", fontSize:fz(12), opacity:deleteAccountBusy?0.6:1 }}>
