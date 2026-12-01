@@ -38,10 +38,12 @@ export default function StorePlans({ T, userId, onPurchased }) {
     </div>
   );
 
-  const label = (type) => (
-    type === 'MONTHLY' ? (T?.storeMonthly || 'Monthly')
-    : type === 'THREE_MONTH' ? (T?.store3Months || '3 months')
-    : type === 'SIX_MONTH' ? (T?.store6Months || '6 months') : ''
+  // Each plan shows its title, billed price (most prominent), length and what it includes (App Review 3.1.2(c)).
+  const plan = (type) => (
+    type === 'MONTHLY' ? { name: 'GAKU Master Monthly', per: T?.storePer1 || '/ 1 month', access: T?.storeAccess1 || 'Full access to all GAKU Master features for 1 month' }
+    : type === 'THREE_MONTH' ? { name: 'GAKU Master 3 Months', per: T?.storePer3 || '/ 3 months', access: T?.storeAccess3 || 'Full access to all GAKU Master features for 3 months' }
+    : type === 'SIX_MONTH' ? { name: 'GAKU Master 6 Months', per: T?.storePer6 || '/ 6 months', access: T?.storeAccess6 || 'Full access to all GAKU Master features for 6 months' }
+    : { name: 'GAKU Master', per: '', access: '' }
   );
 
   const buy = async (p) => {
@@ -67,17 +69,25 @@ export default function StorePlans({ T, userId, onPurchased }) {
   return (
     <div style={{ margin: '0 0 18px' }}>
       <p style={{ color: '#f1f5f9', fontSize: 14, fontWeight: 800, margin: '0 0 10px' }}>{T?.storePlansTitle || 'Choose a plan to keep learning'}</p>
-      <div style={{ margin: '0 0 12px', padding: '10px 12px', borderRadius: 10, background: 'rgba(148,163,184,0.12)' }}>
+      <p style={{ color: '#e2e8f0', fontSize: 12.5, lineHeight: 1.6, margin: '0 0 12px' }}>
+        {T?.storeFreeNote || 'New users get full access free for 7 days, plus a one-time 7-day bonus period. After that, a subscription is required to keep using GAKU Master.'}
+      </p>
+      <div style={{ margin: '0 0 12px', textAlign: 'left', padding: '10px 12px', borderRadius: 10, background: 'rgba(148,163,184,0.12)' }}>
         <p style={{ color: '#e2e8f0', fontSize: 12.5, fontWeight: 800, margin: '0 0 6px' }}>{T?.storeIncludesTitle || 'Included with your subscription'}</p>
-        {(T?.storeIncludesList || 'Personalized weekly study plan\nVocabulary lists with real example sentences\nConversation Practice with speech recognition\nPronunciation Practice\nWriting practice and JLPT study materials').split('\n').map((line, i) => (
+        {(T?.storeIncludesList || 'Personalized weekly study plan\nConversation Practice\nCreate From Content\nVocabulary Builder with readings and example sentences\nPronunciation Practice and Writing Practice\nFurigana, romaji, and translation help').split('\n').map((line, i) => (
           <p key={i} style={{ color: '#cbd5e1', fontSize: 12, lineHeight: 1.6, margin: '0 0 2px' }}>{'✓ '}{line}</p>
         ))}
+        <p style={{ color: '#94a3b8', fontSize: 11.5, lineHeight: 1.6, margin: '6px 0 0' }}>{T?.storeAllPlansNote || 'All plans include the same features. Only the length and price differ.'}</p>
       </div>
       {pkgs.map((p) => (
         <button key={p.id} onClick={() => buy(p)} disabled={!!busy}
-          style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', padding: '12px 14px', margin: '0 0 8px', borderRadius: 10, border: 'none', background: 'linear-gradient(135deg,#7c3aed,#a855f7)', color: '#fff', fontWeight: 800, fontSize: 14, cursor: 'pointer', opacity: busy && busy !== p.id ? 0.6 : 1 }}>
-          <span>{busy === p.id ? '\u2026' : label(p.type)}</span>
-          <span>{p.priceString}</span>
+          style={{ display: 'block', width: '100%', textAlign: 'left', padding: '12px 14px', margin: '0 0 8px', borderRadius: 10, border: 'none', background: 'linear-gradient(135deg,#6d28d9,#7e22ce)', color: '#fff', cursor: 'pointer', opacity: busy && busy !== p.id ? 0.6 : 1 }}>
+          <span style={{ display: 'block', fontSize: 13.5, fontWeight: 800 }}>{plan(p.type).name}</span>
+          <span style={{ display: 'block', margin: '3px 0' }}>
+            <span style={{ fontSize: 24, fontWeight: 900 }}>{busy === p.id ? '\u2026' : p.priceString}</span>
+            <span style={{ fontSize: 13, fontWeight: 700 }}>{' '}{plan(p.type).per}</span>
+          </span>
+          <span style={{ display: 'block', fontSize: 11.5, lineHeight: 1.5 }}>{plan(p.type).access}</span>
         </button>
       ))}
       <button onClick={restore} disabled={!!busy}

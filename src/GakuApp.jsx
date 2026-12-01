@@ -11,7 +11,17 @@ const IS_STORE_APP = (() => {
   try {
     if (typeof window === "undefined") return false;
     if (window.Capacitor && typeof window.Capacitor.isNativePlatform === "function" && window.Capacitor.isNativePlatform()) return true;
-    return new URLSearchParams(window.location.search).get("store") === "1";
+    return ["1", "ios"].includes(new URLSearchParams(window.location.search).get("store"));
+  } catch { return false; }
+})();
+// True only in the iOS store app (?store=ios previews it in a browser). The iOS app offers no invitation-code
+// entry or request (App Store 3.1.1); students who already redeemed a code keep access via the server flag.
+const IS_IOS_APP = (() => {
+  try {
+    if (typeof window === "undefined") return false;
+    const c = window.Capacitor;
+    if (c && typeof c.isNativePlatform === "function" && c.isNativePlatform()) return c.getPlatform() === "ios";
+    return new URLSearchParams(window.location.search).get("store") === "ios";
   } catch { return false; }
 })();
 // Store apps must not point students to other browsers/platforms (App Store 2.3.10), so the
@@ -1615,7 +1625,15 @@ const UI_TRANSLATIONS = {
     paywallRenewNote: "Plans renew automatically at the price shown until cancelled. Payments on the web are processed securely by Stripe. Links to outside websites open in a new tab; those sites are independent and not affiliated with GAKU.",
     storePlansTitle: "Choose a plan to keep learning",
     storeIncludesTitle: "Included with your subscription",
-    storeIncludesList: "Personalized weekly study plan\nVocabulary lists with real example sentences\nConversation Practice with speech recognition\nPronunciation Practice\nWriting practice and JLPT study materials",
+    storeFreeNote: "New users get full access free for 7 days, plus a one-time 7-day bonus period. After that, a subscription is required to keep using GAKU Master.",
+    storeAllPlansNote: "All plans include the same features. Only the length and price differ.",
+    storePer1: "/ 1 month",
+    storePer3: "/ 3 months",
+    storePer6: "/ 6 months",
+    storeAccess1: "Full access to all GAKU Master features for 1 month",
+    storeAccess3: "Full access to all GAKU Master features for 3 months",
+    storeAccess6: "Full access to all GAKU Master features for 6 months",
+    storeIncludesList: "Personalized weekly study plan\nConversation Practice\nCreate From Content\nVocabulary Builder with readings and example sentences\nPronunciation Practice and Writing Practice\nFurigana, romaji, and translation help",
     storeMonthly: "Monthly",
     store3Months: "3 months",
     store6Months: "6 months",
@@ -2223,7 +2241,15 @@ const UI_TRANSLATIONS = {
     paywallRenewNote: "Les abonnements se renouvellent automatiquement au prix affiché jusqu'à leur résiliation. Les paiements sur le web sont traités de manière sécurisée par Stripe. Les liens vers des sites externes s'ouvrent dans un nouvel onglet ; ces sites sont indépendants et non affiliés à GAKU.",
     storePlansTitle: "Choisissez un abonnement pour continuer à apprendre",
     storeIncludesTitle: "Inclus dans votre abonnement",
-    storeIncludesList: "Programme d'étude hebdomadaire personnalisé\nListes de vocabulaire avec de vraies phrases d'exemple\nPratique de la conversation avec reconnaissance vocale\nPratique de la prononciation\nExercices d'écriture et supports d'étude JLPT",
+    storeFreeNote: "Les nouveaux utilisateurs ont un accès complet gratuit pendant 7 jours, plus une période bonus unique de 7 jours. Ensuite, un abonnement est nécessaire pour continuer à utiliser GAKU Master.",
+    storeAllPlansNote: "Tous les abonnements incluent les mêmes fonctionnalités. Seuls la durée et le prix diffèrent.",
+    storePer1: "/ 1 mois",
+    storePer3: "/ 3 mois",
+    storePer6: "/ 6 mois",
+    storeAccess1: "Accès complet à toutes les fonctionnalités de GAKU Master pendant 1 mois",
+    storeAccess3: "Accès complet à toutes les fonctionnalités de GAKU Master pendant 3 mois",
+    storeAccess6: "Accès complet à toutes les fonctionnalités de GAKU Master pendant 6 mois",
+    storeIncludesList: "Programme d'étude hebdomadaire personnalisé\nPratique de la conversation\nCréation d'exercices à partir de vos contenus\nConstructeur de vocabulaire avec lectures et phrases d'exemple\nPratique de la prononciation et de l'écriture\nAide : furigana, rōmaji et traduction",
     storeMonthly: "Mensuel",
     store3Months: "3 mois",
     store6Months: "6 mois",
@@ -2875,7 +2901,15 @@ const UI_TRANSLATIONS = {
     paywallRenewNote: "Los planes se renuevan automáticamente al precio indicado hasta que se cancelen. Los pagos en la web los procesa de forma segura Stripe. Los enlaces a sitios externos se abren en una pestaña nueva; esos sitios son independientes y no están afiliados a GAKU.",
     storePlansTitle: "Elige un plan para seguir aprendiendo",
     storeIncludesTitle: "Incluido en tu suscripción",
-    storeIncludesList: "Plan de estudio semanal personalizado\nListas de vocabulario con frases de ejemplo reales\nPráctica de conversación con reconocimiento de voz\nPráctica de pronunciación\nPráctica de escritura y materiales de estudio del JLPT",
+    storeFreeNote: "Los usuarios nuevos tienen acceso completo gratis durante 7 días, más un periodo extra único de 7 días. Después se necesita una suscripción para seguir usando GAKU Master.",
+    storeAllPlansNote: "Todos los planes incluyen las mismas funciones. Solo cambian la duración y el precio.",
+    storePer1: "/ 1 mes",
+    storePer3: "/ 3 meses",
+    storePer6: "/ 6 meses",
+    storeAccess1: "Acceso completo a todas las funciones de GAKU Master durante 1 mes",
+    storeAccess3: "Acceso completo a todas las funciones de GAKU Master durante 3 meses",
+    storeAccess6: "Acceso completo a todas las funciones de GAKU Master durante 6 meses",
+    storeIncludesList: "Plan de estudio semanal personalizado\nPráctica de conversación\nActividades creadas a partir de tu contenido\nCreador de vocabulario con lecturas y frases de ejemplo\nPráctica de pronunciación y escritura\nAyuda con furigana, romaji y traducción",
     storeMonthly: "Mensual",
     store3Months: "3 meses",
     store6Months: "6 meses",
@@ -3527,7 +3561,15 @@ const UI_TRANSLATIONS = {
     paywallRenewNote: "Os planos são renovados automaticamente pelo preço exibido até o cancelamento. Os pagamentos na web são processados com segurança pelo Stripe. Os links para sites externos abrem em uma nova aba; esses sites são independentes e não afiliados ao GAKU.",
     storePlansTitle: "Escolha um plano para continuar aprendendo",
     storeIncludesTitle: "Incluído na sua assinatura",
-    storeIncludesList: "Plano de estudo semanal personalizado\nListas de vocabulário com frases de exemplo reais\nPrática de conversação com reconhecimento de voz\nPrática de pronúncia\nPrática de escrita e materiais de estudo do JLPT",
+    storeFreeNote: "Novos usuários têm acesso completo grátis por 7 dias, mais um período bônus único de 7 dias. Depois disso, é necessária uma assinatura para continuar usando o GAKU Master.",
+    storeAllPlansNote: "Todos os planos incluem os mesmos recursos. Só mudam a duração e o preço.",
+    storePer1: "/ 1 mês",
+    storePer3: "/ 3 meses",
+    storePer6: "/ 6 meses",
+    storeAccess1: "Acesso completo a todos os recursos do GAKU Master por 1 mês",
+    storeAccess3: "Acesso completo a todos os recursos do GAKU Master por 3 meses",
+    storeAccess6: "Acesso completo a todos os recursos do GAKU Master por 6 meses",
+    storeIncludesList: "Plano de estudo semanal personalizado\nPrática de conversação\nAtividades criadas a partir do seu conteúdo\nConstrutor de vocabulário com leituras e frases de exemplo\nPrática de pronúncia e de escrita\nAjuda com furigana, romaji e tradução",
     storeMonthly: "Mensal",
     store3Months: "3 meses",
     store6Months: "6 meses",
@@ -4179,7 +4221,15 @@ const UI_TRANSLATIONS = {
     paywallRenewNote: "Tarife verlängern sich automatisch zum angezeigten Preis, bis sie gekündigt werden. Zahlungen im Web werden sicher von Stripe abgewickelt. Links zu externen Websites öffnen sich in einem neuen Tab; diese Seiten sind unabhängig und nicht mit GAKU verbunden.",
     storePlansTitle: "Wähle einen Tarif, um weiterzulernen",
     storeIncludesTitle: "In deinem Abo enthalten",
-    storeIncludesList: "Persönlicher wöchentlicher Lernplan\nVokabellisten mit echten Beispielsätzen\nKonversationsübung mit Spracherkennung\nAussprachetraining\nSchreibübungen und JLPT-Lernmaterialien",
+    storeFreeNote: "Neue Nutzer erhalten 7 Tage lang kostenlos vollen Zugriff und einmalig 7 Bonustage. Danach ist ein Abo erforderlich, um GAKU Master weiter zu nutzen.",
+    storeAllPlansNote: "Alle Tarife enthalten dieselben Funktionen. Nur Laufzeit und Preis unterscheiden sich.",
+    storePer1: "/ 1 Monat",
+    storePer3: "/ 3 Monate",
+    storePer6: "/ 6 Monate",
+    storeAccess1: "Voller Zugriff auf alle Funktionen von GAKU Master für 1 Monat",
+    storeAccess3: "Voller Zugriff auf alle Funktionen von GAKU Master für 3 Monate",
+    storeAccess6: "Voller Zugriff auf alle Funktionen von GAKU Master für 6 Monate",
+    storeIncludesList: "Persönlicher wöchentlicher Lernplan\nKonversationsübung\nÜbungen aus eigenen Inhalten\nVokabeltrainer mit Lesungen und Beispielsätzen\nAussprache- und Schreibübungen\nHilfe mit Furigana, Romaji und Übersetzung",
     storeMonthly: "Monatlich",
     store3Months: "3 Monate",
     store6Months: "6 Monate",
@@ -4831,7 +4881,15 @@ const UI_TRANSLATIONS = {
     paywallRenewNote: "I piani si rinnovano automaticamente al prezzo indicato fino alla cancellazione. I pagamenti sul web sono elaborati in modo sicuro da Stripe. I link a siti esterni si aprono in una nuova scheda; tali siti sono indipendenti e non affiliati a GAKU.",
     storePlansTitle: "Scegli un piano per continuare a imparare",
     storeIncludesTitle: "Incluso nel tuo abbonamento",
-    storeIncludesList: "Piano di studio settimanale personalizzato\nListe di vocaboli con frasi di esempio reali\nPratica di conversazione con riconoscimento vocale\nPratica di pronuncia\nEsercizi di scrittura e materiali di studio JLPT",
+    storeFreeNote: "I nuovi utenti hanno accesso completo gratuito per 7 giorni, più un periodo bonus unico di 7 giorni. In seguito serve un abbonamento per continuare a usare GAKU Master.",
+    storeAllPlansNote: "Tutti i piani includono le stesse funzioni. Cambiano solo durata e prezzo.",
+    storePer1: "/ 1 mese",
+    storePer3: "/ 3 mesi",
+    storePer6: "/ 6 mesi",
+    storeAccess1: "Accesso completo a tutte le funzioni di GAKU Master per 1 mese",
+    storeAccess3: "Accesso completo a tutte le funzioni di GAKU Master per 3 mesi",
+    storeAccess6: "Accesso completo a tutte le funzioni di GAKU Master per 6 mesi",
+    storeIncludesList: "Piano di studio settimanale personalizzato\nPratica di conversazione\nAttività create dai tuoi contenuti\nCreatore di vocabolario con letture e frasi di esempio\nPratica di pronuncia e di scrittura\nAiuto con furigana, romaji e traduzione",
     storeMonthly: "Mensile",
     store3Months: "3 mesi",
     store6Months: "6 mesi",
@@ -5483,7 +5541,15 @@ const UI_TRANSLATIONS = {
     paywallRenewNote: "套餐将按所示价格自动续订,直至取消。网页端的付款由 Stripe 安全处理。外部网站的链接会在新标签页中打开;这些网站相互独立,与 GAKU 无关联。",
     storePlansTitle: "选择一个套餐,继续学习",
     storeIncludesTitle: "订阅包含的内容",
-    storeIncludesList: "个性化每周学习计划\n带真实例句的词汇表\n带语音识别的会话练习\n发音练习\n写作练习和 JLPT 学习资料",
+    storeFreeNote: "新用户可免费使用全部功能 7 天,并有一次性的 7 天奖励期。之后需要订阅才能继续使用 GAKU Master。",
+    storeAllPlansNote: "所有套餐包含的功能相同,仅时长和价格不同。",
+    storePer1: "/ 1 个月",
+    storePer3: "/ 3 个月",
+    storePer6: "/ 6 个月",
+    storeAccess1: "1 个月内可使用 GAKU Master 的全部功能",
+    storeAccess3: "3 个月内可使用 GAKU Master 的全部功能",
+    storeAccess6: "6 个月内可使用 GAKU Master 的全部功能",
+    storeIncludesList: "个性化每周学习计划\n会话练习\n用你的内容生成练习\n单词本(含读音和例句)\n发音练习和写作练习\n假名注音、罗马字和翻译辅助",
     storeMonthly: "按月",
     store3Months: "3个月",
     store6Months: "6个月",
@@ -6135,7 +6201,15 @@ const UI_TRANSLATIONS = {
     paywallRenewNote: "方案會依所示價格自動續訂,直到取消為止。網頁上的付款由 Stripe 安全處理。外部網站的連結會在新分頁中開啟;這些網站各自獨立,與 GAKU 無關聯。",
     storePlansTitle: "選擇方案,繼續學習",
     storeIncludesTitle: "訂閱包含的內容",
-    storeIncludesList: "個人化每週學習計畫\n附真實例句的詞彙表\n附語音辨識的會話練習\n發音練習\n寫作練習與 JLPT 學習資料",
+    storeFreeNote: "新使用者可免費使用全部功能 7 天,並有一次性的 7 天獎勵期。之後需要訂閱才能繼續使用 GAKU Master。",
+    storeAllPlansNote: "所有方案包含的功能相同,僅期間和價格不同。",
+    storePer1: "/ 1 個月",
+    storePer3: "/ 3 個月",
+    storePer6: "/ 6 個月",
+    storeAccess1: "1 個月內可使用 GAKU Master 的全部功能",
+    storeAccess3: "3 個月內可使用 GAKU Master 的全部功能",
+    storeAccess6: "6 個月內可使用 GAKU Master 的全部功能",
+    storeIncludesList: "個人化每週學習計畫\n會話練習\n用你的內容製作練習\n單字本(含讀音和例句)\n發音練習和寫作練習\n假名注音、羅馬字和翻譯輔助",
     storeMonthly: "按月",
     store3Months: "3個月",
     store6Months: "6個月",
@@ -6787,7 +6861,15 @@ const UI_TRANSLATIONS = {
     paywallRenewNote: "플랜은 취소하기 전까지 표시된 가격으로 자동 갱신됩니다. 웹에서의 결제는 Stripe가 안전하게 처리합니다. 외부 웹사이트 링크는 새 탭에서 열리며, 해당 사이트들은 독립적이고 GAKU와 제휴 관계가 아닙니다.",
     storePlansTitle: "계속 학습할 플랜을 선택하세요",
     storeIncludesTitle: "구독에 포함된 내용",
-    storeIncludesList: "맞춤형 주간 학습 계획\n실제 예문이 있는 단어 목록\n음성 인식 회화 연습\n발음 연습\n쓰기 연습 및 JLPT 학습 자료",
+    storeFreeNote: "신규 사용자는 7일간 모든 기능을 무료로 이용하고, 1회에 한해 7일 보너스 기간이 추가됩니다. 이후 GAKU Master를 계속 이용하려면 구독이 필요합니다.",
+    storeAllPlansNote: "모든 플랜의 기능은 같습니다. 기간과 가격만 다릅니다.",
+    storePer1: "/ 1개월",
+    storePer3: "/ 3개월",
+    storePer6: "/ 6개월",
+    storeAccess1: "1개월 동안 GAKU Master의 모든 기능 이용",
+    storeAccess3: "3개월 동안 GAKU Master의 모든 기능 이용",
+    storeAccess6: "6개월 동안 GAKU Master의 모든 기능 이용",
+    storeIncludesList: "맞춤형 주간 학습 계획\n회화 연습\n내 콘텐츠로 학습 활동 만들기\n읽기와 예문이 있는 단어장\n발음 연습 및 쓰기 연습\n후리가나, 로마자, 번역 도움",
     storeMonthly: "월간",
     store3Months: "3개월",
     store6Months: "6개월",
@@ -7439,7 +7521,15 @@ const UI_TRANSLATIONS = {
     paywallRenewNote: "แพ็กเกจจะต่ออายุอัตโนมัติตามราคาที่แสดงจนกว่าจะยกเลิก การชำระเงินบนเว็บดำเนินการอย่างปลอดภัยโดย Stripe ลิงก์ไปยังเว็บไซต์ภายนอกจะเปิดในแท็บใหม่ เว็บไซต์เหล่านั้นเป็นอิสระและไม่เกี่ยวข้องกับ GAKU",
     storePlansTitle: "เลือกแพ็กเกจเพื่อเรียนต่อ",
     storeIncludesTitle: "สิ่งที่รวมอยู่ในการสมัครสมาชิก",
-    storeIncludesList: "แผนการเรียนรายสัปดาห์ที่ปรับให้เหมาะกับคุณ\nรายการคำศัพท์พร้อมประโยคตัวอย่างจริง\nฝึกสนทนาพร้อมระบบจดจำเสียงพูด\nฝึกการออกเสียง\nฝึกเขียนและสื่อการเรียน JLPT",
+    storeFreeNote: "ผู้ใช้ใหม่ใช้ได้ทุกฟีเจอร์ฟรี 7 วัน พร้อมช่วงโบนัสครั้งเดียวอีก 7 วัน หลังจากนั้นต้องสมัครสมาชิกเพื่อใช้ GAKU Master ต่อ",
+    storeAllPlansNote: "ทุกแพ็กเกจมีฟีเจอร์เหมือนกัน ต่างกันเฉพาะระยะเวลาและราคา",
+    storePer1: "/ 1 เดือน",
+    storePer3: "/ 3 เดือน",
+    storePer6: "/ 6 เดือน",
+    storeAccess1: "ใช้ฟีเจอร์ทั้งหมดของ GAKU Master ได้ 1 เดือน",
+    storeAccess3: "ใช้ฟีเจอร์ทั้งหมดของ GAKU Master ได้ 3 เดือน",
+    storeAccess6: "ใช้ฟีเจอร์ทั้งหมดของ GAKU Master ได้ 6 เดือน",
+    storeIncludesList: "แผนการเรียนรายสัปดาห์ที่ปรับให้เหมาะกับคุณ\nฝึกสนทนา\nสร้างกิจกรรมจากเนื้อหาของคุณ\nคลังคำศัพท์พร้อมคำอ่านและประโยคตัวอย่าง\nฝึกการออกเสียงและฝึกเขียน\nตัวช่วยฟุริกานะ โรมาจิ และคำแปล",
     storeMonthly: "รายเดือน",
     store3Months: "3 เดือน",
     store6Months: "6 เดือน",
@@ -8091,7 +8181,15 @@ const UI_TRANSLATIONS = {
     paywallRenewNote: "Pelan diperbaharui secara automatik pada harga yang ditunjukkan sehingga dibatalkan. Pembayaran di web diproses dengan selamat oleh Stripe. Pautan ke laman web luar dibuka dalam tab baharu; laman web tersebut adalah bebas dan tidak berafiliasi dengan GAKU.",
     storePlansTitle: "Pilih pelan untuk terus belajar",
     storeIncludesTitle: "Termasuk dalam langganan anda",
-    storeIncludesList: "Pelan belajar mingguan yang diperibadikan\nSenarai perbendaharaan kata dengan ayat contoh sebenar\nLatihan perbualan dengan pengecaman suara\nLatihan sebutan\nLatihan menulis dan bahan belajar JLPT",
+    storeFreeNote: "Pengguna baharu mendapat akses penuh percuma selama 7 hari, serta tempoh bonus 7 hari sekali sahaja. Selepas itu, langganan diperlukan untuk terus menggunakan GAKU Master.",
+    storeAllPlansNote: "Semua pelan mempunyai ciri yang sama. Hanya tempoh dan harga yang berbeza.",
+    storePer1: "/ 1 bulan",
+    storePer3: "/ 3 bulan",
+    storePer6: "/ 6 bulan",
+    storeAccess1: "Akses penuh kepada semua ciri GAKU Master selama 1 bulan",
+    storeAccess3: "Akses penuh kepada semua ciri GAKU Master selama 3 bulan",
+    storeAccess6: "Akses penuh kepada semua ciri GAKU Master selama 6 bulan",
+    storeIncludesList: "Pelan belajar mingguan yang diperibadikan\nLatihan perbualan\nAktiviti daripada kandungan anda\nPembina perbendaharaan kata dengan bacaan dan ayat contoh\nLatihan sebutan dan latihan menulis\nBantuan furigana, romaji dan terjemahan",
     storeMonthly: "Bulanan",
     store3Months: "3 bulan",
     store6Months: "6 bulan",
@@ -8743,7 +8841,15 @@ const UI_TRANSLATIONS = {
     paywallRenewNote: "Paket diperpanjang otomatis dengan harga yang tertera hingga dibatalkan. Pembayaran di web diproses dengan aman oleh Stripe. Tautan ke situs luar dibuka di tab baru; situs-situs tersebut independen dan tidak berafiliasi dengan GAKU.",
     storePlansTitle: "Pilih paket untuk terus belajar",
     storeIncludesTitle: "Termasuk dalam langganan Anda",
-    storeIncludesList: "Rencana belajar mingguan yang dipersonalisasi\nDaftar kosakata dengan contoh kalimat nyata\nLatihan percakapan dengan pengenalan suara\nLatihan pelafalan\nLatihan menulis dan materi belajar JLPT",
+    storeFreeNote: "Pengguna baru mendapat akses penuh gratis selama 7 hari, ditambah masa bonus 7 hari satu kali. Setelah itu, diperlukan langganan untuk terus menggunakan GAKU Master.",
+    storeAllPlansNote: "Semua paket memiliki fitur yang sama. Hanya durasi dan harganya yang berbeda.",
+    storePer1: "/ 1 bulan",
+    storePer3: "/ 3 bulan",
+    storePer6: "/ 6 bulan",
+    storeAccess1: "Akses penuh ke semua fitur GAKU Master selama 1 bulan",
+    storeAccess3: "Akses penuh ke semua fitur GAKU Master selama 3 bulan",
+    storeAccess6: "Akses penuh ke semua fitur GAKU Master selama 6 bulan",
+    storeIncludesList: "Rencana belajar mingguan yang dipersonalisasi\nLatihan percakapan\nAktivitas dari konten Anda\nPembuat kosakata dengan cara baca dan contoh kalimat\nLatihan pelafalan dan latihan menulis\nBantuan furigana, romaji, dan terjemahan",
     storeMonthly: "Bulanan",
     store3Months: "3 bulan",
     store6Months: "6 bulan",
@@ -9395,7 +9501,15 @@ const UI_TRANSLATIONS = {
     paywallRenewNote: "Các gói tự động gia hạn theo mức giá hiển thị cho đến khi hủy. Thanh toán trên web được Stripe xử lý an toàn. Liên kết đến trang web bên ngoài sẽ mở trong tab mới; các trang đó độc lập và không liên kết với GAKU.",
     storePlansTitle: "Chọn gói để tiếp tục học",
     storeIncludesTitle: "Bao gồm trong gói đăng ký",
-    storeIncludesList: "Kế hoạch học hàng tuần được cá nhân hóa\nDanh sách từ vựng kèm câu ví dụ thực tế\nLuyện hội thoại với nhận dạng giọng nói\nLuyện phát âm\nLuyện viết và tài liệu học JLPT",
+    storeFreeNote: "Người dùng mới được dùng miễn phí toàn bộ tính năng trong 7 ngày, cộng thêm một lần 7 ngày thưởng. Sau đó cần đăng ký gói để tiếp tục sử dụng GAKU Master.",
+    storeAllPlansNote: "Các gói có tính năng giống nhau, chỉ khác thời hạn và giá.",
+    storePer1: "/ 1 tháng",
+    storePer3: "/ 3 tháng",
+    storePer6: "/ 6 tháng",
+    storeAccess1: "Dùng toàn bộ tính năng của GAKU Master trong 1 tháng",
+    storeAccess3: "Dùng toàn bộ tính năng của GAKU Master trong 3 tháng",
+    storeAccess6: "Dùng toàn bộ tính năng của GAKU Master trong 6 tháng",
+    storeIncludesList: "Kế hoạch học hàng tuần được cá nhân hóa\nLuyện hội thoại\nTạo bài luyện từ nội dung của bạn\nSổ từ vựng kèm cách đọc và câu ví dụ\nLuyện phát âm và luyện viết\nHỗ trợ furigana, romaji và bản dịch",
     storeMonthly: "Hàng tháng",
     store3Months: "3 tháng",
     store6Months: "6 tháng",
@@ -10047,7 +10161,15 @@ const UI_TRANSLATIONS = {
     paywallRenewNote: "प्लान रद्द किए जाने तक दिखाई गई कीमत पर अपने-आप नवीनीकृत होते हैं। वेब पर भुगतान Stripe द्वारा सुरक्षित रूप से प्रोसेस किए जाते हैं। बाहरी वेबसाइटों के लिंक नए टैब में खुलते हैं; वे साइटें स्वतंत्र हैं और GAKU से संबद्ध नहीं हैं।",
     storePlansTitle: "सीखना जारी रखने के लिए प्लान चुनें",
     storeIncludesTitle: "आपकी सदस्यता में शामिल",
-    storeIncludesList: "व्यक्तिगत साप्ताहिक अध्ययन योजना\nवास्तविक उदाहरण वाक्यों के साथ शब्दावली सूचियाँ\nवॉइस रिकग्निशन के साथ बातचीत का अभ्यास\nउच्चारण अभ्यास\nलेखन अभ्यास और JLPT अध्ययन सामग्री",
+    storeFreeNote: "नए उपयोगकर्ताओं को 7 दिन तक सभी सुविधाएँ मुफ़्त मिलती हैं, साथ में एक बार 7 दिन की बोनस अवधि। उसके बाद GAKU Master का उपयोग जारी रखने के लिए सदस्यता ज़रूरी है।",
+    storeAllPlansNote: "सभी प्लान में सुविधाएँ एक जैसी हैं। केवल अवधि और कीमत अलग हैं।",
+    storePer1: "/ 1 महीना",
+    storePer3: "/ 3 महीने",
+    storePer6: "/ 6 महीने",
+    storeAccess1: "1 महीने के लिए GAKU Master की सभी सुविधाओं का उपयोग",
+    storeAccess3: "3 महीने के लिए GAKU Master की सभी सुविधाओं का उपयोग",
+    storeAccess6: "6 महीने के लिए GAKU Master की सभी सुविधाओं का उपयोग",
+    storeIncludesList: "व्यक्तिगत साप्ताहिक अध्ययन योजना\nबातचीत का अभ्यास\nआपकी सामग्री से अभ्यास\nउच्चारण-पठन और उदाहरण वाक्यों वाली शब्दावली\nउच्चारण और लेखन अभ्यास\nफ़ुरिगाना, रोमाजी और अनुवाद सहायता",
     storeMonthly: "मासिक",
     store3Months: "3 महीने",
     store6Months: "6 महीने",
@@ -10699,7 +10821,15 @@ const UI_TRANSLATIONS = {
     paywallRenewNote: "プランは、解約するまで表示された価格で自動更新されます。Web上での支払いはStripeが安全に処理します。外部サイトへのリンクは新しいタブで開きます。それらのサイトは独立しており、GAKUとは提携していません。",
     storePlansTitle: "学習を続けるプランを選んでください",
     storeIncludesTitle: "サブスクリプションに含まれる内容",
-    storeIncludesList: "あなた専用の週間学習プラン\n実際の例文つき単語リスト\n音声認識つき会話練習\n発音練習\nライティング練習とJLPT学習教材",
+    storeFreeNote: "新規ユーザーは7日間すべての機能を無料で利用でき、さらに1回限りの7日間ボーナス期間があります。その後もGAKU Masterを使い続けるには、サブスクリプションが必要です。",
+    storeAllPlansNote: "どのプランも利用できる機能は同じです。期間と価格だけが異なります。",
+    storePer1: "/ 1か月",
+    storePer3: "/ 3か月",
+    storePer6: "/ 6か月",
+    storeAccess1: "1か月間、GAKU Masterの全機能を利用できます",
+    storeAccess3: "3か月間、GAKU Masterの全機能を利用できます",
+    storeAccess6: "6か月間、GAKU Masterの全機能を利用できます",
+    storeIncludesList: "あなた専用の週間学習プラン\n会話練習\n好きな文章から練習問題を作成\n読み方と例文つきの単語帳\n発音練習とライティング練習\nふりがな・ローマ字・翻訳のサポート",
     storeMonthly: "月額",
     store3Months: "3か月",
     store6Months: "6か月",
@@ -11351,7 +11481,15 @@ const UI_TRANSLATIONS = {
     paywallRenewNote: "Planlar, iptal edilene kadar gösterilen fiyattan otomatik olarak yenilenir. Web'deki ödemeler Stripe tarafından güvenli şekilde işlenir. Dış sitelere giden bağlantılar yeni sekmede açılır; bu siteler bağımsızdır ve GAKU ile bağlantılı değildir.",
     storePlansTitle: "Öğrenmeye devam etmek için bir plan seçin",
     storeIncludesTitle: "Aboneliğinize dahil olanlar",
-    storeIncludesList: "Kişiselleştirilmiş haftalık çalışma planı\nGerçek örnek cümleli kelime listeleri\nKonuşma tanıma ile konuşma pratiği\nTelaffuz pratiği\nYazma pratiği ve JLPT çalışma materyalleri",
+    storeFreeNote: "Yeni kullanıcılar 7 gün boyunca tüm özelliklere ücretsiz erişir; ayrıca bir defalık 7 günlük bonus süre vardır. Sonrasında GAKU Master'ı kullanmaya devam etmek için abonelik gerekir.",
+    storeAllPlansNote: "Tüm planlar aynı özellikleri içerir. Yalnızca süre ve fiyat farklıdır.",
+    storePer1: "/ 1 ay",
+    storePer3: "/ 3 ay",
+    storePer6: "/ 6 ay",
+    storeAccess1: "1 ay boyunca tüm GAKU Master özelliklerine tam erişim",
+    storeAccess3: "3 ay boyunca tüm GAKU Master özelliklerine tam erişim",
+    storeAccess6: "6 ay boyunca tüm GAKU Master özelliklerine tam erişim",
+    storeIncludesList: "Kişiselleştirilmiş haftalık çalışma planı\nKonuşma pratiği\nKendi içeriğinizden alıştırmalar\nOkunuş ve örnek cümleli kelime listesi\nTelaffuz ve yazma pratiği\nFurigana, romaji ve çeviri desteği",
     storeMonthly: "Aylık",
     store3Months: "3 ay",
     store6Months: "6 ay",
@@ -12003,7 +12141,15 @@ const UI_TRANSLATIONS = {
     paywallRenewNote: "प्लानहरू रद्द नगरेसम्म देखाइएको मूल्यमा स्वतः नवीकरण हुन्छन्। वेबमा भुक्तानी Stripe द्वारा सुरक्षित रूपमा प्रशोधन गरिन्छ। बाहिरी वेबसाइटका लिङ्कहरू नयाँ ट्याबमा खुल्छन्; ती साइटहरू स्वतन्त्र छन् र GAKU सँग सम्बन्धित छैनन्।",
     storePlansTitle: "सिक्न जारी राख्न प्लान छान्नुहोस्",
     storeIncludesTitle: "तपाईंको सदस्यतामा समावेश",
-    storeIncludesList: "व्यक्तिगत साप्ताहिक अध्ययन योजना\nवास्तविक उदाहरण वाक्य सहितका शब्दावली सूची\nआवाज पहिचान सहितको कुराकानी अभ्यास\nउच्चारण अभ्यास\nलेखन अभ्यास र JLPT अध्ययन सामग्री",
+    storeFreeNote: "नयाँ प्रयोगकर्ताले ७ दिनसम्म सबै सुविधा निःशुल्क पाउँछन्, साथै एक पटक ७ दिनको बोनस अवधि। त्यसपछि GAKU Master प्रयोग जारी राख्न सदस्यता आवश्यक हुन्छ।",
+    storeAllPlansNote: "सबै प्लानमा सुविधा उस्तै छन्। अवधि र मूल्य मात्र फरक छन्।",
+    storePer1: "/ १ महिना",
+    storePer3: "/ ३ महिना",
+    storePer6: "/ ६ महिना",
+    storeAccess1: "१ महिनाका लागि GAKU Master का सबै सुविधामा पूर्ण पहुँच",
+    storeAccess3: "३ महिनाका लागि GAKU Master का सबै सुविधामा पूर्ण पहुँच",
+    storeAccess6: "६ महिनाका लागि GAKU Master का सबै सुविधामा पूर्ण पहुँच",
+    storeIncludesList: "व्यक्तिगत साप्ताहिक अध्ययन योजना\nकुराकानी अभ्यास\nतपाईंको सामग्रीबाट अभ्यास\nपढाइ र उदाहरण वाक्य सहितको शब्दावली\nउच्चारण र लेखन अभ्यास\nफुरिगाना, रोमाजी र अनुवाद सहयोग",
     storeMonthly: "मासिक",
     store3Months: "३ महिना",
     store6Months: "६ महिना",
@@ -12655,7 +12801,15 @@ const UI_TRANSLATIONS = {
     paywallRenewNote: "Awtomatikong nagre-renew ang mga plano sa presyong ipinapakita hanggang kanselahin. Ligtas na pinoproseso ng Stripe ang mga bayad sa web. Ang mga link sa panlabas na website ay bubukas sa bagong tab; ang mga site na iyon ay independiyente at hindi kaakibat ng GAKU.",
     storePlansTitle: "Pumili ng plano para magpatuloy sa pag-aaral",
     storeIncludesTitle: "Kasama sa iyong subscription",
-    storeIncludesList: "Personalized na lingguhang study plan\nMga listahan ng bokabularyo na may totoong halimbawang pangungusap\nPagsasanay sa pag-uusap na may speech recognition\nPagsasanay sa pagbigkas\nPagsasanay sa pagsulat at mga materyales sa pag-aaral ng JLPT",
+    storeFreeNote: "Ang mga bagong user ay may libreng buong access sa loob ng 7 araw, kasama ang isang beses na 7-araw na bonus. Pagkatapos nito, kailangan ng subscription para patuloy na magamit ang GAKU Master.",
+    storeAllPlansNote: "Pare-pareho ang features ng lahat ng plan. Haba at presyo lang ang magkakaiba.",
+    storePer1: "/ 1 buwan",
+    storePer3: "/ 3 buwan",
+    storePer6: "/ 6 na buwan",
+    storeAccess1: "Buong access sa lahat ng features ng GAKU Master sa loob ng 1 buwan",
+    storeAccess3: "Buong access sa lahat ng features ng GAKU Master sa loob ng 3 buwan",
+    storeAccess6: "Buong access sa lahat ng features ng GAKU Master sa loob ng 6 na buwan",
+    storeIncludesList: "Personalized na lingguhang study plan\nPagsasanay sa pag-uusap\nMga activity mula sa sarili mong content\nVocabulary builder na may pagbasa at halimbawang pangungusap\nPagsasanay sa pagbigkas at pagsulat\nTulong sa furigana, romaji, at salin",
     storeMonthly: "Buwanan",
     store3Months: "3 buwan",
     store6Months: "6 na buwan",
@@ -21542,7 +21696,7 @@ function AuthScreen({ onAuthed, T, prefillEmail, initialMode, quickStartStep, li
           style={{ width:"100%", boxSizing:"border-box", padding:"11px 14px", marginBottom:10, background:"#0f172a", border:"1.5px solid rgba(255,255,255,0.1)", borderRadius:10, color:"#f1f5f9", fontSize:14 }} />
         <input type="password" required minLength={6} placeholder={T?.passwordPlaceholder || "Password"} value={password} onChange={e=>setPassword(e.target.value)}
           style={{ width:"100%", boxSizing:"border-box", padding:"11px 14px", marginBottom:10, background:"#0f172a", border:"1.5px solid rgba(255,255,255,0.1)", borderRadius:10, color:"#f1f5f9", fontSize:14 }} />
-        {mode === "signup" && (
+        {mode === "signup" && !IS_IOS_APP && (
           <input placeholder={T?.invitationCodeOptional || "GAKU invite code (optional)"} value={inviteCode} onChange={e=>setInviteCode(e.target.value)}
             style={{ width:"100%", boxSizing:"border-box", padding:"11px 14px", marginBottom:10, background:"#0f172a", border:"1.5px solid rgba(255,255,255,0.1)", borderRadius:10, color:"#f1f5f9", fontSize:14 }} />
         )}
@@ -21627,7 +21781,7 @@ function GuestUpgradeScreen({ T, authUser, initialInvite, onClose, onLogin }) {
         </p>
         <input type="email" required placeholder={T?.emailPlaceholder || "Email"} value={email} onChange={e=>setEmail(e.target.value)} style={inputStyle} />
         <input type="password" required minLength={6} placeholder={T?.passwordPlaceholder || "Password"} value={password} onChange={e=>setPassword(e.target.value)} style={inputStyle} />
-        <input placeholder={T?.invitationCodeOptional || "GAKU invite code (optional)"} value={inviteCode} onChange={e=>setInviteCode(e.target.value)} style={inputStyle} />
+        {!IS_IOS_APP && <input placeholder={T?.invitationCodeOptional || "GAKU invite code (optional)"} value={inviteCode} onChange={e=>setInviteCode(e.target.value)} style={inputStyle} />}
         {err && <p style={{ color:"#f87171", fontSize:12, margin:"0 0 10px" }}>{err}</p>}
         <button type="submit" disabled={busy} style={{ width:"100%", padding:"12px", background:"linear-gradient(135deg,#7c3aed,#a855f7)", border:"none", borderRadius:10, color:"#fff", fontSize:14, fontWeight:800, cursor:"pointer", opacity:busy?0.6:1 }}>
           {busy ? "…" : (T?.signupButton || "Sign Up")}
@@ -22601,7 +22755,8 @@ export default function GakuApp({ onBack, initialJlpt, initialName, initialEmail
       <div style={{ minHeight:"100vh", background:"linear-gradient(160deg,#0a0f1e 0%,#0f172a 60%,#0a0f1e 100%)", display:"flex", alignItems:"flex-start", justifyContent:"center", padding:24, boxSizing:"border-box" }}>
         <div style={{ background:"linear-gradient(135deg,#1e1b4b,#0f172a)", border:"1.5px solid rgba(139,92,246,0.4)", borderRadius:20, padding:"32px 26px", maxWidth:420, width:"92%", margin:"auto", textAlign:"center" }}>
           <h2 style={{ color:"#f1f5f9", fontSize:20, fontWeight:900, margin:"0 0 10px" }}>{absenceSuspended ? (T?.storeSuspendedTitle || "GAKU Master is temporarily suspended") : (T?.storeTrialEndedTitle || "Your free trial has ended")}</h2>
-          {!absenceSuspended && <StorePlans T={T} userId={authUser.id} onPurchased={() => setIsPaid(true)} />}
+          {(IS_IOS_APP || !absenceSuspended) && <StorePlans T={T} userId={authUser.id} onPurchased={() => setIsPaid(true)} />}
+          {!IS_IOS_APP && (<>
           <p style={{ color:"#94a3b8", fontSize:13, margin:"0 0 16px", lineHeight:1.6 }}>{T?.storeInviteHint || "If you have an invitation code, enter it below to continue."}</p>
           <div style={{ display:"flex", gap:6, marginBottom:8 }}>
             <input value={lockedInviteCode} onChange={e=>setLockedInviteCode(e.target.value)} placeholder={T?.inviteCodePlaceholder || "Enter invite code..."} style={{ flex:1, minWidth:0, padding:"9px 10px", borderRadius:8, border:"1px solid rgba(148,163,184,0.3)", background:"rgba(2,6,23,0.5)", color:"#f1f5f9", fontSize:13 }} />
@@ -22620,6 +22775,7 @@ export default function GakuApp({ onBack, initialJlpt, initialName, initialEmail
             </div>
           )}
           {reqDone && <p style={{ color:"#86efac", fontSize:12.5, margin:"8px 0 12px" }}>{T?.storeThanks || "Thank you. We will reply by email."}</p>}
+          </>)}
           <p style={{ color:"#64748b", fontSize:11, margin:"4px 0 12px", lineHeight:1.6 }}>{T?.storeDataKept || "Your saved study data is kept for a limited time."}</p>
           <button onClick={authUser ? handleDeleteAccount : undefined} disabled={deleteAccountBusy} style={{ background:"none", border:"none", color:"#64748b", fontSize:11, textDecoration:"underline", cursor:"pointer" }}>{T?.deleteAccountLink || "Delete my account instead"}</button>
           <p style={{ color:"#64748b", fontSize:11, margin:"12px 0 0" }}>
