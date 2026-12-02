@@ -9,7 +9,8 @@ import { Capacitor } from '@capacitor/core';
 
 export const RC_ANDROID_KEY = process.env.REACT_APP_RC_ANDROID_KEY || '';
 export const RC_IOS_KEY = process.env.REACT_APP_RC_IOS_KEY || '';
-export const ENTITLEMENT_ID = 'premium';
+// Must match the entitlement identifier in the RevenueCat dashboard (Product catalog > Entitlements).
+export const ENTITLEMENT_ID = 'gaku_master_pro';
 
 let configuredFor = null; // userId the SDK is currently logged in as
 let PurchasesRef = null;
@@ -67,8 +68,11 @@ export async function loadPackages() {
     .sort((a, b) => (order[a.type] || 9) - (order[b.type] || 9));
 }
 
+// The project has a single entitlement, so any active entitlement counts as paid (this also keeps working
+// if the identifier is ever renamed in the dashboard).
 function isActive(customerInfo) {
-  return !!(customerInfo && customerInfo.entitlements && customerInfo.entitlements.active && customerInfo.entitlements.active[ENTITLEMENT_ID]);
+  const active = customerInfo && customerInfo.entitlements && customerInfo.entitlements.active;
+  return !!(active && (active[ENTITLEMENT_ID] || Object.keys(active).length > 0));
 }
 
 // Resolves { active, cancelled }. Never throws for a user-cancelled purchase.
