@@ -141,9 +141,12 @@ async function handleMyLessons(supabase, req, res) {
   const mine = (all || []).filter((s) => String(s.email || "").trim().toLowerCase() === email);
   if (mine.length === 0 || user.app_metadata?.is_guest === true) return res.status(200).json({ official: false });
 
-  // メール未確認のアカウントには予約を見せない（他人のメールで登録した人に見えないように）
-  if (user.app_metadata?.email_verified === false) {
-    return res.status(200).json({ official: true, needsVerification: true, lessons: [] });
+  // 名簿のメールに加えて、そのメール宛ての招待コードをこのアカウントが使っていることが条件。
+  // コードを知っている本人の証明になるので、他人がメールアドレスだけで登録しても見えない。
+  const { data: codes, error: cErr } = await supabase.from("invite_codes").select("student_email").eq("used_by", user.id);
+  if (cErr) return res.status(500).json({ error: "Could not load lessons." });
+  if (!(codes || []).some((c) => String(c.student_email || "").trim().toLowerCase() === email)) {
+    return res.status(200).json({ official: false });
   }
 
   const today = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10); // 日本時間
