@@ -60,6 +60,12 @@ export function useMyLessons(userId) {
   return { ...current, reload };
 }
 
+// 確認用(Vercelプレビュー)では、同じプレビュー内のフォームを開く。本番とアプリ版は FORM_URL。
+function formUrl() {
+  const h = window.location.hostname;
+  return h.endsWith(".vercel.app") && h !== "japanese-level-check.vercel.app" ? window.location.origin + "/cancel-reschedule.html" : FORM_URL;
+}
+
 // 名前やメールがサーバーの記録に残らないよう、? ではなく # で渡す
 function openForm(info, type, date) {
   const p = new URLSearchParams();
@@ -67,7 +73,7 @@ function openForm(info, type, date) {
   if (info.email) p.set("email", info.email);
   if (type) p.set("type", type);
   if (date) p.set("date", date);
-  window.open(FORM_URL + "#" + p.toString(), "_blank", "noopener");
+  window.open(formUrl() + "#" + p.toString(), "_blank", "noopener");
 }
 
 export const openCancelForm = (info) => openForm(info);
