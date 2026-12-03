@@ -185,6 +185,21 @@ document.getElementById('btn-final-submit').addEventListener('click', async () =
     alert('Something went wrong. Please try again.');
   }
 });
+// GAKU Masterのレッスン予定から開いた場合は、わかっている項目を入力済みにする（生徒は修正できる）
+(function prefill() {
+  const p = new URLSearchParams(location.hash.slice(1));
+  const set = (id, key) => { if (p.get(key)) document.getElementById(id).value = p.get(key); };
+  set('f-name', 'name');
+  set('f-email', 'email');
+  set('f-cancel-date', 'date');
+  const type = p.get('type');
+  if (type === 'cancel' || type === 'reschedule') {
+    document.getElementById('type-' + type).checked = true;
+    selectType(type);
+    document.getElementById('btn-go-details').click();
+  }
+  if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+})();
 </script>
 </body>
 </html>

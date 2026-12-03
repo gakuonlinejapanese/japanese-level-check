@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import StorePlans from './StorePlans';
+import { useMyLessons, LessonScheduleModal, openCancelForm, officialText } from "./OfficialLessons";
 import HELP_I18N from "./helpTranslations";
 import { guideLabels, localizeGuide } from "./guideTranslations";
 import { isAndroidApp, reminderCopy, scheduleDailyReminders, cancelDailyReminders } from "./dailyReminders";
@@ -20781,6 +20782,8 @@ function Dashboard({ form, onEdit, onLevelUp, onSetWeek, onLogout, onDeleteAccou
   const [msDone, setMsDone] = useState([]);
   const [showHelp, setShowHelp] = useState(false);
   // Top menu (header buttons) can be shown / hidden with one button; the choice is remembered on this device.
+  const myLessons = useMyLessons(userId);
+  const [showLessons, setShowLessons] = useState(false);
   const [menuOpen, setMenuOpen] = useState(() => { try { return localStorage.getItem("gaku_menu_hidden") !== "1"; } catch { return true; } });
   const toggleMenu = () => { const next = !menuOpen; setMenuOpen(next); try { localStorage.setItem("gaku_menu_hidden", next ? "0" : "1"); } catch {} };
   const [visibleFeatures, setVisibleFeatures] = useState(readVisibleFeatures);
@@ -21341,6 +21344,8 @@ function Dashboard({ form, onEdit, onLevelUp, onSetWeek, onLogout, onDeleteAccou
         />
       )}
 
+      {showLessons && myLessons.official && <LessonScheduleModal info={myLessons} lang={form?.preferredLang} onClose={()=>setShowLessons(false)} />}
+
       <div style={{ background:"rgba(10,15,30,0.95)", borderBottom:`1px solid ${C.border}`, padding:"calc(14px + env(safe-area-inset-top, 0px)) calc(20px + env(safe-area-inset-right, 0px)) 14px calc(20px + env(safe-area-inset-left, 0px))", position:"var(--gaku-header-pos, sticky)", top:0, zIndex:100 }}>
         <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", gap:12 }}>
         <div style={{ minWidth:0 }}>
@@ -21358,6 +21363,12 @@ function Dashboard({ form, onEdit, onLevelUp, onSetWeek, onLogout, onDeleteAccou
         </div>
         {menuOpen && (
         <div id="gaku-top-menu" style={{ display:"flex", gap:8, flexWrap:"wrap", marginTop:12 }}>
+          {myLessons.official && (
+            <>
+              <button onClick={()=>{ myLessons.reload(); setShowLessons(true); }} style={{ ...S.btn, padding:"8px 14px", background:"rgba(168,85,247,0.2)", color:C.purpleLight, border:`1px solid ${C.purpleLight}`, fontSize:fz(12) }}>{"\u{1F4C5}"} {officialText(form?.preferredLang).schedule}</button>
+              <button onClick={()=>openCancelForm(myLessons)} style={{ ...S.btn, padding:"8px 14px", background:"rgba(168,85,247,0.2)", color:C.purpleLight, border:`1px solid ${C.purpleLight}`, fontSize:fz(12) }}>{"\u{1F501}"} {officialText(form?.preferredLang).form}</button>
+            </>
+          )}
           <TextSizeButtons />
           <button onClick={()=>{ const next = themeMode === "light" ? "dark" : "light"; applyTheme(next); setThemeMode(next); }} aria-label={themeMode === "light" ? "Dark mode" : "Light mode"} title={themeMode === "light" ? "Dark mode" : "Light mode"} style={{ ...S.btn, padding:"8px 14px", background:C.card, color:"#94a3b8", border:`1px solid ${C.border}`, fontSize:fz(12) }}>{themeMode === "light" ? "\u{1F319}" : "\u2600\uFE0F"}</button>
           <button onClick={()=>setShowFounder(true)} style={{ ...S.btn, padding:"8px 14px", background:C.card, color:"#94a3b8", border:`1px solid ${C.border}`, fontSize:fz(12) }}>{"\u{1F464}"} {(FOUNDER_TEXT[form?.preferredLang] || FOUNDER_TEXT["English"])[0]}</button>

@@ -124,6 +124,49 @@ async function handleSubmitWaitlist(supabase, body, res) {
   return res.status(200).json({ ok: true, id: data.id });
 }
 
+// ---------- Official Student本人向け（ログイン必須） ----------
+// POST { action: "my-lessons" } + header Authorization: Bearer <Supabase access token>
+// 誰の予約を返すかは、検証済みトークンのメールだけで決める。bodyの値は一切使わない。
+async function handleMyLessons(supabase, req, res) {
+  res.setHeader("Cache-Control", "no-store");
+  const token = String(req.headers?.authorization || "").replace(/^Bearer\s+/i, "");
+  if (!token) return res.status(401).json({ error: "Not signed in." });
+  const { data: u, error: uErr } = await supabase.auth.getUser(token);
+  const user = u?.user;
+  const email = String(user?.email || "").trim().toLowerCase();
+  if (uErr || !email) return res.status(401).json({ error: "Invalid session." });
+
+  const { data: all, error: sErr } = await supabase.from("official_students").select("id, name, email, timezone");
+  if (sErr) return res.status(500).json({ error: "Could not load lessons." });
+  const mine = (all || []).filter((s) => String(s.email || "").trim().toLowerCase() === email);
+  if (mine.length === 0 || user.app_metadata?.is_guest === true) return res.status(200).json({ official: false });
+
+  // メール未確認のアカウントには予約を見せない（他人のメールで登録した人に見えないように）
+  if (user.app_metadata?.email_verified === false) {
+    return res.status(200).json({ official: true, needsVerification: true, lessons: [] });
+  }
+
+  const today = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10); // 日本時間
+  const { data: slots, error } = await supabase
+    .from("teacher_availability")
+    .select("lesson_date, start_time, duration_minutes")
+    .in("official_student_id", mine.map((s) => s.id))
+    .eq("status", "booked")
+    .gte("lesson_date", today)
+    .order("lesson_date")
+    .order("start_time");
+  if (error) return res.status(500).json({ error: "Could not load lessons." });
+
+  // label・zoom_linkなどは返さない
+  return res.status(200).json({
+    official: true,
+    name: mine[0].name,
+    email,
+    timezone: mine[0].timezone || null,
+    lessons: (slots || []).map((r) => ({ date: r.lesson_date, time: r.start_time.slice(0, 5), durationMinutes: r.duration_minutes })),
+  });
+}
+
 // ---------- 先生向け ----------
 
 async function handleListWaitlist(supabase, res) {
@@ -1056,6 +1099,8 @@ export default async function handler(req, res) {
     // secret不要（生徒向け・公開）のアクション
     if (action === "public-availability") return await handlePublicAvailability(supabase, body, res);
     if (action === "submit-waitlist") return await handleSubmitWaitlist(supabase, body, res);
+
+    if (action === "my-lessons") return await handleMyLessons(supabase, req, res);
 
     // secret必須（先生向け）のアクション
     if (!requireAdmin(body)) return res.status(401).json({ error: "Unauthorized" });
