@@ -5,6 +5,14 @@ import { fz } from './textSize';
 // Guards against a native call that never settles, so the screen can fall back instead of waiting forever.
 const withTimeout = (promise, ms, label) => Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error('timeout after ' + (ms / 1000) + 's at ' + label)), ms))]);
 
+// Short technical reason shown under the failure message, so a failed purchase can be diagnosed from a screenshot.
+const errorDetail = (e) => {
+  const parts = [e && e.code, e && (e.readableErrorCode || (e.userInfo && e.userInfo.readableErrorCode)), e && e.message, e && e.underlyingErrorMessage];
+  return parts.filter((x) => x !== undefined && x !== null && x !== '').join(' / ').slice(0, 300) || String(e).slice(0, 300);
+};
+// RevenueCat codes meaning the store already holds this purchase: 6 already purchased, 7 receipt in use.
+const ALREADY_OWNED = ['6', '7'];
+
 // Subscription plans shown on the store-app "trial ended" screen.
 // Renders nothing until RevenueCat is configured, so the screen safely falls back to invitation-code only.
 export default function StorePlans({ T, userId, onPurchased }) {
@@ -47,13 +55,22 @@ export default function StorePlans({ T, userId, onPurchased }) {
     : { name: 'GAKU Master', per: '', access: '' }
   );
 
+  const failed = (detail) => (T?.storePurchaseFailed || 'Purchase could not be completed. Please try again.') + ' (' + detail + ')';
+
   const buy = async (p) => {
     setBusy(p.id); setMsg('');
     try {
       const r = await buyPackage(p);
       if (r.active) onPurchased && onPurchased();
-      else if (!r.cancelled) setMsg(T?.storePurchaseFailed || 'Purchase could not be completed. Please try again.');
-    } catch (e) { setMsg(T?.storePurchaseFailed || 'Purchase could not be completed. Please try again.'); }
+      else if (!r.cancelled) setMsg(failed('no active entitlement after purchase'));
+    } catch (e) {
+      let restored = false;
+      if (ALREADY_OWNED.includes(String(e && e.code))) {
+        try { restored = (await restorePurchases()).active; } catch (e2) { /* show the original error */ }
+      }
+      if (restored) onPurchased && onPurchased();
+      else setMsg(failed(errorDetail(e)));
+    }
     setBusy('');
   };
 
@@ -63,7 +80,7 @@ export default function StorePlans({ T, userId, onPurchased }) {
       const r = await restorePurchases();
       if (r.active) onPurchased && onPurchased();
       else setMsg(T?.storeNothingToRestore || 'No previous purchases were found.');
-    } catch (e) { setMsg(T?.storePurchaseFailed || 'Purchase could not be completed. Please try again.'); }
+    } catch (e) { setMsg(failed(errorDetail(e))); }
     setBusy('');
   };
 
@@ -95,7 +112,7 @@ export default function StorePlans({ T, userId, onPurchased }) {
         style={{ background: 'none', border: 'none', color: '#a78bfa', fontSize: fz(12.5), textDecoration: 'underline', cursor: 'pointer', margin: '4px 0 6px' }}>
         {busy === 'restore' ? '\u2026' : (T?.storeRestore || 'Restore purchases')}
       </button>
-      {msg && <p style={{ color: '#f87171', fontSize: fz(11.5), margin: '4px 0 6px' }}>{msg}</p>}
+      {msg && <p style={{ color: '#f87171', fontSize: fz(11.5), margin: '4px 0 6px', wordBreak: 'break-word' }}>{msg}</p>}
       <p style={{ color: '#94a3b8', fontSize: fz(10.5), lineHeight: 1.6, margin: '6px 0 0' }}>
         {T?.storeAutoRenewNote || 'Subscriptions renew automatically at the price shown unless cancelled at least 24 hours before the end of the current period. You can manage or cancel in your App Store account settings.'}
       </p>
