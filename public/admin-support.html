@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>GAKU — サポート受信箱</title>
 <meta name="robots" content="noindex, nofollow" />
+<link rel="manifest" href="/support-manifest.json" />
+<link rel="icon" href="/support-icon-192.png" />
+<link rel="apple-touch-icon" href="/support-icon-180.png" />
+<meta name="theme-color" content="#0a0f1e" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="サポート" />
 <style>
   * { box-sizing: border-box; }
   body { margin:0; min-height:100vh; font-family:'Hiragino Sans','Noto Sans JP',sans-serif;
@@ -173,6 +180,9 @@ $("addBtn").onclick = async () => {
   } catch (e) { say($("addMsg"), "失敗: " + e.message, false); }
   $("addBtn").disabled = false;
 };
+</script>
+<script>
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
 </script>
 </body>
 </html>
