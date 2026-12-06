@@ -19440,10 +19440,9 @@ function JobNote({ text }) {
 }
 
 function QuickStartForm({ onSubmit, initialJlpt, initialForm, onLoginClick }) {
-  // No preferredLang choice has happened yet at this point in onboarding (that question
-  // lives in CompleteProfileScreen, step 2), so guess a starting UI language from the
-  // browser instead of defaulting every new visitor to English.
-  const [quickLang] = useState(() => detectBrowserLanguage());
+  // The last step asks for the language. Until the student picks, start from a guess based on the
+  // browser (pre-highlighted on the language step), so the first screens aren't always English.
+  const [quickLang, setQuickLang] = useState(() => initialForm?.preferredLang || detectBrowserLanguage());
   const T = useUITranslations(quickLang);
   const [step, setStep] = useState(0);
   const [name, setName] = useState(initialForm?.name || "");
@@ -19458,22 +19457,18 @@ function QuickStartForm({ onSubmit, initialJlpt, initialForm, onLoginClick }) {
     { key: "email", label: T.quickEmailQuestion, valid: !!email.trim() },
     { key: "goal", label: T.quickGoalQuestion, valid: goal.length > 0 && (isOther ? customGoal.trim() : true) },
     { key: "jlpt", label: T.quickLevelQuestion, valid: !!jlpt },
+    { key: "preferredLang", label: T.completeLangQuestion, valid: !!quickLang },
   ];
   const total = steps.length;
   const current = steps[step];
   const toggleGoal = (g) => setGoal(gs => gs.includes(g) ? gs.filter(x=>x!==g) : [...gs, g]);
   const goBack = () => { if (step > 0) { setErr(""); setStep(s => s - 1); } };
-  const goNext = (overrideJlpt) => {
-    const jlptVal = overrideJlpt ?? jlpt;
-    if (step === total - 1) {
-      if (!jlptVal) { setErr(T.fillRequired); return; }
-      const displayGoal = goal.map(g => g === "Other" ? customGoal : g).join(", ");
-      // detectBrowserLanguage() (not the QUICK_DEFAULTS placeholder) becomes the account's
-      // starting preferredLang, so the rest of the app opens in the guessed language too —
-      // the student can still change it explicitly in CompleteProfileScreen step 2.
-      onSubmit({ name: name.trim(), email: email.trim(), jlpt: jlptVal, goal, customGoal, displayGoal, ...QUICK_DEFAULTS, preferredLang: quickLang, profileComplete: false });
-      return;
-    }
+  const submitQuick = (langVal) => {
+    if (!jlpt) { setErr(T.fillRequired); return; }
+    const displayGoal = goal.map(g => g === "Other" ? customGoal : g).join(", ");
+    onSubmit({ name: name.trim(), email: email.trim(), jlpt, goal, customGoal, displayGoal, ...QUICK_DEFAULTS, preferredLang: langVal, profileComplete: false });
+  };
+  const goNext = () => {
     if (!current.valid) { setErr(T.fillRequired); return; }
     setErr("");
     setStep(s => s + 1);
@@ -19519,9 +19514,16 @@ function QuickStartForm({ onSubmit, initialJlpt, initialForm, onLoginClick }) {
         {current.key === "jlpt" && (
           <div style={{ display:"flex", flexDirection:"column", gap:8 }}>
             {QUICK_JLPT_OPTIONS.map(([val,levelKey,approx]) => (
-              <button key={val} onClick={()=>{ setJlpt(val); goNext(val); }} style={{ textAlign:"left", padding:"12px 16px", borderRadius:10, border:`1.5px solid ${jlpt===val?C.purpleLight:C.border}`, background:jlpt===val?"rgba(168,85,247,0.15)":C.card, color:jlpt===val?C.purpleLight:"#e2e8f0", fontSize:fz(13), fontWeight:600, cursor:"pointer" }}>
+              <button key={val} onClick={()=>{ setJlpt(val); setErr(""); setStep(s => s + 1); }} style={{ textAlign:"left", padding:"12px 16px", borderRadius:10, border:`1.5px solid ${jlpt===val?C.purpleLight:C.border}`, background:jlpt===val?"rgba(168,85,247,0.15)":C.card, color:jlpt===val?C.purpleLight:"#e2e8f0", fontSize:fz(13), fontWeight:600, cursor:"pointer" }}>
                 {T[levelKey]} {approx ? `(${approx})` : T.quickNoJlptHint}
               </button>
+            ))}
+          </div>
+        )}
+        {current.key === "preferredLang" && (
+          <div style={{ display:"flex", flexDirection:"column", gap:8, maxHeight:"55vh", overflowY:"auto" }}>
+            {LANGUAGES.map(l => (
+              <button key={l} onClick={()=>{ setQuickLang(l); submitQuick(l); }} style={{ textAlign:"left", padding:"12px 16px", borderRadius:10, border:`1.5px solid ${quickLang===l?C.purpleLight:C.border}`, background:quickLang===l?"rgba(168,85,247,0.15)":C.card, color:quickLang===l?C.purpleLight:"#e2e8f0", fontSize:fz(13), fontWeight:600, cursor:"pointer" }}>{l}</button>
             ))}
           </div>
         )}
@@ -19530,7 +19532,7 @@ function QuickStartForm({ onSubmit, initialJlpt, initialForm, onLoginClick }) {
           {step > 0 && (
             <button onClick={goBack} style={{ ...S.btn, flex:"0 0 auto", padding:"12px 18px", background:"transparent", border:`1px solid ${C.border}`, color:"#94a3b8" }}>{T.back}</button>
           )}
-          {current.key !== "jlpt" && (
+          {current.key !== "jlpt" && current.key !== "preferredLang" && (
             <button onClick={()=>goNext()} style={{ ...S.btn, flex:1, background:`linear-gradient(135deg,${C.purple},#9333ea)`, color:"#fff" }}>{T.next}</button>
           )}
         </div>
@@ -19560,7 +19562,6 @@ function CompleteProfileScreen({ initialForm, onFinish, onSkip }) {
   const toggleSkill = (s) => setSkills(sk => sk.includes(s) ? sk.filter(x=>x!==s) : [...sk, s]);
   const steps = [
     { key:"country", label:T.completeCountryQuestion, valid: !!country.trim() },
-    { key:"preferredLang", label:T.completeLangQuestion, valid: !!preferredLang },
     { key:"timeline", label:T.whenAchieve, valid: !!timeline },
     { key:"hoursPerDay", label:T.studyTimePerDay, valid: !!hoursPerDay },
     { key:"daysPerWeek", label:T.daysPerWeek, valid: !!daysPerWeek },
