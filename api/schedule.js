@@ -135,7 +135,14 @@ async function handleMySchedule(supabase, req, res) {
 
   const { data: students, error: sErr } = await supabase.from("official_students").select("id, timezone").eq("email", email);
   if (sErr) return res.status(500).json({ error: sErr.message });
-  if (!students || students.length === 0) return res.status(200).json({ official: false, lessons: [] });
+  if (!students || students.length === 0 || u.user.app_metadata?.is_guest === true) return res.status(200).json({ official: false, lessons: [] });
+
+  // そのメール宛ての招待コードをこのアカウントが使っていることも条件(他人がメールアドレスだけで登録しても見えない)
+  const { data: codes, error: cErr } = await supabase.from("invite_codes").select("student_email").eq("used_by", u.user.id);
+  if (cErr) return res.status(500).json({ error: cErr.message });
+  if (!(codes || []).some((c) => String(c.student_email || "").trim().toLowerCase() === email)) {
+    return res.status(200).json({ official: false, lessons: [] });
+  }
 
   const todayJst = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
   const { data, error } = await supabase

@@ -20767,7 +20767,7 @@ function TextSizeButtons() {
 const MY_LESSON_TEXT = {
  "English": [
   "My Lessons",
-  "Cancel / Reschedule",
+  "Lesson Cancel",
   "No upcoming lessons.",
   "Loading…",
   "Japan time",
@@ -20778,7 +20778,7 @@ const MY_LESSON_TEXT = {
  ],
  "Spanish": [
   "Mis clases",
-  "Cancelar / Reprogramar",
+  "Cancelar clase",
   "No hay clases próximas.",
   "Cargando…",
   "Hora de Japón",
@@ -20789,7 +20789,7 @@ const MY_LESSON_TEXT = {
  ],
  "French": [
   "Mes cours",
-  "Annuler / Reporter",
+  "Annulation de cours",
   "Aucun cours à venir.",
   "Chargement…",
   "Heure du Japon",
@@ -20800,7 +20800,7 @@ const MY_LESSON_TEXT = {
  ],
  "German": [
   "Meine Stunden",
-  "Absagen / Verschieben",
+  "Stunde absagen",
   "Keine anstehenden Stunden.",
   "Wird geladen…",
   "Japanische Zeit",
@@ -20811,7 +20811,7 @@ const MY_LESSON_TEXT = {
  ],
  "Portuguese": [
   "Minhas aulas",
-  "Cancelar / Remarcar",
+  "Cancelar aula",
   "Nenhuma aula agendada.",
   "Carregando…",
   "Horário do Japão",
@@ -20822,7 +20822,7 @@ const MY_LESSON_TEXT = {
  ],
  "Italian": [
   "Le mie lezioni",
-  "Annulla / Riprogramma",
+  "Annulla lezione",
   "Nessuna lezione in programma.",
   "Caricamento…",
   "Ora del Giappone",
@@ -20844,7 +20844,7 @@ const MY_LESSON_TEXT = {
  ],
  "Chinese (Simplified)": [
   "我的课程",
-  "取消 / 改期",
+  "取消课程",
   "暂无即将开始的课程。",
   "加载中…",
   "日本时间",
@@ -20855,7 +20855,7 @@ const MY_LESSON_TEXT = {
  ],
  "Chinese (Traditional)": [
   "我的課程",
-  "取消 / 改期",
+  "取消課程",
   "目前沒有即將開始的課程。",
   "載入中…",
   "日本時間",
@@ -20866,7 +20866,7 @@ const MY_LESSON_TEXT = {
  ],
  "Korean": [
   "내 수업",
-  "취소 / 일정 변경",
+  "수업 취소",
   "예정된 수업이 없습니다.",
   "불러오는 중…",
   "일본 시간",
@@ -20888,7 +20888,7 @@ const MY_LESSON_TEXT = {
  ],
  "Hindi": [
   "मेरी कक्षाएँ",
-  "रद्द करें / समय बदलें",
+  "कक्षा रद्द करें",
   "कोई आगामी कक्षा नहीं है।",
   "लोड हो रहा है…",
   "जापान समय",
@@ -20899,7 +20899,7 @@ const MY_LESSON_TEXT = {
  ],
  "Vietnamese": [
   "Lịch học của tôi",
-  "Hủy / Đổi lịch",
+  "Hủy buổi học",
   "Không có buổi học sắp tới.",
   "Đang tải…",
   "Giờ Nhật Bản",
@@ -20910,7 +20910,7 @@ const MY_LESSON_TEXT = {
  ],
  "Thai": [
   "ตารางเรียนของฉัน",
-  "ยกเลิก / เลื่อนเวลา",
+  "ยกเลิกคลาส",
   "ไม่มีคลาสที่กำลังจะมาถึง",
   "กำลังโหลด…",
   "เวลาญี่ปุ่น",
@@ -20921,7 +20921,7 @@ const MY_LESSON_TEXT = {
  ],
  "Indonesian": [
   "Jadwal Les Saya",
-  "Batalkan / Jadwal Ulang",
+  "Batal les",
   "Tidak ada les mendatang.",
   "Memuat…",
   "Waktu Jepang",
@@ -20932,7 +20932,7 @@ const MY_LESSON_TEXT = {
  ],
  "Turkish": [
   "Derslerim",
-  "İptal / Yeniden planla",
+  "Ders iptali",
   "Yaklaşan ders yok.",
   "Yükleniyor…",
   "Japonya saati",
@@ -20943,7 +20943,7 @@ const MY_LESSON_TEXT = {
  ],
  "Japanese": [
   "レッスン予定",
-  "キャンセル・リスケ",
+  "レッスンキャンセル",
   "今後の予約はありません。",
   "読み込み中…",
   "日本時間",
@@ -20952,9 +20952,39 @@ const MY_LESSON_TEXT = {
   "閉じる",
   "予定を読み込めませんでした。もう一度お試しください。"
  ],
- "Malay": ["Jadual Kelas Saya", "Batal / Jadual Semula", "Tiada kelas akan datang.", "Memuatkan…", "Waktu Jepun", "Waktu anda", "minit", "Tutup", "Jadual tidak dapat dimuatkan. Sila cuba lagi."],
- "Nepali": ["मेरा कक्षाहरू", "रद्द / समय परिवर्तन", "आगामी कक्षा छैन।", "लोड हुँदैछ…", "जापान समय", "तपाईंको समय", "मिनेट", "बन्द गर्नुहोस्", "कक्षाहरू लोड हुन सकेनन्। फेरि प्रयास गर्नुहोस्।"],
- "Filipino": ["Mga Lesson Ko", "Kanselahin / I-reschedule", "Walang paparating na lesson.", "Naglo-load…", "Oras sa Japan", "Oras mo", "min", "Isara", "Hindi ma-load ang mga lesson. Pakisubukang muli."]
+ "Malay": [
+  "Jadual Kelas Saya",
+  "Batal kelas",
+  "Tiada kelas akan datang.",
+  "Memuatkan…",
+  "Waktu Jepun",
+  "Waktu anda",
+  "minit",
+  "Tutup",
+  "Jadual tidak dapat dimuatkan. Sila cuba lagi."
+ ],
+ "Nepali": [
+  "मेरा कक्षाहरू",
+  "कक्षा रद्द",
+  "आगामी कक्षा छैन।",
+  "लोड हुँदैछ…",
+  "जापान समय",
+  "तपाईंको समय",
+  "मिनेट",
+  "बन्द गर्नुहोस्",
+  "कक्षाहरू लोड हुन सकेनन्। फेरि प्रयास गर्नुहोस्।"
+ ],
+ "Filipino": [
+  "Mga Lesson Ko",
+  "Kanselahin ang leksyon",
+  "Walang paparating na lesson.",
+  "Naglo-load…",
+  "Oras sa Japan",
+  "Oras mo",
+  "min",
+  "Isara",
+  "Hindi ma-load ang mga lesson. Pakisubukang muli."
+ ]
 };
 const CANCEL_FORM_URL = "https://app.seitojapanese.online/cancel-reschedule.html";
 
