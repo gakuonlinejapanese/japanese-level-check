@@ -21000,6 +21000,10 @@ async function fetchMySchedule() {
   return r.json();
 }
 
+// In the store apps, "My Lessons" / "Lesson Cancel" are shown only to these accounts (Tan Zi Yi, Zhengxi).
+// On the web they stay visible to every Official Student, as before.
+const STORE_LESSON_MENU_EMAILS = ["tanziyi095@gmail.com", "zhengxiyeo@gmail.com"];
+
 function MyLessonMenu({ userId, lang }) {
   const L = MY_LESSON_TEXT[lang] || MY_LESSON_TEXT["English"];
   const [info, setInfo] = useState(null);
@@ -21013,6 +21017,8 @@ function MyLessonMenu({ userId, lang }) {
   };
   useEffect(() => { if (userId) load(); }, [userId]);
   if (!info?.official) return null;
+  // Store apps (Android/iOS): only the allow-listed accounts see these buttons (2026-12-06).
+  if (IS_STORE_APP && !STORE_LESSON_MENU_EMAILS.includes(String(info.email || "").trim().toLowerCase())) return null;
   const formUrl = CANCEL_FORM_URL + "#email=" + encodeURIComponent(info.email || "");
   const btn = { ...S.btn, padding:"8px 14px", background:"rgba(168,85,247,0.2)", color:C.purpleLight, border:`1px solid ${C.purpleLight}`, fontSize:fz(12), textDecoration:"none" };
   const local = (l) => {
