@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import StorePlans from './StorePlans';
 import HELP_I18N from "./helpTranslations";
@@ -20761,6 +20762,264 @@ function TextSizeButtons() {
   );
 }
 
+// Official Students only: their own upcoming lessons and the cancel / reschedule form.
+// [schedule, cancel/reschedule, none, loading, japan time, your time, min, close, error]
+const MY_LESSON_TEXT = {
+ "English": [
+  "My Lessons",
+  "Cancel / Reschedule",
+  "No upcoming lessons.",
+  "Loading…",
+  "Japan time",
+  "Your time",
+  "min",
+  "Close",
+  "Could not load your lessons. Please try again."
+ ],
+ "Spanish": [
+  "Mis clases",
+  "Cancelar / Reprogramar",
+  "No hay clases próximas.",
+  "Cargando…",
+  "Hora de Japón",
+  "Tu hora",
+  "min",
+  "Cerrar",
+  "No se pudieron cargar tus clases. Inténtalo de nuevo."
+ ],
+ "French": [
+  "Mes cours",
+  "Annuler / Reporter",
+  "Aucun cours à venir.",
+  "Chargement…",
+  "Heure du Japon",
+  "Votre heure",
+  "min",
+  "Fermer",
+  "Impossible de charger vos cours. Réessayez."
+ ],
+ "German": [
+  "Meine Stunden",
+  "Absagen / Verschieben",
+  "Keine anstehenden Stunden.",
+  "Wird geladen…",
+  "Japanische Zeit",
+  "Deine Zeit",
+  "Min.",
+  "Schließen",
+  "Deine Stunden konnten nicht geladen werden. Bitte versuche es erneut."
+ ],
+ "Portuguese": [
+  "Minhas aulas",
+  "Cancelar / Remarcar",
+  "Nenhuma aula agendada.",
+  "Carregando…",
+  "Horário do Japão",
+  "Seu horário",
+  "min",
+  "Fechar",
+  "Não foi possível carregar suas aulas. Tente novamente."
+ ],
+ "Italian": [
+  "Le mie lezioni",
+  "Annulla / Riprogramma",
+  "Nessuna lezione in programma.",
+  "Caricamento…",
+  "Ora del Giappone",
+  "La tua ora",
+  "min",
+  "Chiudi",
+  "Impossibile caricare le lezioni. Riprova."
+ ],
+ "Russian": [
+  "Мои уроки",
+  "Отменить / Перенести",
+  "Нет предстоящих уроков.",
+  "Загрузка…",
+  "Японское время",
+  "Ваше время",
+  "мин",
+  "Закрыть",
+  "Не удалось загрузить уроки. Попробуйте ещё раз."
+ ],
+ "Chinese (Simplified)": [
+  "我的课程",
+  "取消 / 改期",
+  "暂无即将开始的课程。",
+  "加载中…",
+  "日本时间",
+  "你的当地时间",
+  "分钟",
+  "关闭",
+  "无法加载课程，请重试。"
+ ],
+ "Chinese (Traditional)": [
+  "我的課程",
+  "取消 / 改期",
+  "目前沒有即將開始的課程。",
+  "載入中…",
+  "日本時間",
+  "你的當地時間",
+  "分鐘",
+  "關閉",
+  "無法載入課程，請再試一次。"
+ ],
+ "Korean": [
+  "내 수업",
+  "취소 / 일정 변경",
+  "예정된 수업이 없습니다.",
+  "불러오는 중…",
+  "일본 시간",
+  "내 현지 시간",
+  "분",
+  "닫기",
+  "수업을 불러오지 못했습니다. 다시 시도해 주세요."
+ ],
+ "Arabic": [
+  "دروسي",
+  "إلغاء / تغيير الموعد",
+  "لا توجد دروس قادمة.",
+  "جارٍ التحميل…",
+  "بتوقيت اليابان",
+  "بتوقيتك",
+  "دقيقة",
+  "إغلاق",
+  "تعذّر تحميل دروسك. حاول مرة أخرى."
+ ],
+ "Hindi": [
+  "मेरी कक्षाएँ",
+  "रद्द करें / समय बदलें",
+  "कोई आगामी कक्षा नहीं है।",
+  "लोड हो रहा है…",
+  "जापान समय",
+  "आपका समय",
+  "मिनट",
+  "बंद करें",
+  "कक्षाएँ लोड नहीं हो सकीं। फिर कोशिश करें।"
+ ],
+ "Vietnamese": [
+  "Lịch học của tôi",
+  "Hủy / Đổi lịch",
+  "Không có buổi học sắp tới.",
+  "Đang tải…",
+  "Giờ Nhật Bản",
+  "Giờ của bạn",
+  "phút",
+  "Đóng",
+  "Không tải được lịch học. Vui lòng thử lại."
+ ],
+ "Thai": [
+  "ตารางเรียนของฉัน",
+  "ยกเลิก / เลื่อนเวลา",
+  "ไม่มีคลาสที่กำลังจะมาถึง",
+  "กำลังโหลด…",
+  "เวลาญี่ปุ่น",
+  "เวลาของคุณ",
+  "นาที",
+  "ปิด",
+  "โหลดตารางเรียนไม่ได้ กรุณาลองอีกครั้ง"
+ ],
+ "Indonesian": [
+  "Jadwal Les Saya",
+  "Batalkan / Jadwal Ulang",
+  "Tidak ada les mendatang.",
+  "Memuat…",
+  "Waktu Jepang",
+  "Waktu Anda",
+  "menit",
+  "Tutup",
+  "Gagal memuat jadwal. Silakan coba lagi."
+ ],
+ "Turkish": [
+  "Derslerim",
+  "İptal / Yeniden planla",
+  "Yaklaşan ders yok.",
+  "Yükleniyor…",
+  "Japonya saati",
+  "Sizin saatiniz",
+  "dk",
+  "Kapat",
+  "Dersler yüklenemedi. Lütfen tekrar deneyin."
+ ],
+ "Japanese": [
+  "レッスン予定",
+  "キャンセル・リスケ",
+  "今後の予約はありません。",
+  "読み込み中…",
+  "日本時間",
+  "現地時間",
+  "分",
+  "閉じる",
+  "予定を読み込めませんでした。もう一度お試しください。"
+ ],
+ "Malay": ["Jadual Kelas Saya", "Batal / Jadual Semula", "Tiada kelas akan datang.", "Memuatkan…", "Waktu Jepun", "Waktu anda", "minit", "Tutup", "Jadual tidak dapat dimuatkan. Sila cuba lagi."],
+ "Nepali": ["मेरा कक्षाहरू", "रद्द / समय परिवर्तन", "आगामी कक्षा छैन।", "लोड हुँदैछ…", "जापान समय", "तपाईंको समय", "मिनेट", "बन्द गर्नुहोस्", "कक्षाहरू लोड हुन सकेनन्। फेरि प्रयास गर्नुहोस्।"],
+ "Filipino": ["Mga Lesson Ko", "Kanselahin / I-reschedule", "Walang paparating na lesson.", "Naglo-load…", "Oras sa Japan", "Oras mo", "min", "Isara", "Hindi ma-load ang mga lesson. Pakisubukang muli."]
+};
+const CANCEL_FORM_URL = "https://app.seitojapanese.online/cancel-reschedule.html";
+
+async function fetchMySchedule() {
+  const { data } = await supabase.auth.getSession();
+  const token = data?.session?.access_token;
+  if (!token) throw new Error("no session");
+  const r = await fetch("/api/schedule", {
+    method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+    body: JSON.stringify({ action: "my-schedule" }),
+  });
+  if (!r.ok) throw new Error("my-schedule " + r.status);
+  return r.json();
+}
+
+function MyLessonMenu({ userId, lang }) {
+  const L = MY_LESSON_TEXT[lang] || MY_LESSON_TEXT["English"];
+  const [info, setInfo] = useState(null);
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const load = async () => {
+    setBusy(true); setFailed(false);
+    try { setInfo(await fetchMySchedule()); } catch { setFailed(true); }
+    setBusy(false);
+  };
+  useEffect(() => { if (userId) load(); }, [userId]);
+  if (!info?.official) return null;
+  const formUrl = CANCEL_FORM_URL + "#email=" + encodeURIComponent(info.email || "");
+  const btn = { ...S.btn, padding:"8px 14px", background:"rgba(168,85,247,0.2)", color:C.purpleLight, border:`1px solid ${C.purpleLight}`, fontSize:fz(12), textDecoration:"none" };
+  const local = (l) => {
+    if (!info.timezone || info.timezone === "Asia/Tokyo") return null;
+    try {
+      const d = new Date(`${l.date}T${l.time.slice(0,5)}:00+09:00`);
+      return d.toLocaleString("en-US", { timeZone: info.timezone, weekday:"short", month:"short", day:"numeric", hour:"2-digit", minute:"2-digit", hour12:false });
+    } catch { return null; }
+  };
+  const day = (date) => new Date(date + "T00:00:00Z").toLocaleDateString("en-US", { timeZone:"UTC", weekday:"short", month:"short", day:"numeric", year:"numeric" });
+  return (
+    <>
+      <button onClick={()=>{ setOpen(true); load(); }} style={btn}>{"\u{1F4C5}"} {L[0]}</button>
+      <a href={formUrl} target="_blank" rel="noopener noreferrer" style={btn}>{"\u{1F501}"} {L[1]}</a>
+      {open && createPortal(
+        <div onClick={()=>setOpen(false)} style={{ position:"fixed", inset:0, background:"rgba(0,0,0,0.75)", zIndex:1000, overflowY:"auto", padding:"24px 14px" }}>
+          <div onClick={e=>e.stopPropagation()} style={{ maxWidth:480, margin:"0 auto", background:C.card, border:`1px solid ${C.border}`, borderRadius:16, padding:"22px 20px" }}>
+            <p style={{ color:"#f1f5f9", fontSize:fz(16), fontWeight:800, margin:"0 0 14px" }}>{"\u{1F4C5}"} {L[0]}</p>
+            {busy && <p style={{ color:"#94a3b8", fontSize:fz(13) }}>{L[3]}</p>}
+            {failed && <p style={{ color:"#f87171", fontSize:fz(13) }}>{L[8]}</p>}
+            {!busy && !failed && info.lessons.length === 0 && <p style={{ color:"#94a3b8", fontSize:fz(13) }}>{L[2]}</p>}
+            {!busy && !failed && info.lessons.map((l) => (
+              <div key={l.date + l.time} style={{ border:`1px solid ${C.border}`, borderRadius:10, padding:"10px 12px", marginBottom:8 }}>
+                <p style={{ color:"#f1f5f9", fontSize:fz(13), fontWeight:700, margin:0 }}>{day(l.date)} {l.time.slice(0,5)} ({L[4]}) · {l.durationMinutes} {L[6]}</p>
+                {local(l) && <p style={{ color:C.purpleLight, fontSize:fz(12), margin:"4px 0 0" }}>{L[5]}: {local(l)}</p>}
+              </div>
+            ))}
+            <div style={{ display:"flex", gap:8, flexWrap:"wrap", marginTop:14 }}>
+              <a href={formUrl} target="_blank" rel="noopener noreferrer" style={btn}>{"\u{1F501}"} {L[1]}</a>
+              <button onClick={()=>setOpen(false)} style={{ ...S.btn, padding:"8px 14px", background:"transparent", color:"#94a3b8", border:`1px solid ${C.border}`, fontSize:fz(12) }}>{L[7]}</button>
+            </div>
+          </div>
+        </div>, document.body)}
+    </>
+  );
+}
+
 function Dashboard({ form, onEdit, onLevelUp, onSetWeek, onLogout, onDeleteAccount, deleteAccountBusy, userId, streakDays, daysUntilTrialEnds, tutorialGraceDaysLeft, isTrialAccount, isGakuStudent, onCompleteProfile, readerInstalled }) {
   const [themeMode, setThemeMode] = useState(getSavedTheme);
   const T = useUITranslations(form?.preferredLang || "English");
@@ -21358,6 +21617,7 @@ function Dashboard({ form, onEdit, onLevelUp, onSetWeek, onLogout, onDeleteAccou
         </div>
         {menuOpen && (
         <div id="gaku-top-menu" style={{ display:"flex", gap:8, flexWrap:"wrap", marginTop:12 }}>
+          <MyLessonMenu userId={userId} lang={form?.preferredLang} />
           <TextSizeButtons />
           <button onClick={()=>{ const next = themeMode === "light" ? "dark" : "light"; applyTheme(next); setThemeMode(next); }} aria-label={themeMode === "light" ? "Dark mode" : "Light mode"} title={themeMode === "light" ? "Dark mode" : "Light mode"} style={{ ...S.btn, padding:"8px 14px", background:C.card, color:"#94a3b8", border:`1px solid ${C.border}`, fontSize:fz(12) }}>{themeMode === "light" ? "\u{1F319}" : "\u2600\uFE0F"}</button>
           <button onClick={()=>setShowFounder(true)} style={{ ...S.btn, padding:"8px 14px", background:C.card, color:"#94a3b8", border:`1px solid ${C.border}`, fontSize:fz(12) }}>{"\u{1F464}"} {(FOUNDER_TEXT[form?.preferredLang] || FOUNDER_TEXT["English"])[0]}</button>
