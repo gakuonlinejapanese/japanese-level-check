@@ -20052,7 +20052,7 @@ const FIRST_GOALS = [
 function FirstGoalPicker({ T, onPick, onLater }) {
   return (
     <div style={{ position:"fixed", inset:0, background:"rgba(0,0,0,0.75)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1000, padding:16 }}>
-      <div style={{ ...S.card, width:"100%", maxWidth:420, maxHeight:"92vh", overflowY:"auto" }}>
+      <div style={{ ...S.card, background:"#0f172a", width:"100%", maxWidth:420, maxHeight:"92vh", overflowY:"auto" }}>
         <p style={{ color:"#f1f5f9", fontSize:fz(17), fontWeight:800, margin:"0 0 8px", textAlign:"center" }}>{T.firstGoalTitle || "What do you want to do most?"}</p>
         <p style={{ color:"#94a3b8", fontSize:fz(13), lineHeight:1.6, margin:"0 0 14px", textAlign:"center" }}>{T.firstGoalDesc || "Tap one and we'll take you there right away. You can try the others anytime."}</p>
         <div style={{ display:"flex", flexDirection:"column", gap:8, marginBottom:12 }}>
