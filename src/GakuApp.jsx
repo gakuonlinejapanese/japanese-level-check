@@ -1096,6 +1096,9 @@ const UI_TRANSLATIONS = {
     tabMilestones: "🏆 Milestones",
     tabJlpt: "🎓 JLPT Results",
     tabFeedback: "💬 Feedback",
+    firstGoalTitle: "What do you want to do most?",
+    firstGoalDesc: "Tap one and we'll take you there right away. You can try the others anytime.",
+    firstGoalLater: "I'll look around myself",
     // Tutorial feature
     tutorialBtn: "🎓 Tutorial",
     tutorialWelcomeTitle: "Welcome to GAKU Master! 👋",
@@ -1777,6 +1780,9 @@ const UI_TRANSLATIONS = {
     tabMilestones: "🏆 Objectifs",
     tabJlpt: "🎓 Résultats JLPT",
     tabFeedback: "💬 Retour",
+    firstGoalTitle: "Que voulez-vous faire en priorité ?",
+    firstGoalDesc: "Touchez une option et nous vous y emmenons tout de suite. Vous pourrez essayer les autres à tout moment.",
+    firstGoalLater: "Je vais explorer moi-même",
     // Tutorial feature
     tutorialBtn: "🎓 Tutoriel",
     tutorialWelcomeTitle: "Bienvenue sur GAKU Master ! 👋",
@@ -2443,6 +2449,9 @@ const UI_TRANSLATIONS = {
     tabMilestones: "🏆 Metas",
     tabJlpt: "🎓 Resultados JLPT",
     tabFeedback: "💬 Comentarios",
+    firstGoalTitle: "¿Qué quieres hacer primero?",
+    firstGoalDesc: "Toca una opción y te llevamos allí de inmediato. Puedes probar las demás cuando quieras.",
+    firstGoalLater: "Prefiero explorar por mi cuenta",
     // Tutorial feature
     tutorialBtn: "🎓 Tutorial",
     tutorialWelcomeTitle: "¡Bienvenido a GAKU Master! 👋",
@@ -3109,6 +3118,9 @@ const UI_TRANSLATIONS = {
     tabMilestones: "🏆 Metas",
     tabJlpt: "🎓 Resultados JLPT",
     tabFeedback: "💬 Feedback",
+    firstGoalTitle: "O que você mais quer fazer?",
+    firstGoalDesc: "Toque em uma opção e levamos você direto para lá. Você pode experimentar as outras quando quiser.",
+    firstGoalLater: "Prefiro explorar sozinho(a)",
     // Tutorial feature
     tutorialBtn: "🎓 Tutorial",
     tutorialWelcomeTitle: "Bem-vindo ao GAKU Master! 👋",
@@ -3775,6 +3787,9 @@ const UI_TRANSLATIONS = {
     tabMilestones: "🏆 Meilensteine",
     tabJlpt: "🎓 JLPT-Ergebnisse",
     tabFeedback: "💬 Feedback",
+    firstGoalTitle: "Was möchtest du am liebsten tun?",
+    firstGoalDesc: "Tippe eine Option an – wir bringen dich sofort dorthin. Die anderen kannst du jederzeit ausprobieren.",
+    firstGoalLater: "Ich schaue mich selbst um",
     // Tutorial feature
     tutorialBtn: "🎓 Tutorial",
     tutorialWelcomeTitle: "Willkommen bei GAKU Master! 👋",
@@ -4441,6 +4456,9 @@ const UI_TRANSLATIONS = {
     tabMilestones: "🏆 Obiettivi",
     tabJlpt: "🎓 Risultati JLPT",
     tabFeedback: "💬 Feedback",
+    firstGoalTitle: "Cosa vuoi fare di più?",
+    firstGoalDesc: "Tocca un'opzione e ti portiamo subito lì. Puoi provare le altre quando vuoi.",
+    firstGoalLater: "Esploro da solo/a",
     // Tutorial feature
     tutorialBtn: "🎓 Tutorial",
     tutorialWelcomeTitle: "Benvenuto su GAKU Master! 👋",
@@ -5107,6 +5125,9 @@ const UI_TRANSLATIONS = {
     tabMilestones: "🏆 里程碑",
     tabJlpt: "🎓 JLPT成绩",
     tabFeedback: "💬 反馈",
+    firstGoalTitle: "你最想做什么？",
+    firstGoalDesc: "点一下，马上带你过去。其他功能随时都可以试。",
+    firstGoalLater: "我自己看看",
     // Tutorial feature
     tutorialBtn: "🎓 教程",
     tutorialWelcomeTitle: "欢迎使用GAKU Master！👋",
@@ -5773,6 +5794,9 @@ const UI_TRANSLATIONS = {
     tabMilestones: "🏆 里程碑",
     tabJlpt: "🎓 JLPT成績",
     tabFeedback: "💬 意見回饋",
+    firstGoalTitle: "你最想做什麼？",
+    firstGoalDesc: "點一下，馬上帶你過去。其他功能隨時都可以試。",
+    firstGoalLater: "我自己看看",
     // Tutorial feature
     tutorialBtn: "🎓 教學",
     tutorialWelcomeTitle: "歡迎使用GAKU Master！👋",
@@ -6439,6 +6463,9 @@ const UI_TRANSLATIONS = {
     tabMilestones: "🏆 목표",
     tabJlpt: "🎓 JLPT 결과",
     tabFeedback: "💬 피드백",
+    firstGoalTitle: "가장 하고 싶은 것이 무엇인가요?",
+    firstGoalDesc: "하나를 누르면 바로 그 페이지로 이동합니다. 다른 기능도 언제든 써볼 수 있어요.",
+    firstGoalLater: "직접 둘러볼게요",
     // Tutorial feature
     tutorialBtn: "🎓 튜토리얼",
     tutorialWelcomeTitle: "GAKU Master에 오신 것을 환영합니다! 👋",
@@ -7105,6 +7132,9 @@ const UI_TRANSLATIONS = {
     tabMilestones: "🏆 เป้าหมาย",
     tabJlpt: "🎓 ผลสอบ JLPT",
     tabFeedback: "💬 ความคิดเห็น",
+    firstGoalTitle: "คุณอยากทำอะไรมากที่สุด?",
+    firstGoalDesc: "แตะหนึ่งอย่าง แล้วเราจะพาไปที่นั่นทันที ส่วนอย่างอื่นลองใช้ได้ทุกเมื่อ",
+    firstGoalLater: "ขอดูเองก่อน",
     // Tutorial feature
     tutorialBtn: "🎓 บทแนะนำ",
     tutorialWelcomeTitle: "ยินดีต้อนรับสู่ GAKU Master! 👋",
@@ -7771,6 +7801,9 @@ const UI_TRANSLATIONS = {
     tabMilestones: "🏆 Pencapaian",
     tabJlpt: "🎓 Keputusan JLPT",
     tabFeedback: "💬 Maklum Balas",
+    firstGoalTitle: "Apa yang paling anda mahu lakukan?",
+    firstGoalDesc: "Ketik satu dan kami akan terus bawa anda ke sana. Anda boleh cuba yang lain pada bila-bila masa.",
+    firstGoalLater: "Saya akan meneroka sendiri",
     // Tutorial feature
     tutorialBtn: "🎓 Tutorial",
     tutorialWelcomeTitle: "Selamat datang ke GAKU Master! 👋",
@@ -8437,6 +8470,9 @@ const UI_TRANSLATIONS = {
     tabMilestones: "🏆 Pencapaian",
     tabJlpt: "🎓 Hasil JLPT",
     tabFeedback: "💬 Masukan",
+    firstGoalTitle: "Apa yang paling ingin kamu lakukan?",
+    firstGoalDesc: "Ketuk salah satu dan kami langsung membawamu ke sana. Yang lain bisa dicoba kapan saja.",
+    firstGoalLater: "Saya akan menjelajah sendiri",
     // Tutorial feature
     tutorialBtn: "🎓 Tutorial",
     tutorialWelcomeTitle: "Selamat datang di GAKU Master! 👋",
@@ -9103,6 +9139,9 @@ const UI_TRANSLATIONS = {
     tabMilestones: "🏆 Mục tiêu",
     tabJlpt: "🎓 Kết quả JLPT",
     tabFeedback: "💬 Phản hồi",
+    firstGoalTitle: "Bạn muốn làm gì nhất?",
+    firstGoalDesc: "Chạm vào một mục và chúng tôi sẽ đưa bạn đến ngay. Bạn có thể thử các mục khác bất cứ lúc nào.",
+    firstGoalLater: "Tôi sẽ tự khám phá",
     // Tutorial feature
     tutorialBtn: "🎓 Hướng dẫn",
     tutorialWelcomeTitle: "Chào mừng đến với GAKU Master! 👋",
@@ -9769,6 +9808,9 @@ const UI_TRANSLATIONS = {
     tabMilestones: "🏆 लक्ष्य",
     tabJlpt: "🎓 JLPT परिणाम",
     tabFeedback: "💬 प्रतिक्रिया",
+    firstGoalTitle: "आप सबसे ज़्यादा क्या करना चाहते हैं?",
+    firstGoalDesc: "किसी एक पर टैप करें, हम आपको तुरंत वहीं ले जाएँगे। बाकी सुविधाएँ आप कभी भी आज़मा सकते हैं।",
+    firstGoalLater: "मैं खुद देख लूँगा/लूँगी",
     // Tutorial feature
     tutorialBtn: "🎓 ट्यूटोरियल",
     tutorialWelcomeTitle: "GAKU Master में आपका स्वागत है! 👋",
@@ -10435,6 +10477,9 @@ const UI_TRANSLATIONS = {
     tabMilestones: "🏆 目標",
     tabJlpt: "🎓 JLPT結果",
     tabFeedback: "💬 フィードバック",
+    firstGoalTitle: "一番やりたいことは何ですか?",
+    firstGoalDesc: "ひとつ選ぶと、すぐそのページに移動します。ほかの機能もいつでも使えます。",
+    firstGoalLater: "自分で見てみる",
     // Tutorial feature
     tutorialBtn: "🎓 チュートリアル",
     tutorialWelcomeTitle: "GAKU Masterへようこそ！👋",
@@ -11101,6 +11146,9 @@ const UI_TRANSLATIONS = {
     tabMilestones: "🏆 Hedefler",
     tabJlpt: "🎓 JLPT Sonuçları",
     tabFeedback: "💬 Geri Bildirim",
+    firstGoalTitle: "En çok ne yapmak istiyorsun?",
+    firstGoalDesc: "Birine dokun, seni hemen oraya götürelim. Diğerlerini istediğin zaman deneyebilirsin.",
+    firstGoalLater: "Kendim göz atacağım",
     // Tutorial feature
     tutorialBtn: "🎓 Eğitim",
     tutorialWelcomeTitle: "GAKU Master'a hoş geldiniz! 👋",
@@ -11767,6 +11815,9 @@ const UI_TRANSLATIONS = {
     tabMilestones: "🏆 लक्ष्यहरू",
     tabJlpt: "🎓 JLPT नतिजा",
     tabFeedback: "💬 प्रतिक्रिया",
+    firstGoalTitle: "तपाईं सबैभन्दा बढी के गर्न चाहनुहुन्छ?",
+    firstGoalDesc: "एउटामा ट्याप गर्नुहोस्, हामी तपाईंलाई तुरुन्तै त्यहाँ लैजान्छौं। अरू सुविधा जुनसुकै बेला प्रयास गर्न सकिन्छ।",
+    firstGoalLater: "म आफैँ हेर्छु",
     // Tutorial feature
     tutorialBtn: "🎓 ट्युटोरियल",
     tutorialWelcomeTitle: "GAKU Master मा स्वागत छ! 👋",
@@ -12433,6 +12484,9 @@ const UI_TRANSLATIONS = {
     tabMilestones: "🏆 Mga Layunin",
     tabJlpt: "🎓 Resulta ng JLPT",
     tabFeedback: "💬 Puna",
+    firstGoalTitle: "Ano ang pinakagusto mong gawin?",
+    firstGoalDesc: "Pindutin ang isa at dadalhin ka namin agad doon. Puwede mong subukan ang iba anumang oras.",
+    firstGoalLater: "Ako na lang ang mag-explore",
     // Tutorial feature
     tutorialBtn: "🎓 Tutorial",
     tutorialWelcomeTitle: "Maligayang pagdating sa GAKU Master! 👋",
@@ -19983,106 +20037,35 @@ function LevelUpOffer({ T, currentLevel, onConfirm, onDismiss }) {
 }
 
 // ─── DASHBOARD ──────────────────────────────────────────────────────────────────
-// ─── TUTORIAL (guided tour of the main GAKU Master tabs) ───────────────────────
-// Steps: 0 = welcome modal, 1..TUTORIAL_STEPS.length = one per entry below (the
-// student must actually tap into the real tab — and, for a Resources sub-step,
-// the real sub-tab — to unlock its explanation and the "Next" button; this is
-// intentional so they *use* each feature, not just read about it),
-// TUTORIAL_STEPS.length+1 = completion modal. The 3 Resources sub-features
-// (Create From Content, Conversation Practice, Pronunciation Practice) each
-// get their own step since they're easy to miss otherwise and are some of the
-// most valuable features to show off.
-const TUTORIAL_STEPS = [
-  { tab: "schedule" },
-  // Extra steps on the same tab: they carry their own title/description keys (descKey/labelKey)
-  // because the "tab:subTab" lookup below can only hold one description per tab.
-  { tab: "schedule", labelKey: "tutModesTitle", descKey: "tutorialModesDesc" },
-  { tab: "schedule", labelKey: "tutGuideTitle", descKey: "tutorialGuideDesc" },
-  { tab: "vocabulary" },
-  { tab: "vocabulary", labelKey: "tutLibraryTitle", descKey: "tutorialLibraryDesc" },
-  { tab: "resources", subTab: "links" },
-  { tab: "resources", subTab: "reading" },
-  { tab: "resources", subTab: "content" },
-  { tab: "resources", subTab: "conversation" },
-  { tab: "resources", subTab: "pronunciation" },
-  { tab: "resources", subTab: "writing" },
-  { tab: "milestones" },
-  { tab: "milestones", labelKey: "tutProgressTitle", descKey: "tutorialProgressDesc" },
+// ─── FIRST GOAL PICKER (replaces the old guided Tutorial) ───────────────────────
+// Shown once to a new account: a single question — "what do you want to do most?" — listing the
+// main features. Tapping one jumps straight to that page (each page has its own "?" help).
+const FIRST_GOALS = [
+  { id:"writing",       icon:"✍️", labelKey:"writeTitle", tab:"resources",  sub:"writing" },
+  { id:"reading",       icon:"📖", labelKey:"readTitle",  tab:"resources",  sub:"reading" },
+  { id:"vocabulary",    icon:"",   labelKey:"tabVocabulary", tab:"vocabulary" },
+  { id:"conversation",  icon:"🎙️", labelKey:"convTitle",  tab:"resources",  sub:"conversation" },
+  { id:"pronunciation", icon:"🗣️", labelKey:"pronTitle",  tab:"resources",  sub:"pronunciation" },
+  { id:"content",       icon:"",   labelKey:"tabPractice", tab:"resources", sub:"content" },
+  { id:"schedule",      icon:"",   labelKey:"tabSchedule", tab:"schedule" },
 ];
-const TUTORIAL_DESC_KEYS = {
-  "schedule:": "tutorialScheduleDesc",
-  "vocabulary:": "tutorialVocabularyDesc",
-  "resources:links": "tutorialResourcesDesc",
-  "resources:reading": "tutorialReadingDesc",
-  "resources:content": "tutorialContentDesc",
-  "resources:conversation": "tutorialConversationDesc",
-  "resources:pronunciation": "tutorialPronunciationDesc",
-  "resources:writing": "tutorialWritingDesc",
-  "milestones:": "tutorialMilestonesDesc",
-};
-
-function TutorialOverlay({ T, step, tab, resourceSubTab, tabsMeta, resourceSubTabsMeta, onStart, onSkip, onAdvance, onFinish }) {
-  if (step === 0) {
-    return (
-      <div style={{ position:"fixed", inset:0, background:"rgba(0,0,0,0.75)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1000, padding:16 }}>
-        <div style={{ ...S.card, width:"100%", maxWidth:400, textAlign:"center" }}>
-          <div style={{ fontSize:fz(40), marginBottom:10 }}>🎓</div>
-          <p style={{ color:"#f1f5f9", fontSize:fz(16), fontWeight:800, margin:"0 0 10px" }}>{T.tutorialWelcomeTitle}</p>
-          <p style={{ color:"#94a3b8", fontSize:fz(13), lineHeight:1.6, margin:"0 0 20px" }}>{T.tutorialWelcomeDesc}</p>
-          <div style={{ display:"flex", gap:10, justifyContent:"center" }}>
-            <button onClick={onStart} style={{ ...S.btn, background:`linear-gradient(135deg,${C.purple},#9333ea)`, color:"#fff" }}>{T.tutorialStartBtn}</button>
-            <button onClick={onSkip} style={{ ...S.btn, background:"transparent", border:`1px solid ${C.border}`, color:"#64748b" }}>{T.tutorialSkipBtn}</button>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (step >= 1 && step <= TUTORIAL_STEPS.length) {
-    const target = TUTORIAL_STEPS[step - 1];
-    const reached = tab === target.tab && (!target.subTab || resourceSubTab === target.subTab);
-    const targetLabel = target.labelKey && T[target.labelKey] ? T[target.labelKey] : target.subTab
-      ? (resourceSubTabsMeta.find(st => st.id === target.subTab)?.label || target.subTab)
-      : (tabsMeta.find(t => t.id === target.tab)?.label || target.tab);
-    const descKey = target.descKey || TUTORIAL_DESC_KEYS[`${target.tab}:${target.subTab || ""}`];
-    const stepOfText = (T.tutorialStepOf || "Step {current} of {total}")
-      .replace("{current}", String(step)).replace("{total}", String(TUTORIAL_STEPS.length));
-    return (
-      <div style={{ position:"fixed", left:16, right:16, bottom:16, maxWidth:480, margin:"0 auto", zIndex:150, background:"#0f172a", border:`1.5px solid ${C.purpleLight}`, borderRadius:16, padding:"16px 18px", boxShadow:"0 8px 30px rgba(0,0,0,0.5)" }}>
-        <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:8 }}>
-          <p style={{ color:C.purpleLight, fontSize:fz(10), fontWeight:800, letterSpacing:1, margin:0 }}>{stepOfText}</p>
-          <button onClick={onSkip} style={{ background:"none", border:"none", color:"#475569", fontSize:fz(11), cursor:"pointer", fontWeight:700, padding:0 }}>{T.tutorialSkipBtn}</button>
-        </div>
-        <p style={{ color:"#f1f5f9", fontSize:fz(14), fontWeight:800, margin:"0 0 6px" }}>{targetLabel}</p>
-        {reached ? (
-          <>
-            <p style={{ color:"#94a3b8", fontSize:fz(13), lineHeight:1.6, margin:"0 0 14px" }}>{T[descKey]}</p>
-            <button onClick={onAdvance} style={{ ...S.btn, width:"100%", background:`linear-gradient(135deg,${C.purple},#9333ea)`, color:"#fff" }}>
-              {step === TUTORIAL_STEPS.length ? T.tutorialCompleteBtn : T.tutorialNextBtn}
+function FirstGoalPicker({ T, onPick, onLater }) {
+  return (
+    <div style={{ position:"fixed", inset:0, background:"rgba(0,0,0,0.75)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1000, padding:16 }}>
+      <div style={{ ...S.card, width:"100%", maxWidth:420, maxHeight:"92vh", overflowY:"auto" }}>
+        <p style={{ color:"#f1f5f9", fontSize:fz(17), fontWeight:800, margin:"0 0 8px", textAlign:"center" }}>{T.firstGoalTitle || "What do you want to do most?"}</p>
+        <p style={{ color:"#94a3b8", fontSize:fz(13), lineHeight:1.6, margin:"0 0 14px", textAlign:"center" }}>{T.firstGoalDesc || "Tap one and we'll take you there right away. You can try the others anytime."}</p>
+        <div style={{ display:"flex", flexDirection:"column", gap:8, marginBottom:12 }}>
+          {FIRST_GOALS.map(g => (
+            <button key={g.id} onClick={() => onPick(g)} style={{ padding:"13px 14px", borderRadius:12, cursor:"pointer", textAlign:"left", border:`1.5px solid ${C.border}`, background:C.card, color:"#e2e8f0", fontSize:fz(14), fontWeight:700 }}>
+              {g.icon ? g.icon + " " : ""}{T[g.labelKey]}
             </button>
-          </>
-        ) : (
-          <p style={{ color:C.purpleLight, fontSize:fz(13), fontWeight:700, margin:0 }}>{T.tutorialClickPrompt}</p>
-        )}
-      </div>
-    );
-  }
-
-  if (step === TUTORIAL_STEPS.length + 1) {
-    return (
-      <div style={{ position:"fixed", inset:0, background:"rgba(0,0,0,0.75)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1000, padding:16 }}>
-        <div style={{ ...S.card, width:"100%", maxWidth:400, textAlign:"center" }}>
-          <div style={{ fontSize:fz(40), marginBottom:10 }}>🎉</div>
-          <p style={{ color:"#f1f5f9", fontSize:fz(16), fontWeight:800, margin:"0 0 10px" }}>{T.tutorialCompleteTitle}</p>
-          <p style={{ color:"#94a3b8", fontSize:fz(13), lineHeight:1.6, margin:"0 0 16px" }}>{T.tutorialCompleteDesc}</p>
-          <p style={{ color:C.purpleLight, fontSize:fz(12), fontWeight:700, margin:"0 0 20px", padding:"10px 12px", background:"rgba(168,85,247,0.1)", border:`1px solid rgba(168,85,247,0.3)`, borderRadius:10 }}>{T.tutorialReaderCta}</p>
-          <button onClick={onFinish} style={{ ...S.btn, width:"100%", background:`linear-gradient(135deg,${C.purple},#9333ea)`, color:"#fff" }}>{T.tutorialCompleteBtn}</button>
+          ))}
         </div>
+        <button onClick={onLater} style={{ ...S.btn, width:"100%", background:"none", border:"none", color:"#64748b" }}>{T.firstGoalLater || "I'll look around myself"}</button>
       </div>
-    );
-  }
-
-  return null;
+    </div>
+  );
 }
 
 // ─── READING (Resources → 📖 Reading) ────────────────────────────────────────────
@@ -21125,11 +21108,9 @@ function Dashboard({ form, onEdit, onLevelUp, onSetWeek, onLogout, onDeleteAccou
   const [featurePickerInitial, setFeaturePickerInitial] = useState([]);
   const [tab, setTab] = useState(() => { const v = readVisibleFeatures(); return (v === null || v.includes("schedule")) ? "schedule" : "vocabulary"; });
   const [resourceSubTab, setResourceSubTab] = useState(() => { const v = readVisibleFeatures(); return (v === null || v.includes("links")) ? "links" : (RESOURCE_FEATURES.find(x => v.includes(x)) || "links"); });
-  // Tutorial (guided tour) — see TutorialOverlay above. Auto-launches once per
-  // account (localStorage flag, scoped like other per-student flags) unless
-  // already completed or skipped; always replayable via the header button.
-  const [tutorialActive, setTutorialActive] = useState(false);
-  const [tutorialStep, setTutorialStep] = useState(0);
+  // First-goal question (see FirstGoalPicker): shown once per account, unless the student already went
+  // through (or skipped) it — or the old Tutorial, which it replaced.
+  const [goalPickActive, setGoalPickActive] = useState(false);
   // Guided pointer (see GuideCoach): started by startGuide() from the "?" help / first-steps card.
   const [coachGuide, setCoachGuide] = useState(null);
   // Help -> pick a section: jump straight to that page, then start its guide there.
@@ -21425,42 +21406,41 @@ function Dashboard({ form, onEdit, onLevelUp, onSetWeek, onLogout, onDeleteAccou
     return () => { cancelled = true; };
   }, [form]);
 
-  // Auto-launch the Tutorial once per account, unless already completed/skipped.
+  // Ask the first-goal question once per account (never to anyone who already finished/skipped it or the old Tutorial).
   useEffect(() => {
     try {
-      if (localStorage.getItem(scopedKey("gaku_tutorial_done")) !== "1") {
-        setTutorialActive(true);
-        setTutorialStep(0);
-        logFunnel(userId, "tutorial_shown");
+      if (localStorage.getItem(scopedKey("gaku_tutorial_done")) !== "1" && localStorage.getItem(scopedKey("gaku_firstgoal_done")) !== "1") {
+        setGoalPickActive(true);
+        logFunnel(userId, "firstgoal_shown");
       }
     } catch {}
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const markTutorialDone = useCallback(() => {
-    try { localStorage.setItem(scopedKey("gaku_tutorial_done"), "1"); } catch {}
+  const markFirstGoalDone = useCallback(() => {
+    try { localStorage.setItem(scopedKey("gaku_firstgoal_done"), "1"); } catch {}
   }, []);
 
-  const handleTutorialSkip = useCallback(() => {
-    logFunnel(userId, "tutorial_skipped");
-    markTutorialDone();
-    setTutorialActive(false);
-  }, [markTutorialDone, userId]);
+  const handleFirstGoalLater = useCallback(() => {
+    logFunnel(userId, "firstgoal_later");
+    markFirstGoalDone();
+    setGoalPickActive(false);
+  }, [markFirstGoalDone, userId]);
 
-  const handleTutorialAdvance = useCallback(() => {
-    setTutorialStep(s => {
-      const next = s + 1;
-      if (next === TUTORIAL_STEPS.length + 1) markTutorialDone();
-      return next;
-    });
-  }, [markTutorialDone]);
-
-  const handleTutorialFinish = useCallback(() => {
-    logFunnel(userId, "tutorial_finished");
-    setTutorialActive(false);
-    setFeaturePickerInitial(visibleFeatures || []);
-    setShowFeaturePicker(true);
-  }, [visibleFeatures, userId]);
+  const handleFirstGoalPick = useCallback((g) => {
+    logFunnel(userId, "firstgoal_" + g.id);
+    markFirstGoalDone();
+    // If the student had hidden this feature earlier (Customize), bring it back so the jump works.
+    const feat = g.id === "vocabulary" ? null : (g.sub || g.id);
+    if (feat && visibleFeatures !== null && !visibleFeatures.includes(feat)) {
+      const list = OPTIONAL_FEATURES.filter(x => x === feat || visibleFeatures.includes(x));
+      setVisibleFeatures(list);
+      try { localStorage.setItem(scopedKey("gaku_visible_features"), JSON.stringify(list)); } catch {}
+    }
+    setTab(g.tab);
+    if (g.sub) setResourceSubTab(g.sub);
+    setGoalPickActive(false);
+  }, [markFirstGoalDone, userId, visibleFeatures]);
 
   const applyFeatureChoice = useCallback((list) => {
     setVisibleFeatures(list);
@@ -21543,13 +21523,13 @@ function Dashboard({ form, onEdit, onLevelUp, onSetWeek, onLogout, onDeleteAccou
   const jobGoal = isJobGoal(form.goal, form.displayGoal);
   const jobWeekVideos = jobGoal ? jobVideosForWeek(schedule, WEEKDAY_EN, currentWeek) : {};
 
-  // A feature is shown when the student kept it (or never chose); the tutorial always shows everything.
-  const featureShown = (id) => tutorialActive || visibleFeatures === null || visibleFeatures.includes(id);
+  // A feature is shown when the student kept it (or never chose); the first-goal question lists everything.
+  const featureShown = (id) => goalPickActive || visibleFeatures === null || visibleFeatures.includes(id);
   const tabShown = (id) => id === "resources" ? RESOURCE_FEATURES.some(featureShown) : (OPTIONAL_FEATURES.includes(id) ? featureShown(id) : true);
   // Intensive mode: until today's quota is met only the schedule and practice (resources) tabs open.
   // Feedback and the Mode button always stay available as an escape hatch.
   const lockHome = tabShown("schedule") ? "schedule" : (tabShown("resources") ? "resources" : null);
-  const quotaLocked = isIntensive && !tutorialActive && !!lockHome && countEventsOnDay(loadLearningLog(), 0) < INTENSIVE_DAILY_GOAL;
+  const quotaLocked = isIntensive && !goalPickActive && !!lockHome && countEventsOnDay(loadLearningLog(), 0) < INTENSIVE_DAILY_GOAL;
   const LOCKABLE_TABS = ["milestones", "jlpt"]; // Vocabulary stays open: its use counts toward the quota
   // Coach (Intensive modes): only judges features the student keeps visible; the button jumps to the practice.
   const coachAllow = (a) => a === "vocab" || featureShown(a);
@@ -21561,7 +21541,7 @@ function Dashboard({ form, onEdit, onLevelUp, onSetWeek, onLogout, onDeleteAccou
       const f = RESOURCE_FEATURES.find(featureShown);
       if (f) setResourceSubTab(f);
     }
-  }, [visibleFeatures, tutorialActive, tab, resourceSubTab]);
+  }, [visibleFeatures, goalPickActive, tab, resourceSubTab]);
   const TABS = [
     { id:"schedule",   label: T.tabSchedule },
     { id:"vocabulary", label: T.tabVocabulary },
@@ -21617,24 +21597,11 @@ function Dashboard({ form, onEdit, onLevelUp, onSetWeek, onLogout, onDeleteAccou
         </div>
       ); })()}
       {showFeaturePicker && <FeaturePicker key={featurePickerInitial.join(",")} T={T} initial={featurePickerInitial} onApply={applyFeatureChoice} />}
-      {!modeGuideSeen && !showIntensiveGuide && !showModePicker && !showFeaturePicker && !tutorialActive && (() => { try { return localStorage.getItem(scopedKey("gaku_tutorial_done")) === "1"; } catch { return false; } })() && !T._loading && T.modeGuideTitle && <ModeGuide T={T} onClose={closeModeGuide} />}
-      {(showIntensiveGuide || (isIntensive && !ivSeen && modeGuideSeen && !showModePicker && !showFeaturePicker && !tutorialActive && (() => { try { return localStorage.getItem(scopedKey("gaku_tutorial_done")) === "1"; } catch { return false; } })())) && !T._loading && <IntensiveGuide T={T} onClose={closeIntensiveGuide} />}
-      {showModePicker && !showFeaturePicker && !tutorialActive && <ModePicker T={T} trialEnded={effMode === "trial_ended"} onPick={pickStudyMode} />}
-      {coachGuide && !tutorialActive && <GuideCoach key={coachGuide} guide={coachGuide} lang={form?.preferredLang} tab={tab} sub={resourceSubTab} onClose={() => setCoachGuide(null)} />}
-      {tutorialActive && (
-        <TutorialOverlay
-          T={T}
-          step={tutorialStep}
-          tab={tab}
-          resourceSubTab={resourceSubTab}
-          tabsMeta={TABS}
-          resourceSubTabsMeta={RESOURCE_SUBTABS}
-          onStart={() => setTutorialStep(1)}
-          onSkip={handleTutorialSkip}
-          onAdvance={handleTutorialAdvance}
-          onFinish={handleTutorialFinish}
-        />
-      )}
+      {!modeGuideSeen && !showIntensiveGuide && !showModePicker && !showFeaturePicker && !goalPickActive && (() => { try { return localStorage.getItem(scopedKey("gaku_tutorial_done")) === "1"; } catch { return false; } })() && !T._loading && T.modeGuideTitle && <ModeGuide T={T} onClose={closeModeGuide} />}
+      {(showIntensiveGuide || (isIntensive && !ivSeen && modeGuideSeen && !showModePicker && !showFeaturePicker && !goalPickActive && (() => { try { return localStorage.getItem(scopedKey("gaku_tutorial_done")) === "1"; } catch { return false; } })())) && !T._loading && <IntensiveGuide T={T} onClose={closeIntensiveGuide} />}
+      {showModePicker && !showFeaturePicker && !goalPickActive && <ModePicker T={T} trialEnded={effMode === "trial_ended"} onPick={pickStudyMode} />}
+      {coachGuide && !goalPickActive && <GuideCoach key={coachGuide} guide={coachGuide} lang={form?.preferredLang} tab={tab} sub={resourceSubTab} onClose={() => setCoachGuide(null)} />}
+      {goalPickActive && <FirstGoalPicker T={T} onPick={handleFirstGoalPick} onLater={handleFirstGoalLater} />}
 
       <div style={{ background:"rgba(10,15,30,0.95)", borderBottom:`1px solid ${C.border}`, padding:"calc(14px + env(safe-area-inset-top, 0px)) calc(20px + env(safe-area-inset-right, 0px)) 14px calc(20px + env(safe-area-inset-left, 0px))", position:"var(--gaku-header-pos, sticky)", top:0, zIndex:100 }}>
         <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", gap:12 }}>
@@ -21801,21 +21768,19 @@ function Dashboard({ form, onEdit, onLevelUp, onSetWeek, onLogout, onDeleteAccou
 
         <div style={{ display:"flex", gap:6, marginBottom:16, overflowX:"auto", paddingBottom:4 }}>
           {TABS.filter(t => tabShown(t.id)).map(t => {
-            const tutorialTarget = (tutorialActive && tutorialStep>=1 && tutorialStep<=TUTORIAL_STEPS.length) ? TUTORIAL_STEPS[tutorialStep-1] : null;
-            const isTutorialTarget = tutorialTarget?.tab === t.id;
             return (
-              <button key={t.id} data-guide={"tab-"+t.id} onClick={()=>{ if (quotaLocked && LOCKABLE_TABS.includes(t.id)) { setTab(lockHome); return; } setTab(t.id); logFunnel(userId, "tab_" + t.id); }} style={{ padding:"8px 14px", borderRadius:20, border:`1.5px solid ${isTutorialTarget?C.purpleLight:(tab===t.id?C.purpleLight:C.border)}`, background:tab===t.id?"rgba(168,85,247,0.15)":C.card, color:tab===t.id?C.purpleLight:"#64748b", fontSize:fz(12), fontWeight:700, cursor:"pointer", whiteSpace:"nowrap", boxShadow:isTutorialTarget?"0 0 0 3px rgba(168,85,247,0.35)":"none", opacity:(quotaLocked && LOCKABLE_TABS.includes(t.id)) ? 0.45 : 1 }}>
+              <button key={t.id} data-guide={"tab-"+t.id} onClick={()=>{ if (quotaLocked && LOCKABLE_TABS.includes(t.id)) { setTab(lockHome); return; } setTab(t.id); logFunnel(userId, "tab_" + t.id); }} style={{ padding:"8px 14px", borderRadius:20, border:`1.5px solid ${tab===t.id?C.purpleLight:C.border}`, background:tab===t.id?"rgba(168,85,247,0.15)":C.card, color:tab===t.id?C.purpleLight:"#64748b", fontSize:fz(12), fontWeight:700, cursor:"pointer", whiteSpace:"nowrap", opacity:(quotaLocked && LOCKABLE_TABS.includes(t.id)) ? 0.45 : 1 }}>
                 {(quotaLocked && LOCKABLE_TABS.includes(t.id)) ? "🔒 " : ""}{t.label}
               </button>
             );
           })}
         </div>
 
-        {isIntensive && tab !== "schedule" && !tutorialActive && <CoachPanel compact T={T} allow={coachAllow} onGo={coachGo} />}
+        {isIntensive && tab !== "schedule" && !goalPickActive && <CoachPanel compact T={T} allow={coachAllow} onGo={coachGo} />}
 
         {tab==="schedule" && (
           <div>
-            {!tutorialActive && (
+            {!goalPickActive && (
               <FirstStepsChecklist
                 lang={form?.preferredLang}
                 userId={userId}
@@ -21827,11 +21792,11 @@ function Dashboard({ form, onEdit, onLevelUp, onSetWeek, onLogout, onDeleteAccou
                 onGoVocab={() => { setTab("vocabulary"); logFunnel(userId, "tab_vocabulary"); }}
               />
             )}
-            {isAndroidApp() && remindersPref === null && !tutorialActive && (
+            {isAndroidApp() && remindersPref === null && !goalPickActive && (
               <ReminderPromptCard lang={form?.preferredLang} onTurnOn={toggleReminders}
                 onNotNow={() => { lsSetScoped(DAILY_REMINDER_PREF, "off"); setRemindersPref("off"); }} />
             )}
-            <SectionHelp id="schedule" lang={form?.preferredLang} autoOpen={!tutorialActive}
+            <SectionHelp id="schedule" lang={form?.preferredLang} autoOpen={!goalPickActive}
               onAction={() => { try { window.dispatchEvent(new CustomEvent("gaku_open_mode_picker")); } catch {} }} />
             {(() => {
               const log = loadLearningLog();
@@ -21874,7 +21839,7 @@ function Dashboard({ form, onEdit, onLevelUp, onSetWeek, onLogout, onDeleteAccou
                 </div>
               );
             })()}
-            {!tutorialActive && !(quotaLocked && LOCKABLE_TABS.includes("milestones")) && <ProgressNudge T={T} onGo={() => setTab("milestones")} />}
+            {!goalPickActive && !(quotaLocked && LOCKABLE_TABS.includes("milestones")) && <ProgressNudge T={T} onGo={() => setTab("milestones")} />}
             {scheduleCheck.eligible &&<LevelUpOffer T={T} currentLevel={form.jlpt} onConfirm={onLevelUp} onDismiss={scheduleCheck.dismiss} />}
             {/* Week progress banner */}
             <div style={{ ...S.card, marginBottom:12, background:"linear-gradient(135deg,rgba(139,92,246,0.12),rgba(6,182,212,0.08))", border:`1px solid rgba(139,92,246,0.25)` }}>
@@ -21991,7 +21956,7 @@ function Dashboard({ form, onEdit, onLevelUp, onSetWeek, onLogout, onDeleteAccou
           </div>
         )}
 
-        {tab==="vocabulary" && <VocabBuilder form={form} helpAuto={!tutorialActive} />}
+        {tab==="vocabulary" && <VocabBuilder form={form} helpAuto={!goalPickActive} />}
 
 
         {tab==="resources" && (
@@ -21999,17 +21964,15 @@ function Dashboard({ form, onEdit, onLevelUp, onSetWeek, onLogout, onDeleteAccou
             <p style={{ color:"#64748b", fontSize:fz(10.5), lineHeight:1.6, margin:"0 0 10px" }}>{T?.resExternalNote || "Links in Resources lead to independent outside websites and official channels. GAKU is not affiliated with them and does not host or copy their content."}</p>
             <div style={{ display:"flex", gap:6, marginBottom:16, overflowX:"auto", paddingBottom:4 }}>
               {RESOURCE_SUBTABS.filter(st => featureShown(st.id)).map(st => {
-                const tutorialTarget = (tutorialActive && tutorialStep>=1 && tutorialStep<=TUTORIAL_STEPS.length) ? TUTORIAL_STEPS[tutorialStep-1] : null;
-                const isTutorialTarget = tutorialTarget?.tab === "resources" && tutorialTarget?.subTab === st.id;
                 return (
-                  <button key={st.id} data-guide={"sub-"+st.id} onClick={()=>setResourceSubTab(st.id)} style={{ padding:"7px 12px", borderRadius:20, border:`1.5px solid ${isTutorialTarget?C.purpleLight:(resourceSubTab===st.id?C.teal:C.border)}`, background:resourceSubTab===st.id?"rgba(6,182,212,0.12)":C.card, color:resourceSubTab===st.id?C.teal:"#64748b", fontSize:fz(11), fontWeight:700, cursor:"pointer", whiteSpace:"nowrap", boxShadow:isTutorialTarget?"0 0 0 3px rgba(168,85,247,0.35)":"none" }}>
+                  <button key={st.id} data-guide={"sub-"+st.id} onClick={()=>setResourceSubTab(st.id)} style={{ padding:"7px 12px", borderRadius:20, border:`1.5px solid ${resourceSubTab===st.id?C.teal:C.border}`, background:resourceSubTab===st.id?"rgba(6,182,212,0.12)":C.card, color:resourceSubTab===st.id?C.teal:"#64748b", fontSize:fz(11), fontWeight:700, cursor:"pointer", whiteSpace:"nowrap" }}>
                     {st.label}
                   </button>
                 );
               })}
             </div>
 
-            {resourceSubTab !== "writing" && <SectionHelp id={"res_" + resourceSubTab} lang={form?.preferredLang} autoOpen={!tutorialActive}
+            {resourceSubTab !== "writing" && <SectionHelp id={"res_" + resourceSubTab} lang={form?.preferredLang} autoOpen={!goalPickActive}
               onAction={(resourceSubTab === "conversation" || resourceSubTab === "pronunciation") ? (() => { try { window.dispatchEvent(new CustomEvent("gaku_open_mode_picker")); } catch {} }) : undefined} />}
 
             {resourceSubTab==="reading" && <ReadingSection form={form} />}
@@ -22020,7 +21983,7 @@ function Dashboard({ form, onEdit, onLevelUp, onSetWeek, onLogout, onDeleteAccou
 
             {resourceSubTab==="pronunciation" && <PronunciationListenAlong form={form} onLevelUp={onLevelUp} />}
 
-            {resourceSubTab==="writing" && <WritingPractice form={form} helpAuto={!tutorialActive} />}
+            {resourceSubTab==="writing" && <WritingPractice form={form} helpAuto={!goalPickActive} />}
 
             {resourceSubTab==="links" && (() => {
             // When the student's goal is understanding anime/manga, surface the
@@ -22146,7 +22109,7 @@ function Dashboard({ form, onEdit, onLevelUp, onSetWeek, onLogout, onDeleteAccou
 
         {tab==="milestones" && (
           <>
-          <SectionHelp id="milestones" lang={form?.preferredLang} autoOpen={!tutorialActive} />
+          <SectionHelp id="milestones" lang={form?.preferredLang} autoOpen={!goalPickActive} />
           <div style={{ margin:"0 0 12px", display:"flex", alignItems:"center", gap:10, flexWrap:"wrap" }}>
             <button type="button" onClick={hideMilestonesTab} style={{ padding:"7px 14px", borderRadius:8, background:C.card, border:`1px solid ${C.border}`, color:"#94a3b8", fontSize:fz(12), cursor:"pointer" }}>🙈 {T.msHideTab || "Hide this tab"}</button>
             <span style={{ color:"#64748b", fontSize:fz(11) }}>{(T.msHideNote || "You can show it again anytime in {c}.").replace("{c}", "\u2699\uFE0F " + (T.featureCustomizeBtn || "Customize"))}</span>
@@ -22177,11 +22140,11 @@ function Dashboard({ form, onEdit, onLevelUp, onSetWeek, onLogout, onDeleteAccou
           </>
         )}
 
-        {tab==="jlpt" && <><SectionHelp id="jlpt" lang={form?.preferredLang} autoOpen={!tutorialActive} /><JlptResultsPanel userId={userId} T={T} /></>}
+        {tab==="jlpt" && <><SectionHelp id="jlpt" lang={form?.preferredLang} autoOpen={!goalPickActive} /><JlptResultsPanel userId={userId} T={T} /></>}
 
         {tab==="feedback" && (
           <div>
-          <SectionHelp id="feedback" lang={form?.preferredLang} autoOpen={!tutorialActive} />
+          <SectionHelp id="feedback" lang={form?.preferredLang} autoOpen={!goalPickActive} />
           <div style={{ ...S.card }}>
             <p style={{ color:C.purpleLight, fontSize:fz(13), fontWeight:700, marginBottom:6 }}>
               {T.feedbackTitle || "💬 Feedback & Opinion"}
