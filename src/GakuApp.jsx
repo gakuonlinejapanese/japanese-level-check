@@ -22766,8 +22766,7 @@ export default function GakuApp({ onBack, initialJlpt, initialName, initialEmail
   // activity, then (if applicable) an install-to-home-screen prompt, before
   // ever showing the full dashboard. See completeProfileSave below, which
   // sets this to "firstwin" only when `form` was null before the save.
-  const [onboardingStep, setOnboardingStep] = useState(null); // null | "firstwin" | "readerstep" | "remind" | "install" | "completeProfile"
-  const [firstWinRevealed, setFirstWinRevealed] = useState(false);
+  const [onboardingStep, setOnboardingStep] = useState(null); // null | "readerstep" | "remind" | "install" | "completeProfile"
   // Daily-review reminder step (shown right after First Win): downloads a
   // calendar event so a phone notification — not an email — brings them back.
   const addReviewToCalendar = (hour, minute) => {
@@ -23317,7 +23316,13 @@ export default function GakuApp({ onBack, initialJlpt, initialName, initialEmail
     // give them one quick win before the full dashboard. Most trial
     // students who ever bounce do so after their very first session, so
     // this is the highest-leverage moment to hook them.
-    if (isBrandNewProfile) { setFirstWinRevealed(false); setOnboardingStep("firstwin"); }
+    // (The "first win" word card was retired 2026-12-07.) On desktop Chrome/Edge, for anyone who hasn't
+    // used GAKU Reader yet, show its one optional card first; everyone else goes to the reminder step.
+    if (isBrandNewProfile) {
+      const ua = typeof navigator !== "undefined" ? navigator.userAgent : "";
+      const canUseReaderExtNow = /Chrome\/|Edg\//.test(ua) && !/Mobile|Android|iPhone|iPad|OPR\//.test(ua);
+      setOnboardingStep(canUseReaderExtNow && readerInstalled !== true ? "readerstep" : "remind");
+    }
   };
   const handleEdit = () => setEditing(true);
   const handleCancelEdit = () => { setEditing(false); setForceForm(false); };
@@ -23698,58 +23703,12 @@ export default function GakuApp({ onBack, initialJlpt, initialName, initialEmail
       />
     </ScreenErrorBoundary>
   );
-  // Where to go once First Win (and the install prompt, if shown) are done:
+  // Where to go once the reminder / install steps are done:
   // straight to the dashboard for a fully-filled-out profile, or to
   // CompleteProfileScreen first for an account that came through
   // QuickStartForm and hasn't filled in country/language/study-time/skills
   // yet (profileComplete === false).
   const nextStepAfterOnboarding = form?.profileComplete === false ? "completeProfile" : null;
-  if (onboardingStep === "firstwin") {
-    const item = FIRST_WIN_ITEMS[form.jlpt] || FIRST_WIN_ITEMS.Elementary;
-    return (
-      <div style={{ minHeight:"100vh", background:C.bg, display:"flex", alignItems:"center", justifyContent:"center", padding:24 }}>
-        <div style={{ background:"linear-gradient(135deg,#1e1b4b,#0f172a)", border:"1.5px solid rgba(139,92,246,0.4)", borderRadius:20, padding:"36px 32px", maxWidth:420, width:"90%", textAlign:"center", boxShadow:"0 8px 40px rgba(139,92,246,0.25)" }}>
-          <p style={{ color:C.purpleLight, fontSize:fz(11), fontWeight:800, letterSpacing:1, margin:"0 0 8px" }}>{T.firstWinKicker}</p>
-          <h2 style={{ color:"#f1f5f9", fontSize:fz(20), fontWeight:900, margin:"0 0 20px" }}>{T.firstWinTitle}</h2>
-          <div onClick={()=>{ setFirstWinRevealed(true); logFunnel(authUser?.id, "first_win_revealed"); }} style={{ background:"rgba(255,255,255,0.04)", border:`1.5px solid ${C.border}`, borderRadius:14, padding:"30px 16px", marginBottom:20, cursor:"pointer" }}>
-            <p style={{ color:"#f1f5f9", fontSize:fz(34), fontWeight:900, margin:"0 0 10px" }}>{item.word}</p>
-            {firstWinRevealed ? (
-              <>
-                <p style={{ color:C.purpleLight, fontSize:fz(15), margin:"0 0 4px" }}>{item.reading}</p>
-                <p style={{ color:"#94a3b8", fontSize:fz(13), margin:0 }}>{item.meaning}</p>
-              </>
-            ) : (
-              <p style={{ color:"#64748b", fontSize:fz(12), margin:0 }}>{T.firstWinTapToReveal}</p>
-            )}
-          </div>
-          {firstWinRevealed ? (
-            <button onClick={()=>{
-              const alreadyStandalone = (typeof window !== "undefined") && (
-                window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true
-              );
-              const isIOSNow = typeof navigator !== "undefined" && /iphone|ipad|ipod/i.test(navigator.userAgent);
-              // Only show the install screen when there's something actionable to
-              // do there: Chrome/Android fired beforeinstallprompt, or iOS (which
-              // never fires it, but has its own manual "Share > Add to Home
-              // Screen" steps worth showing). Otherwise skip straight to the dashboard.
-              const canShowInstallStep = !alreadyStandalone && (canInstallPwa || isIOSNow);
-              logFunnel(authUser?.id, "first_win_done");
-              // (The old "Make your own quiz" step was retired.) On desktop Chrome/Edge,
-              // for anyone who hasn't used GAKU Reader yet, show its one optional card
-              // before the reminder step. Mobile / already-installed accounts skip it.
-              const ua = typeof navigator !== "undefined" ? navigator.userAgent : "";
-              const canUseReaderExtNow = /Chrome\/|Edg\//.test(ua) && !/Mobile|Android|iPhone|iPad|OPR\//.test(ua);
-              setOnboardingStep(canUseReaderExtNow && readerInstalled !== true ? "readerstep" : "remind");
-            }} style={{ ...S.btn, width:"100%", background:`linear-gradient(135deg,${C.purple},#9333ea)`, color:"#fff" }}>
-              🎉 {T.firstWinDoneBtn}
-            </button>
-          ) : (
-            <p style={{ color:"#64748b", fontSize:fz(11), margin:0 }}>{T.firstWinHint}</p>
-          )}
-        </div>
-      </div>
-    );
-  }
   if (onboardingStep === "readerstep") {
     const hideCard = () => { const now = Date.now(); try { localStorage.setItem(scopedKey("gaku_reader_card_hidden_at"), String(now)); } catch {} };
     return (
