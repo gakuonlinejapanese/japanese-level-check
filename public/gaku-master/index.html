@@ -151,6 +151,73 @@ h1.hero-title span {
   border-color: var(--card-border);
 }
 
+/* ---------- STORE BUTTONS (hero) ---------- */
+.store-row {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.store-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 56px;
+  padding: 0 20px 0 16px;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #000000;
+  border: 1px solid #a6a6a6;
+  text-decoration: none;
+  cursor: pointer;
+  font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif;
+  text-align: left;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+  transition: transform .12s ease, box-shadow .12s ease;
+}
+.store-btn:hover { transform: translateY(-1px); box-shadow: 0 10px 28px rgba(0,0,0,0.45); }
+.store-btn svg { width: 28px; height: 28px; flex: none; }
+.store-btn .st-small { display: block; font-size: 10px; letter-spacing: .4px; text-transform: uppercase; line-height: 1.1; }
+.store-btn .st-big { display: block; font-size: 21px; font-weight: 600; line-height: 1.15; letter-spacing: -.2px; }
+.store-btn.apple .st-small { text-transform: none; font-size: 11px; letter-spacing: 0; }
+.store-other {
+  height: 56px;
+  padding: 0 26px;
+  border-radius: 12px;
+  background: transparent;
+  color: #ffffff;
+  border: 1px solid rgba(255,255,255,0.55);
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+}
+.store-other:hover { background: rgba(255,255,255,0.08); }
+.hero-plans-link { display: block; margin-top: 18px; color: var(--muted); font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
+
+/* Apple "coming soon" notice */
+.gm-modal {
+  position: fixed; inset: 0; z-index: 1000;
+  display: none; align-items: center; justify-content: center;
+  padding: 20px; background: rgba(5,7,14,0.78);
+}
+.gm-modal.open { display: flex; }
+.gm-modal-card {
+  width: 100%; max-width: 420px;
+  background: var(--card); border: 1px solid var(--card-border);
+  border-radius: 18px; padding: 26px 22px 20px; text-align: center;
+  box-shadow: 0 24px 60px rgba(0,0,0,0.6);
+}
+.gm-modal-card p { margin: 0 0 20px; font-size: 16px; line-height: 1.65; color: var(--text); }
+.gm-modal-card p a { color: var(--blue); text-decoration: underline; text-underline-offset: 3px; }
+.gm-modal-card .btn { width: 100%; justify-content: center; margin-bottom: 10px; }
+.gm-modal-card .btn:last-child { margin-bottom: 0; }
+
 /* ---------- SECTION LABEL ---------- */
 .section-head {
   text-align: center;
@@ -287,11 +354,38 @@ footer .url { color: var(--blue); font-weight: 600; text-decoration: none; }
   <div class="trial-badge">✨ A week free trial is now available!</div>
   <h1 class="hero-title">Japanese study,<br><span>mapped just for you.</span></h1>
   <p class="hero-sub">Tell GAKU Master your goal once. It builds your weekly plan, your vocabulary, and endless new practice — from anything you're reading or watching.</p>
-  <div class="cta-row">
-    <a href="https://app.seitojapanese.online/app" class="btn btn-primary">Start free →</a>
-    <a href="#pricing" class="btn btn-ghost">See plans</a>
+  <div class="store-row">
+    <a class="store-btn" href="https://play.google.com/store/apps/details?id=online.seitojapanese.gakumaster&hl=ja-JP&utm_source=apac_med&pli=1" target="_blank" rel="noopener" aria-label="Get GAKU Master on Google Play">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#00a0ff" d="M3 2.2 13.2 12 3 21.8c-.4-.3-.5-.7-.5-1.1V3.3c0-.6.2-.8.5-1.1z"/><path fill="#00e07a" d="M13.2 12 16.6 8.6 5.2 2.1c-.8-.5-1.5-.4-2.2.1z"/><path fill="#ff3a44" d="M13.2 12 3 21.8c.7.5 1.4.6 2.2.1l11.4-6.5z"/><path fill="#ffd500" d="m16.6 8.6 3.8 2.2c1.2.7 1.2 1.7 0 2.4l-3.8 2.2-3.4-3.4z"/></svg>
+      <span><span class="st-small">Android app on</span><span class="st-big">Google Play</span></span>
+    </a>
+    <button type="button" class="store-btn apple" id="appStoreBtn" aria-label="Download GAKU Master on the App Store">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#000" d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg>
+      <span><span class="st-small">Download on the</span><span class="st-big">App Store</span></span>
+    </button>
+    <a class="store-other" href="https://app.seitojapanese.online/app">Other</a>
   </div>
+  <a href="#pricing" class="hero-plans-link">See plans</a>
 </section>
+
+<!-- Shown when "App Store" is pressed (the iOS app is still in Apple's review) -->
+<div class="gm-modal" id="appleModal" role="dialog" aria-modal="true" aria-labelledby="appleModalText">
+  <div class="gm-modal-card">
+    <p id="appleModalText">GAKU Master is now on the final checking to release on Apple Store. You can use the exact same service on <a href="https://play.google.com/store/apps/details?id=online.seitojapanese.gakumaster&hl=ja-JP&utm_source=apac_med&pli=1" target="_blank" rel="noopener">Google Play here</a>.</p>
+    <a class="btn btn-primary" href="https://app.seitojapanese.online/app">Yes, continue</a>
+    <a class="btn btn-ghost" href="https://app.seitojapanese.online/app">Free sign-up for Apple news</a>
+  </div>
+</div>
+<script>
+(function () {
+  var modal = document.getElementById('appleModal');
+  var open = function () { modal.classList.add('open'); };
+  var close = function () { modal.classList.remove('open'); };
+  document.getElementById('appStoreBtn').addEventListener('click', open);
+  modal.addEventListener('click', function (e) { if (e.target === modal) close(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+})();
+</script>
 
 <div class="wrap">
 
