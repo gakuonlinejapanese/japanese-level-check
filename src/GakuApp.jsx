@@ -1488,6 +1488,10 @@ const UI_TRANSLATIONS = {
     // Quick Start / Complete Profile onboarding (2-stage)
     quickNameQuestion: "What should we call you?",
     quickEmailQuestion: "What's your email?",
+    quickYourLanguage: "Your Language",
+    quickConfirmTitle: "Confirm your name and email",
+    quickUseNameEmail: "Use this name and email",
+    quickChange: "Change",
     quickGoalQuestion: "What's your main goal?",
     quickLevelQuestion: "What's your current level?",
     quickNoJlptHint: "(no JLPT)",
@@ -2179,6 +2183,10 @@ const UI_TRANSLATIONS = {
     // Quick Start / Complete Profile onboarding (2-stage)
     quickNameQuestion: "Comment devons-nous vous appeler ?",
     quickEmailQuestion: "Quelle est votre adresse e-mail ?",
+    quickYourLanguage: "Votre langue",
+    quickConfirmTitle: "Confirmez votre nom et e-mail",
+    quickUseNameEmail: "Utiliser ce nom et cet e-mail",
+    quickChange: "Modifier",
     quickGoalQuestion: "Quel est votre objectif principal ?",
     quickLevelQuestion: "Quel est votre niveau actuel ?",
     quickNoJlptHint: "(pas de JLPT)",
@@ -2848,6 +2856,10 @@ const UI_TRANSLATIONS = {
     // Quick Start / Complete Profile onboarding (2-stage)
     quickNameQuestion: "¿Cómo debemos llamarte?",
     quickEmailQuestion: "¿Cuál es tu correo electrónico?",
+    quickYourLanguage: "Tu idioma",
+    quickConfirmTitle: "Confirma tu nombre y correo",
+    quickUseNameEmail: "Usar este nombre y correo",
+    quickChange: "Cambiar",
     quickGoalQuestion: "¿Cuál es tu objetivo principal?",
     quickLevelQuestion: "¿Cuál es tu nivel actual?",
     quickNoJlptHint: "(sin JLPT)",
@@ -3517,6 +3529,10 @@ const UI_TRANSLATIONS = {
     // Quick Start / Complete Profile onboarding (2-stage)
     quickNameQuestion: "Como devemos te chamar?",
     quickEmailQuestion: "Qual é o seu e-mail?",
+    quickYourLanguage: "Seu idioma",
+    quickConfirmTitle: "Confirme seu nome e e-mail",
+    quickUseNameEmail: "Usar este nome e e-mail",
+    quickChange: "Alterar",
     quickGoalQuestion: "Qual é o seu principal objetivo?",
     quickLevelQuestion: "Qual é o seu nível atual?",
     quickNoJlptHint: "(sem JLPT)",
@@ -4186,6 +4202,10 @@ const UI_TRANSLATIONS = {
     // Quick Start / Complete Profile onboarding (2-stage)
     quickNameQuestion: "Wie sollen wir dich nennen?",
     quickEmailQuestion: "Wie lautet deine E-Mail-Adresse?",
+    quickYourLanguage: "Deine Sprache",
+    quickConfirmTitle: "Bestätige deinen Namen und deine E-Mail",
+    quickUseNameEmail: "Diesen Namen und diese E-Mail verwenden",
+    quickChange: "Ändern",
     quickGoalQuestion: "Was ist dein Hauptziel?",
     quickLevelQuestion: "Was ist dein aktuelles Niveau?",
     quickNoJlptHint: "(kein JLPT)",
@@ -4855,6 +4875,10 @@ const UI_TRANSLATIONS = {
     // Quick Start / Complete Profile onboarding (2-stage)
     quickNameQuestion: "Come dovremmo chiamarti?",
     quickEmailQuestion: "Qual è la tua email?",
+    quickYourLanguage: "La tua lingua",
+    quickConfirmTitle: "Conferma nome ed email",
+    quickUseNameEmail: "Usa questo nome e questa email",
+    quickChange: "Modifica",
     quickGoalQuestion: "Qual è il tuo obiettivo principale?",
     quickLevelQuestion: "Qual è il tuo livello attuale?",
     quickNoJlptHint: "(senza JLPT)",
@@ -5524,6 +5548,10 @@ const UI_TRANSLATIONS = {
     // Quick Start / Complete Profile onboarding (2-stage)
     quickNameQuestion: "我们该怎么称呼你？",
     quickEmailQuestion: "你的邮箱是？",
+    quickYourLanguage: "你的语言",
+    quickConfirmTitle: "确认你的姓名和邮箱",
+    quickUseNameEmail: "使用此姓名和邮箱",
+    quickChange: "修改",
     quickGoalQuestion: "你的主要目标是什么？",
     quickLevelQuestion: "你目前的水平是？",
     quickNoJlptHint: "(无JLPT)",
@@ -6193,6 +6221,10 @@ const UI_TRANSLATIONS = {
     // Quick Start / Complete Profile onboarding (2-stage)
     quickNameQuestion: "我們該怎麼稱呼你？",
     quickEmailQuestion: "你的電子郵件是？",
+    quickYourLanguage: "你的語言",
+    quickConfirmTitle: "確認你的姓名和電子郵件",
+    quickUseNameEmail: "使用此姓名和電子郵件",
+    quickChange: "修改",
     quickGoalQuestion: "你的主要目標是什麼？",
     quickLevelQuestion: "你目前的程度是？",
     quickNoJlptHint: "(無JLPT)",
@@ -6862,6 +6894,10 @@ const UI_TRANSLATIONS = {
     // Quick Start / Complete Profile onboarding (2-stage)
     quickNameQuestion: "어떻게 불러드리면 될까요?",
     quickEmailQuestion: "이메일 주소가 어떻게 되나요?",
+    quickYourLanguage: "나의 언어",
+    quickConfirmTitle: "이름과 이메일을 확인해 주세요",
+    quickUseNameEmail: "이 이름과 이메일 사용",
+    quickChange: "변경",
     quickGoalQuestion: "주요 목표가 무엇인가요?",
     quickLevelQuestion: "현재 수준이 어떻게 되나요?",
     quickNoJlptHint: "(JLPT 없음)",
@@ -7531,6 +7567,10 @@ const UI_TRANSLATIONS = {
     // Quick Start / Complete Profile onboarding (2-stage)
     quickNameQuestion: "เราควรเรียกคุณว่าอะไรดี?",
     quickEmailQuestion: "อีเมลของคุณคืออะไร?",
+    quickYourLanguage: "ภาษาของคุณ",
+    quickConfirmTitle: "ยืนยันชื่อและอีเมลของคุณ",
+    quickUseNameEmail: "ใช้ชื่อและอีเมลนี้",
+    quickChange: "เปลี่ยน",
     quickGoalQuestion: "เป้าหมายหลักของคุณคืออะไร?",
     quickLevelQuestion: "ระดับปัจจุบันของคุณคืออะไร?",
     quickNoJlptHint: "(ไม่มี JLPT)",
@@ -8200,6 +8240,10 @@ const UI_TRANSLATIONS = {
     // Quick Start / Complete Profile onboarding (2-stage)
     quickNameQuestion: "Apa nama panggilan anda?",
     quickEmailQuestion: "Apakah e-mel anda?",
+    quickYourLanguage: "Bahasa anda",
+    quickConfirmTitle: "Sahkan nama dan e-mel anda",
+    quickUseNameEmail: "Guna nama dan e-mel ini",
+    quickChange: "Tukar",
     quickGoalQuestion: "Apakah matlamat utama anda?",
     quickLevelQuestion: "Apakah tahap semasa anda?",
     quickNoJlptHint: "(tiada JLPT)",
@@ -8869,6 +8913,10 @@ const UI_TRANSLATIONS = {
     // Quick Start / Complete Profile onboarding (2-stage)
     quickNameQuestion: "Bagaimana kami harus memanggil Anda?",
     quickEmailQuestion: "Apa alamat email Anda?",
+    quickYourLanguage: "Bahasa Anda",
+    quickConfirmTitle: "Konfirmasi nama dan email Anda",
+    quickUseNameEmail: "Gunakan nama dan email ini",
+    quickChange: "Ubah",
     quickGoalQuestion: "Apa tujuan utama Anda?",
     quickLevelQuestion: "Apa level Anda saat ini?",
     quickNoJlptHint: "(tanpa JLPT)",
@@ -9538,6 +9586,10 @@ const UI_TRANSLATIONS = {
     // Quick Start / Complete Profile onboarding (2-stage)
     quickNameQuestion: "Chúng tôi nên gọi bạn là gì?",
     quickEmailQuestion: "Email của bạn là gì?",
+    quickYourLanguage: "Ngôn ngữ của bạn",
+    quickConfirmTitle: "Xác nhận tên và email của bạn",
+    quickUseNameEmail: "Dùng tên và email này",
+    quickChange: "Đổi",
     quickGoalQuestion: "Mục tiêu chính của bạn là gì?",
     quickLevelQuestion: "Trình độ hiện tại của bạn là gì?",
     quickNoJlptHint: "(không có JLPT)",
@@ -10207,6 +10259,10 @@ const UI_TRANSLATIONS = {
     // Quick Start / Complete Profile onboarding (2-stage)
     quickNameQuestion: "हम आपको क्या कहकर बुलाएं?",
     quickEmailQuestion: "आपका ईमेल क्या है?",
+    quickYourLanguage: "आपकी भाषा",
+    quickConfirmTitle: "अपना नाम और ईमेल जाँचें",
+    quickUseNameEmail: "यह नाम और ईमेल उपयोग करें",
+    quickChange: "बदलें",
     quickGoalQuestion: "आपका मुख्य लक्ष्य क्या है?",
     quickLevelQuestion: "आपका वर्तमान स्तर क्या है?",
     quickNoJlptHint: "(JLPT नहीं)",
@@ -10876,6 +10932,10 @@ const UI_TRANSLATIONS = {
     // Quick Start / Complete Profile onboarding (2-stage)
     quickNameQuestion: "お名前を教えてください",
     quickEmailQuestion: "メールアドレスを教えてください",
+    quickYourLanguage: "あなたの言語",
+    quickConfirmTitle: "お名前とメールアドレスの確認",
+    quickUseNameEmail: "この名前とメールを使う",
+    quickChange: "変更",
     quickGoalQuestion: "主な目標は何ですか？",
     quickLevelQuestion: "現在のレベルは？",
     quickNoJlptHint: "(JLPTなし)",
@@ -11545,6 +11605,10 @@ const UI_TRANSLATIONS = {
     // Quick Start / Complete Profile onboarding (2-stage)
     quickNameQuestion: "Size nasıl hitap etmeliyiz?",
     quickEmailQuestion: "E-postanız nedir?",
+    quickYourLanguage: "Diliniz",
+    quickConfirmTitle: "Adınızı ve e-postanızı onaylayın",
+    quickUseNameEmail: "Bu adı ve e-postayı kullan",
+    quickChange: "Değiştir",
     quickGoalQuestion: "Ana hedefiniz nedir?",
     quickLevelQuestion: "Mevcut seviyeniz nedir?",
     quickNoJlptHint: "(JLPT yok)",
@@ -12214,6 +12278,10 @@ const UI_TRANSLATIONS = {
     // Quick Start / Complete Profile onboarding (2-stage)
     quickNameQuestion: "हामीले तपाईंलाई के भनेर बोलाऔं?",
     quickEmailQuestion: "तपाईंको इमेल के हो?",
+    quickYourLanguage: "तपाईंको भाषा",
+    quickConfirmTitle: "आफ्नो नाम र इमेल पुष्टि गर्नुहोस्",
+    quickUseNameEmail: "यो नाम र इमेल प्रयोग गर्नुहोस्",
+    quickChange: "परिवर्तन",
     quickGoalQuestion: "तपाईंको मुख्य लक्ष्य के हो?",
     quickLevelQuestion: "तपाईंको हालको स्तर के हो?",
     quickNoJlptHint: "(JLPT छैन)",
@@ -12883,6 +12951,10 @@ const UI_TRANSLATIONS = {
     // Quick Start / Complete Profile onboarding (2-stage)
     quickNameQuestion: "Ano ang dapat naming itawag sa iyo?",
     quickEmailQuestion: "Ano ang iyong email?",
+    quickYourLanguage: "Iyong Wika",
+    quickConfirmTitle: "Kumpirmahin ang iyong pangalan at email",
+    quickUseNameEmail: "Gamitin ang pangalan at email na ito",
+    quickChange: "Baguhin",
     quickGoalQuestion: "Ano ang pangunahing layunin mo?",
     quickLevelQuestion: "Ano ang kasalukuyang antas mo?",
     quickNoJlptHint: "(walang JLPT)",
@@ -19440,39 +19512,47 @@ function JobNote({ text }) {
 }
 
 function QuickStartForm({ onSubmit, initialJlpt, initialForm, onLoginClick }) {
-  // The last step asks for the language. Until the student picks, start from a guess based on the
-  // browser (pre-highlighted on the language step), so the first screens aren't always English.
+  // The FIRST step asks for the language. Until the student picks, start from a guess based on the
+  // browser (pre-highlighted on the language step). The moment a language is tapped, `T` below is
+  // recomputed from quickLang, so every following page is already in that language.
   const [quickLang, setQuickLang] = useState(() => initialForm?.preferredLang || detectBrowserLanguage());
   const T = useUITranslations(quickLang);
   const [step, setStep] = useState(0);
   const [name, setName] = useState(initialForm?.name || "");
   const [email, setEmail] = useState(initialForm?.email || "");
+  // Name / email are asked on ONE page. If they were already entered earlier (account creation,
+  // a link from the level check, ...) they are shown as plain text with a "Change" button next to
+  // each; if not known yet, the field starts as an input.
+  const [editName, setEditName] = useState(!(initialForm?.name || "").trim());
+  const [editEmail, setEditEmail] = useState(!(initialForm?.email || "").trim());
   const [goal, setGoal] = useState(initialForm?.goal?.length ? initialForm.goal : []);
   const [customGoal, setCustomGoal] = useState(initialForm?.customGoal || "");
   const [jlpt, setJlpt] = useState(toEstimationLevel(initialJlpt) || initialForm?.jlpt || "");
   const [err, setErr] = useState("");
   const isOther = goal.includes("Other");
+  const emailLooksValid = /^\S+@\S+\.\S+$/.test(email.trim());
   const steps = [
-    { key: "name", label: T.quickNameQuestion, valid: !!name.trim() },
-    { key: "email", label: T.quickEmailQuestion, valid: !!email.trim() },
+    { key: "preferredLang", label: T.quickYourLanguage, valid: !!quickLang },
+    { key: "account", label: T.quickConfirmTitle, valid: !!name.trim() && emailLooksValid },
     { key: "goal", label: T.quickGoalQuestion, valid: goal.length > 0 && (isOther ? customGoal.trim() : true) },
     { key: "jlpt", label: T.quickLevelQuestion, valid: !!jlpt },
-    { key: "preferredLang", label: T.completeLangQuestion, valid: !!quickLang },
   ];
   const total = steps.length;
   const current = steps[step];
   const toggleGoal = (g) => setGoal(gs => gs.includes(g) ? gs.filter(x=>x!==g) : [...gs, g]);
   const goBack = () => { if (step > 0) { setErr(""); setStep(s => s - 1); } };
-  const submitQuick = (langVal) => {
-    if (!jlpt) { setErr(T.fillRequired); return; }
+  const submitQuick = (jlptVal) => {
+    if (!jlptVal) { setErr(T.fillRequired); return; }
     const displayGoal = goal.map(g => g === "Other" ? customGoal : g).join(", ");
-    onSubmit({ name: name.trim(), email: email.trim(), jlpt, goal, customGoal, displayGoal, ...QUICK_DEFAULTS, preferredLang: langVal, profileComplete: false });
+    onSubmit({ name: name.trim(), email: email.trim(), jlpt: jlptVal, goal, customGoal, displayGoal, ...QUICK_DEFAULTS, preferredLang: quickLang, profileComplete: false });
   };
   const goNext = () => {
     if (!current.valid) { setErr(T.fillRequired); return; }
     setErr("");
     setStep(s => s + 1);
   };
+  const rowStyle = { display:"flex", alignItems:"center", gap:10, padding:"12px 14px", borderRadius:12, border:`1.5px solid ${C.border}`, background:C.card, marginBottom:12 };
+  const changeBtn = { flex:"0 0 auto", padding:"6px 14px", borderRadius:8, border:`1px solid ${C.border}`, background:"transparent", color:C.purpleLight, fontSize:fz(12), fontWeight:700, cursor:"pointer" };
   return (
     <div style={{ ...S.page, display:"flex", alignItems:"center", justifyContent:"center", padding:"40px 16px 60px" }}>
       <div style={{ width:"100%", maxWidth:440 }}>
@@ -19490,11 +19570,34 @@ function QuickStartForm({ onSubmit, initialJlpt, initialForm, onLoginClick }) {
         </div>
         <p style={{ color:C.purpleLight, fontSize:fz(11), fontWeight:700, letterSpacing:2, marginBottom:4 }}>STEP {step+1} OF {total}</p>
         <h1 style={{ fontSize:fz(22), fontWeight:900, margin:"0 0 20px", color:"#f1f5f9" }}>{current.label}</h1>
-        {current.key === "name" && (
-          <input autoFocus value={name} onChange={e=>setName(e.target.value)} placeholder={T.namePlaceholder} style={S.input} onKeyDown={e=>{ if (e.key === "Enter") goNext(); }} />
+        {current.key === "preferredLang" && (
+          <div style={{ display:"flex", flexDirection:"column", gap:8, maxHeight:"60vh", overflowY:"auto" }}>
+            {LANGUAGES.map(l => (
+              <button key={l} onClick={()=>{ setQuickLang(l); setErr(""); setStep(1); }} style={{ textAlign:"left", padding:"12px 16px", borderRadius:10, border:`1.5px solid ${quickLang===l?C.purpleLight:C.border}`, background:quickLang===l?"rgba(168,85,247,0.15)":C.card, color:quickLang===l?C.purpleLight:"#e2e8f0", fontSize:fz(13), fontWeight:600, cursor:"pointer" }}>{l}</button>
+            ))}
+          </div>
         )}
-        {current.key === "email" && (
-          <input autoFocus type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder={T.emailPlaceholder} style={S.input} onKeyDown={e=>{ if (e.key === "Enter") goNext(); }} />
+        {current.key === "account" && (
+          <>
+            <p style={{ color:"#94a3b8", fontSize:fz(11), fontWeight:700, letterSpacing:1, margin:"0 0 6px" }}>{T.yourName}</p>
+            {editName ? (
+              <input autoFocus value={name} onChange={e=>setName(e.target.value)} placeholder={T.namePlaceholder} style={{ ...S.input, marginBottom:12 }} />
+            ) : (
+              <div style={rowStyle}>
+                <span style={{ flex:1, minWidth:0, color:"#f1f5f9", fontSize:fz(15), fontWeight:600, wordBreak:"break-all" }}>{name}</span>
+                <button onClick={()=>setEditName(true)} style={changeBtn}>{T.quickChange}</button>
+              </div>
+            )}
+            <p style={{ color:"#94a3b8", fontSize:fz(11), fontWeight:700, letterSpacing:1, margin:"0 0 6px" }}>{T.email}</p>
+            {editEmail ? (
+              <input autoFocus={!editName} type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder={T.emailPlaceholder} style={{ ...S.input, marginBottom:12 }} onKeyDown={e=>{ if (e.key === "Enter") goNext(); }} />
+            ) : (
+              <div style={rowStyle}>
+                <span style={{ flex:1, minWidth:0, color:"#f1f5f9", fontSize:fz(15), fontWeight:600, wordBreak:"break-all" }}>{email}</span>
+                <button onClick={()=>setEditEmail(true)} style={changeBtn}>{T.quickChange}</button>
+              </div>
+            )}
+          </>
         )}
         {current.key === "goal" && (
           <>
@@ -19514,16 +19617,9 @@ function QuickStartForm({ onSubmit, initialJlpt, initialForm, onLoginClick }) {
         {current.key === "jlpt" && (
           <div style={{ display:"flex", flexDirection:"column", gap:8 }}>
             {QUICK_JLPT_OPTIONS.map(([val,levelKey,approx]) => (
-              <button key={val} onClick={()=>{ setJlpt(val); setErr(""); setStep(s => s + 1); }} style={{ textAlign:"left", padding:"12px 16px", borderRadius:10, border:`1.5px solid ${jlpt===val?C.purpleLight:C.border}`, background:jlpt===val?"rgba(168,85,247,0.15)":C.card, color:jlpt===val?C.purpleLight:"#e2e8f0", fontSize:fz(13), fontWeight:600, cursor:"pointer" }}>
+              <button key={val} onClick={()=>{ setJlpt(val); setErr(""); submitQuick(val); }} style={{ textAlign:"left", padding:"12px 16px", borderRadius:10, border:`1.5px solid ${jlpt===val?C.purpleLight:C.border}`, background:jlpt===val?"rgba(168,85,247,0.15)":C.card, color:jlpt===val?C.purpleLight:"#e2e8f0", fontSize:fz(13), fontWeight:600, cursor:"pointer" }}>
                 {T[levelKey]} {approx ? `(${approx})` : T.quickNoJlptHint}
               </button>
-            ))}
-          </div>
-        )}
-        {current.key === "preferredLang" && (
-          <div style={{ display:"flex", flexDirection:"column", gap:8, maxHeight:"55vh", overflowY:"auto" }}>
-            {LANGUAGES.map(l => (
-              <button key={l} onClick={()=>{ setQuickLang(l); submitQuick(l); }} style={{ textAlign:"left", padding:"12px 16px", borderRadius:10, border:`1.5px solid ${quickLang===l?C.purpleLight:C.border}`, background:quickLang===l?"rgba(168,85,247,0.15)":C.card, color:quickLang===l?C.purpleLight:"#e2e8f0", fontSize:fz(13), fontWeight:600, cursor:"pointer" }}>{l}</button>
             ))}
           </div>
         )}
@@ -19532,7 +19628,10 @@ function QuickStartForm({ onSubmit, initialJlpt, initialForm, onLoginClick }) {
           {step > 0 && (
             <button onClick={goBack} style={{ ...S.btn, flex:"0 0 auto", padding:"12px 18px", background:"transparent", border:`1px solid ${C.border}`, color:"#94a3b8" }}>{T.back}</button>
           )}
-          {current.key !== "jlpt" && current.key !== "preferredLang" && (
+          {current.key === "account" && (
+            <button onClick={()=>goNext()} style={{ ...S.btn, flex:1, background:`linear-gradient(135deg,${C.purple},#9333ea)`, color:"#fff" }}>{T.quickUseNameEmail}</button>
+          )}
+          {current.key === "goal" && (
             <button onClick={()=>goNext()} style={{ ...S.btn, flex:1, background:`linear-gradient(135deg,${C.purple},#9333ea)`, color:"#fff" }}>{T.next}</button>
           )}
         </div>
