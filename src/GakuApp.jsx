@@ -19532,7 +19532,7 @@ function QuickStartForm({ onSubmit, initialJlpt, initialForm, onLoginClick }) {
   const isOther = goal.includes("Other");
   const emailLooksValid = /^\S+@\S+\.\S+$/.test(email.trim());
   const steps = [
-    { key: "preferredLang", label: T.quickYourLanguage, valid: !!quickLang },
+    { key: "preferredLang", label: "Your Language", valid: !!quickLang },
     { key: "account", label: T.quickConfirmTitle, valid: !!name.trim() && emailLooksValid },
     { key: "goal", label: T.quickGoalQuestion, valid: goal.length > 0 && (isOther ? customGoal.trim() : true) },
     { key: "jlpt", label: T.quickLevelQuestion, valid: !!jlpt },
@@ -22499,6 +22499,7 @@ function AuthScreen({ onAuthed, T, prefillEmail, initialMode, quickStartStep, li
   const [rawEmail, setRawEmail] = useState(prefillEmail || "");
   const [password, setPassword] = useState("");
   const [inviteCode, setInviteCode] = useState("");
+  const [signupName, setSignupName] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   // Email not confirmed yet: set to the address once signup succeeds (or a login is refused for
@@ -22566,6 +22567,8 @@ function AuthScreen({ onAuthed, T, prefillEmail, initialMode, quickStartStep, li
         // the server instead — sData.needsConfirmation — and continues below.)
         if (!sRes.ok) throw new Error(sData.error || "Could not create account.");
         const userId = sData?.userId;
+        // Remember the name typed here so the next step ("Confirm your name and email") can show it.
+        try { if (signupName.trim()) localStorage.setItem("gaku_signup_name", signupName.trim()); } catch {}
         if (userId && inviteCode.trim()) {
           await fetch("/api/invite", {
             method: "POST", headers: { "Content-Type":"application/json" },
@@ -22718,6 +22721,10 @@ function AuthScreen({ onAuthed, T, prefillEmail, initialMode, quickStartStep, li
         <h2 style={{ color:"#f1f5f9", fontSize:fz(20), fontWeight:900, margin:"0 0 18px", textAlign:"center" }}>
           {mode === "login" ? (T?.loginTitle || "Log In") : (quickStartStep ? "Create a password to save your plan" : (T?.signupTitle || "Create Your Account"))}
         </h2>
+        {mode === "signup" && !quickStartStep && (
+          <input type="text" required autoComplete="name" placeholder={T?.namePlaceholder || "Name"} value={signupName} onChange={e=>setSignupName(e.target.value)}
+            style={{ width:"100%", boxSizing:"border-box", padding:"11px 14px", marginBottom:10, background:"#0f172a", border:"1.5px solid rgba(255,255,255,0.1)", borderRadius:10, color:"#f1f5f9", fontSize:fz(14) }} />
+        )}
         <input type="email" required placeholder={T?.emailPlaceholder || "Email"} value={rawEmail} onChange={e=>setRawEmail(e.target.value)}
           style={{ width:"100%", boxSizing:"border-box", padding:"11px 14px", marginBottom:10, background:"#0f172a", border:"1.5px solid rgba(255,255,255,0.1)", borderRadius:10, color:"#f1f5f9", fontSize:fz(14) }} />
         <input type="password" required minLength={6} placeholder={T?.passwordPlaceholder || "Password"} value={password} onChange={e=>setPassword(e.target.value)}
@@ -23530,7 +23537,24 @@ export default function GakuApp({ onBack, initialJlpt, initialName, initialEmail
   // answers with the freshly-diagnosed name/email/JLPT level (URL values take priority).
   const formForEdit = form
     ? { ...form, name: initialName || form.name, email: initialEmail || form.email, jlpt: toEstimationLevel(initialJlpt) || form.jlpt }
-    : prefilledForm;
+    : (() => {
+        // Brand-new profile: carry over what was already entered when the account was created
+        // (email of the logged-in account, name typed on the sign-up screen) so the
+        // "Confirm your name and email" step shows them instead of asking again.
+        let savedName = "";
+        try { savedName = localStorage.getItem("gaku_signup_name") || ""; } catch {}
+        const acctEmail = authUser?.email || "";
+        if (!prefilledForm && !acctEmail && !savedName) return undefined;
+        return {
+          country: '', goal: [], customGoal: '', timeline: '',
+          jlpt: toEstimationLevel(initialJlpt) || '',
+          hoursPerDay: '', daysPerWeek: '', skills: [],
+          ...(prefilledForm || {}),
+          name: (prefilledForm?.name) || savedName,
+          email: (prefilledForm?.email) || acctEmail,
+          ...(prefilledForm ? {} : { preferredLang: undefined }),
+        };
+      })();
   const T = useUITranslations(form?.preferredLang || "English");
   // First-session funnel: log each onboarding screen the moment it's shown, and
   // the first time the dashboard is reached (see logFunnel / trial_funnel_events).
