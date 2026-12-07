@@ -223,6 +223,24 @@ h1.hero-title span {
 .gm-modal-card .btn { width: 100%; justify-content: center; margin-bottom: 10px; }
 .gm-modal-card .btn:last-child { margin-bottom: 0; }
 
+.gm-form { text-align: left; }
+.gm-form label { display: block; font-size: 13px; font-weight: 600; color: var(--muted); margin: 0 0 6px; }
+.gm-form input[type=text], .gm-form input[type=email] {
+  width: 100%; height: 48px; padding: 0 14px; margin-bottom: 14px;
+  border-radius: 10px; border: 1px solid rgba(255,255,255,0.18);
+  background: rgba(255,255,255,0.06); color: var(--text);
+  font-family: inherit; font-size: 16px;
+}
+.gm-form input:focus { outline: none; border-color: var(--purple-soft); }
+.gm-form .hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.gm-form .gm-err { color: #ff8a8a; font-size: 14px; margin: -4px 0 12px; min-height: 0; }
+.gm-form button.btn { cursor: pointer; font-family: inherit; }
+.gm-back { display: block; margin: 12px auto 0; background: none; border: 0; color: var(--muted); font-family: inherit; font-size: 14px; text-decoration: underline; cursor: pointer; }
+.gm-thanks h4 { margin: 0 0 12px; font-size: 22px; }
+.gm-notice { background: rgba(78,232,168,0.1); border: 1px solid rgba(78,232,168,0.35); border-radius: 12px; padding: 14px; margin: 0 0 18px; font-size: 16px; line-height: 1.6; color: var(--text); }
+.gm-notice b { color: var(--green); word-break: break-all; }
+.gm-modal-card button.btn { border: 1px solid transparent; font-family: inherit; cursor: pointer; }
+
 /* ---------- SECTION LABEL ---------- */
 .section-head {
   text-align: center;
@@ -378,19 +396,74 @@ footer .url { color: var(--blue); font-weight: 600; text-decoration: none; }
 <!-- Shown when "App Store" is pressed (the iOS app is still in Apple's review) -->
 <div class="gm-modal" id="appleModal" role="dialog" aria-modal="true" aria-labelledby="appleModalText">
   <div class="gm-modal-card">
-    <p id="appleModalText">GAKU Master is now on the final checking to release on Apple Store. You can use the exact same service on <a href="https://play.google.com/store/apps/details?id=online.seitojapanese.gakumaster&hl=ja-JP&utm_source=apac_med&pli=1" target="_blank" rel="noopener">Google Play here</a>.</p>
-    <a class="btn btn-primary" href="https://app.seitojapanese.online/app">Yes, continue</a>
-    <a class="btn btn-ghost" href="https://app.seitojapanese.online/app">Free sign-up for Apple news</a>
+
+    <div id="gmStepChoice">
+      <p id="appleModalText">GAKU Master is now on the final checking to release on Apple Store. You can use the exact same service on <a href="https://play.google.com/store/apps/details?id=online.seitojapanese.gakumaster&hl=ja-JP&utm_source=apac_med&pli=1" target="_blank" rel="noopener">Google Play here</a>.</p>
+      <a class="btn btn-primary" href="https://app.seitojapanese.online/app">Yes, continue</a>
+      <button type="button" class="btn btn-ghost" id="gmShowForm">Free sign-up for Apple news</button>
+    </div>
+
+    <form class="gm-form" id="gmStepForm" hidden novalidate>
+      <p style="text-align:center;margin-bottom:16px;">Sign up free and we'll announce it when GAKU Master is on the App Store.</p>
+      <label for="gmName">Name</label>
+      <input type="text" id="gmName" name="name" autocomplete="name" maxlength="100" required>
+      <label for="gmEmail">Email</label>
+      <input type="email" id="gmEmail" name="email" autocomplete="email" inputmode="email" maxlength="254" required>
+      <input type="text" class="hp" id="gmHp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <p class="gm-err" id="gmErr" role="alert"></p>
+      <button type="submit" class="btn btn-primary" id="gmSubmit">Sign up</button>
+      <button type="button" class="gm-back" id="gmBack">Back</button>
+    </form>
+
+    <div class="gm-thanks" id="gmStepThanks" hidden>
+      <h4>Thank you!</h4>
+      <div class="gm-notice">Please be sure to check emails from the official email of Online Japanese Tutor GAKU,<b style="display:block;margin-top:6px;">seitojapanese.online@gmail.com</b></div>
+      <button type="button" class="btn btn-ghost" id="gmClose">Close</button>
+    </div>
+
   </div>
 </div>
 <script>
 (function () {
-  var modal = document.getElementById('appleModal');
-  var open = function () { modal.classList.add('open'); };
+  var SUPABASE_URL = 'https://hsulsdgrnaxueiwcflyk.supabase.co';
+  var SUPABASE_KEY = 'sb_publishable_tw-TVn-kRR7QTSosMs6CTg_cLxO38IB'; // public (publishable) key — inserts only, see RLS on apple_launch_waitlist
+  var $ = function (id) { return document.getElementById(id); };
+  var modal = $('appleModal'), choice = $('gmStepChoice'), form = $('gmStepForm'), thanks = $('gmStepThanks');
+  var show = function (which) { choice.hidden = which !== 'choice'; form.hidden = which !== 'form'; thanks.hidden = which !== 'thanks'; };
+  var open = function () { show('choice'); modal.classList.add('open'); };
   var close = function () { modal.classList.remove('open'); };
-  document.getElementById('appStoreBtn').addEventListener('click', open);
+  $('appStoreBtn').addEventListener('click', open);
+  $('gmShowForm').addEventListener('click', function () { show('form'); setTimeout(function () { $('gmName').focus(); }, 50); });
+  $('gmBack').addEventListener('click', function () { $('gmErr').textContent = ''; show('choice'); });
+  $('gmClose').addEventListener('click', close);
   modal.addEventListener('click', function (e) { if (e.target === modal) close(); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var err = $('gmErr'), btn = $('gmSubmit');
+    var name = $('gmName').value.trim(), email = $('gmEmail').value.trim().toLowerCase();
+    err.textContent = '';
+    if (!name) { err.textContent = 'Please enter your name.'; return; }
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { err.textContent = 'Please enter a valid email address.'; return; }
+    if ($('gmHp').value) { show('thanks'); return; } // bots fill the hidden field; pretend it worked
+    btn.disabled = true; btn.textContent = 'Sending…';
+    fetch(SUPABASE_URL + '/rest/v1/apple_launch_waitlist', {
+      method: 'POST',
+      headers: {
+        'apikey': SUPABASE_KEY,
+        'Authorization': 'Bearer ' + SUPABASE_KEY,
+        'Content-Type': 'application/json',
+        'Prefer': 'return=minimal'
+      },
+      body: JSON.stringify({ name: name, email: email, source: 'gaku-master-site' })
+    }).then(function (r) {
+      if (!r.ok && r.status !== 409) throw new Error('status ' + r.status); // 409 = this email is already on the list
+      form.reset(); show('thanks');
+    }).catch(function () {
+      err.textContent = 'Sorry, something went wrong. Please try again in a moment.';
+    }).then(function () { btn.disabled = false; btn.textContent = 'Sign up'; });
+  });
 })();
 </script>
 
@@ -442,10 +515,10 @@ footer .url { color: var(--blue); font-weight: 600; text-decoration: none; }
     <div class="step">
       <div>
         <div class="step-num jp">五</div>
-        <h3>Practice speaking</h3>
-        <p>Talk it out loud. GAKU listens, checks your grammar, and shows you the more natural way to say it — right when you need it.</p>
+        <h3>Writing Activities</h3>
+        <p>Copy any sentence one character at a time, or answer writing questions. GAKU checks your stroke order and shape, and shows you the correct way to write it.</p>
       </div>
-      <div class="shot"><img src="/gaku-master/images/step5-listening-pronunciation.jpg" alt="Conversation practice with AI feedback"></div>
+      <div class="shot"><img src="/gaku-master/images/step5-writing-activities.jpg" alt="Conversation practice with AI feedback"></div>
     </div>
 
   </div>
