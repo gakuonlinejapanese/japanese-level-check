@@ -325,6 +325,27 @@ h1.hero-title span {
 .strip p { margin: 0; color: var(--muted); font-size: 15.5px; line-height: 1.6; flex: 1; min-width: 200px; }
 .strip strong { color: var(--text); }
 
+.reader-shots {
+  flex-basis: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin-top: 8px;
+}
+.reader-shots figure { margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.reader-shots .shot { box-shadow: 0 12px 30px rgba(0,0,0,0.4); }
+.reader-shots figcaption { color: var(--muted); font-size: 13.5px; line-height: 1.5; text-align: center; }
+@media (max-width: 760px) {
+  .reader-shots {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    gap: 12px;
+    padding-bottom: 6px;
+  }
+  .reader-shots figure { flex: 0 0 85%; scroll-snap-align: center; }
+}
+
 /* ---------- PRICING ---------- */
 .pricing { padding: 40px 0 120px; text-align: center; }
 .pricing-card {
@@ -535,6 +556,20 @@ footer .url { color: var(--blue); font-weight: 600; text-decoration: none; }
   <div class="strip">
     <div class="icon">🌐</div>
     <p><strong>Works everywhere you read Japanese.</strong> The free GAKU Reader browser extension looks up words, grammar, and real examples on any website — news, blogs, anywhere.</p>
+    <div class="reader-shots">
+      <figure>
+        <div class="shot"><img src="/gaku-master/images/reader-lookup.jpg" alt="GAKU Reader popup showing the meaning, reading and example sentence of a word on a Japanese website" loading="lazy"></div>
+        <figcaption>Select any word to see its meaning, grammar and real examples.</figcaption>
+      </figure>
+      <figure>
+        <div class="shot"><img src="/gaku-master/images/reader-scan-answer.jpg" alt="GAKU Reader Scan explaining the answer to a JLPT practice question" loading="lazy"></div>
+        <figcaption>Scan a practice question to get the answer and an explanation.</figcaption>
+      </figure>
+      <figure>
+        <div class="shot"><img src="/gaku-master/images/reader-scan-questions.jpg" alt="GAKU Reader Scan creating practice questions from a Japanese reading passage" loading="lazy"></div>
+        <figcaption>Scan any text to create new practice questions.</figcaption>
+      </figure>
+    </div>
   </div>
 
   <div class="section-head" id="pricing">
