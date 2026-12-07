@@ -1653,6 +1653,11 @@ const UI_TRANSLATIONS = {
     storeNothingToRestore: "No previous purchases were found.",
     storeAutoRenewNote: "Subscriptions renew automatically at the price shown unless cancelled at least 24 hours before the end of the current period. You can manage or cancel in your App Store or Google Play account settings.",
     pronSlowTip: "Can't catch it? Slow the video down (for example YouTube speed 0.5× or 0.75×) and listen again. Your teacher is the video — GAKU just writes it down.",
+    imgReadBtn: "Read Japanese from a photo",
+    imgReading: "Reading the photo…",
+    imgReadHint: "Take a photo or choose an image with Japanese writing (a book, sign, menu or screenshot).",
+    imgReadNone: "Couldn't find Japanese text in that photo. Try a clearer, closer photo.",
+    imgReadFail: "Couldn't read the photo. Please try again.",
     pronSlowNo: "No problem. Slow the video down and listen to that part again — GAKU will write it down once more.",
     pronBestScore: "Best score",
     pronSayAgainHint: "Slow the video down, listen to the model once more, then try saying it again.",
@@ -2282,6 +2287,11 @@ const UI_TRANSLATIONS = {
     storeNothingToRestore: "Aucun achat précédent n'a été trouvé.",
     storeAutoRenewNote: "Les abonnements se renouvellent automatiquement au prix affiché, sauf résiliation au moins 24 heures avant la fin de la période en cours. Vous pouvez gérer ou résilier votre abonnement dans les réglages de votre compte App Store ou Google Play.",
     pronSlowTip: "Vous n'arrivez pas à saisir ? Ralentissez la vidéo (par exemple vitesse 0,5× ou 0,75× sur YouTube) et écoutez à nouveau. Le professeur, c'est la vidéo — GAKU se contente de transcrire.",
+    imgReadBtn: "Lire le japonais depuis une photo",
+    imgReading: "Lecture de la photo…",
+    imgReadHint: "Prenez une photo ou choisissez une image contenant du japonais (livre, panneau, menu ou capture d'écran).",
+    imgReadNone: "Aucun texte japonais trouvé dans cette photo. Essayez une photo plus nette et plus proche.",
+    imgReadFail: "Impossible de lire la photo. Veuillez réessayer.",
     pronSlowNo: "Pas de souci. Ralentissez la vidéo et réécoutez ce passage — GAKU le transcrira de nouveau.",
     pronBestScore: "Meilleur score",
     pronSayAgainHint: "Ralentissez la vidéo, réécoutez le modèle, puis réessayez de le dire.",
@@ -2955,6 +2965,11 @@ const UI_TRANSLATIONS = {
     storeNothingToRestore: "No se encontraron compras anteriores.",
     storeAutoRenewNote: "Las suscripciones se renuevan automáticamente al precio indicado, salvo que se cancelen al menos 24 horas antes de que termine el periodo actual. Puedes gestionarlas o cancelarlas en los ajustes de tu cuenta de App Store o Google Play.",
     pronSlowTip: "¿No lo captas? Ralentiza el video (por ejemplo, velocidad 0,5× o 0,75× en YouTube) y vuelve a escuchar. El maestro es el video — GAKU solo lo transcribe.",
+    imgReadBtn: "Leer japonés desde una foto",
+    imgReading: "Leyendo la foto…",
+    imgReadHint: "Toma una foto o elige una imagen con texto en japonés (un libro, un cartel, un menú o una captura de pantalla).",
+    imgReadNone: "No se encontró texto japonés en esa foto. Prueba con una foto más nítida y más cercana.",
+    imgReadFail: "No se pudo leer la foto. Inténtalo de nuevo.",
     pronSlowNo: "No hay problema. Ralentiza el video y escucha esa parte otra vez — GAKU la transcribirá de nuevo.",
     pronBestScore: "Mejor puntuación",
     pronSayAgainHint: "Ralentiza el video, escucha el modelo otra vez y vuelve a intentar decirlo.",
@@ -3628,6 +3643,11 @@ const UI_TRANSLATIONS = {
     storeNothingToRestore: "Nenhuma compra anterior foi encontrada.",
     storeAutoRenewNote: "As assinaturas são renovadas automaticamente pelo preço exibido, a menos que sejam canceladas pelo menos 24 horas antes do fim do período atual. Você pode gerenciar ou cancelar nas configurações da sua conta da App Store ou do Google Play.",
     pronSlowTip: "Não conseguiu entender? Diminua a velocidade do vídeo (por exemplo, 0,5× ou 0,75× no YouTube) e ouça de novo. O professor é o vídeo — o GAKU apenas transcreve.",
+    imgReadBtn: "Ler japonês a partir de uma foto",
+    imgReading: "Lendo a foto…",
+    imgReadHint: "Tire uma foto ou escolha uma imagem com texto em japonês (um livro, uma placa, um cardápio ou uma captura de tela).",
+    imgReadNone: "Não encontramos texto em japonês nessa foto. Tente uma foto mais nítida e mais próxima.",
+    imgReadFail: "Não foi possível ler a foto. Tente novamente.",
     pronSlowNo: "Sem problema. Diminua a velocidade do vídeo e ouça esse trecho novamente — o GAKU vai transcrever mais uma vez.",
     pronBestScore: "Melhor pontuação",
     pronSayAgainHint: "Diminua a velocidade do vídeo, ouça o modelo mais uma vez e tente falar de novo.",
@@ -4301,6 +4321,11 @@ const UI_TRANSLATIONS = {
     storeNothingToRestore: "Es wurden keine früheren Käufe gefunden.",
     storeAutoRenewNote: "Abonnements verlängern sich automatisch zum angezeigten Preis, sofern sie nicht mindestens 24 Stunden vor Ende des aktuellen Zeitraums gekündigt werden. Du kannst sie in den Kontoeinstellungen deines App Store oder Google Play verwalten oder kündigen.",
     pronSlowTip: "Nicht verstanden? Verlangsame das Video (z. B. YouTube-Geschwindigkeit 0,5× oder 0,75×) und höre noch einmal zu. Das Video ist dein Lehrer — GAKU schreibt nur mit.",
+    imgReadBtn: "Japanisch aus einem Foto lesen",
+    imgReading: "Foto wird gelesen…",
+    imgReadHint: "Mache ein Foto oder wähle ein Bild mit japanischem Text (Buch, Schild, Speisekarte oder Screenshot).",
+    imgReadNone: "Im Foto wurde kein japanischer Text gefunden. Versuche ein schärferes, näheres Foto.",
+    imgReadFail: "Das Foto konnte nicht gelesen werden. Bitte versuche es erneut.",
     pronSlowNo: "Kein Problem. Verlangsame das Video und höre diese Stelle noch einmal — GAKU schreibt sie erneut mit.",
     pronBestScore: "Beste Punktzahl",
     pronSayAgainHint: "Verlangsame das Video, höre das Vorbild noch einmal und versuche es erneut.",
@@ -4974,6 +4999,11 @@ const UI_TRANSLATIONS = {
     storeNothingToRestore: "Nessun acquisto precedente trovato.",
     storeAutoRenewNote: "Gli abbonamenti si rinnovano automaticamente al prezzo indicato, salvo disdetta almeno 24 ore prima della fine del periodo in corso. Puoi gestirli o annullarli nelle impostazioni del tuo account App Store o Google Play.",
     pronSlowTip: "Non riesci a capire? Rallenta il video (ad esempio velocità 0,5× o 0,75× su YouTube) e ascolta di nuovo. L'insegnante è il video — GAKU si limita a trascrivere.",
+    imgReadBtn: "Leggi il giapponese da una foto",
+    imgReading: "Lettura della foto…",
+    imgReadHint: "Scatta una foto o scegli un'immagine con testo giapponese (un libro, un cartello, un menu o uno screenshot).",
+    imgReadNone: "Nessun testo giapponese trovato in questa foto. Prova con una foto più nitida e più ravvicinata.",
+    imgReadFail: "Impossibile leggere la foto. Riprova.",
     pronSlowNo: "Nessun problema. Rallenta il video e riascolta quella parte — GAKU la trascriverà ancora una volta.",
     pronBestScore: "Punteggio migliore",
     pronSayAgainHint: "Rallenta il video, riascolta il modello e riprova a dirlo.",
@@ -5647,6 +5677,11 @@ const UI_TRANSLATIONS = {
     storeNothingToRestore: "未找到之前的购买记录。",
     storeAutoRenewNote: "订阅将按所示价格自动续订,除非在当前周期结束前至少24小时取消。您可以在 App Store 或 Google Play 的账户设置中管理或取消订阅。",
     pronSlowTip: "听不清楚?请把视频放慢(例如YouTube的0.5倍或0.75倍速)再听一遍。老师就是视频本身——GAKU只负责把内容记录下来。",
+    imgReadBtn: "从照片中读取日语",
+    imgReading: "正在读取照片…",
+    imgReadHint: "拍一张照片,或选择含有日语文字的图片(书籍、标牌、菜单或截图)。",
+    imgReadNone: "在这张照片中没有找到日语文字。请换一张更清晰、更近的照片。",
+    imgReadFail: "无法读取照片,请重试。",
     pronSlowNo: "没关系。请把视频放慢,再听一遍这一段——GAKU会再次为你记录。",
     pronBestScore: "最高得分",
     pronSayAgainHint: "把视频放慢，再听一遍示范，然后再试着说一次。",
@@ -6320,6 +6355,11 @@ const UI_TRANSLATIONS = {
     storeNothingToRestore: "找不到先前的購買紀錄。",
     storeAutoRenewNote: "訂閱將依所示價格自動續訂,除非在目前週期結束前至少24小時取消。您可以在 App Store 或 Google Play 的帳號設定中管理或取消訂閱。",
     pronSlowTip: "聽不清楚?請把影片放慢(例如YouTube的0.5倍或0.75倍速)再聽一遍。老師就是影片本身——GAKU只負責把內容記錄下來。",
+    imgReadBtn: "從照片中讀取日語",
+    imgReading: "正在讀取照片…",
+    imgReadHint: "拍一張照片,或選擇含有日語文字的圖片(書籍、標牌、菜單或截圖)。",
+    imgReadNone: "在這張照片中沒有找到日語文字。請換一張更清晰、更近的照片。",
+    imgReadFail: "無法讀取照片,請重試。",
     pronSlowNo: "沒關係。請把影片放慢,再聽一遍這一段——GAKU會再次為你記錄。",
     pronBestScore: "最高得分",
     pronSayAgainHint: "把影片放慢，再聽一遍示範，然後再試著說一次。",
@@ -6993,6 +7033,11 @@ const UI_TRANSLATIONS = {
     storeNothingToRestore: "이전 구매 내역을 찾을 수 없습니다.",
     storeAutoRenewNote: "구독은 현재 기간이 끝나기 최소 24시간 전에 취소하지 않으면 표시된 가격으로 자동 갱신됩니다. App Store 또는 Google Play 계정 설정에서 관리하거나 취소할 수 있습니다.",
     pronSlowTip: "잘 안 들리나요? 영상을 느리게(예: YouTube 재생 속도 0.5배 또는 0.75배) 재생해서 다시 들어보세요. 선생님은 영상이고, GAKU는 받아 적기만 합니다.",
+    imgReadBtn: "사진에서 일본어 읽기",
+    imgReading: "사진을 읽는 중…",
+    imgReadHint: "일본어가 적힌 사진을 찍거나 이미지를 선택하세요(책, 간판, 메뉴, 스크린샷 등).",
+    imgReadNone: "이 사진에서 일본어 글자를 찾지 못했어요. 더 선명하고 가까이서 찍은 사진을 사용해 보세요.",
+    imgReadFail: "사진을 읽지 못했어요. 다시 시도해 주세요.",
     pronSlowNo: "괜찮아요. 영상을 느리게 재생해서 그 부분을 다시 들어보세요. GAKU가 다시 받아 적어 드립니다.",
     pronBestScore: "최고 점수",
     pronSayAgainHint: "영상을 느리게 재생해서 원어민의 발음을 다시 듣고, 한 번 더 말해 보세요.",
@@ -7666,6 +7711,11 @@ const UI_TRANSLATIONS = {
     storeNothingToRestore: "ไม่พบประวัติการซื้อก่อนหน้า",
     storeAutoRenewNote: "การสมัครสมาชิกจะต่ออายุอัตโนมัติตามราคาที่แสดง เว้นแต่จะยกเลิกอย่างน้อย 24 ชั่วโมงก่อนสิ้นสุดรอบปัจจุบัน คุณสามารถจัดการหรือยกเลิกได้ในการตั้งค่าบัญชี App Store หรือ Google Play",
     pronSlowTip: "ฟังไม่ทัน? ลองเปิดวิดีโอให้ช้าลง (เช่น ความเร็ว 0.5× หรือ 0.75× ใน YouTube) แล้วฟังอีกครั้ง ครูคือวิดีโอ ส่วน GAKU ทำหน้าที่จดให้เท่านั้น",
+    imgReadBtn: "อ่านภาษาญี่ปุ่นจากรูปถ่าย",
+    imgReading: "กำลังอ่านรูปถ่าย…",
+    imgReadHint: "ถ่ายรูปหรือเลือกรูปที่มีข้อความภาษาญี่ปุ่น (หนังสือ ป้าย เมนู หรือภาพหน้าจอ)",
+    imgReadNone: "ไม่พบข้อความภาษาญี่ปุ่นในรูปนี้ ลองใช้รูปที่ชัดขึ้นและถ่ายใกล้ขึ้น",
+    imgReadFail: "อ่านรูปถ่ายไม่ได้ กรุณาลองอีกครั้ง",
     pronSlowNo: "ไม่เป็นไร ลองเปิดวิดีโอให้ช้าลงแล้วฟังช่วงนั้นอีกครั้ง GAKU จะจดให้ใหม่",
     pronBestScore: "คะแนนสูงสุด",
     pronSayAgainHint: "ลองเปิดวิดีโอให้ช้าลง ฟังต้นฉบับอีกครั้ง แล้วลองพูดอีกรอบ",
@@ -8339,6 +8389,11 @@ const UI_TRANSLATIONS = {
     storeNothingToRestore: "Tiada pembelian terdahulu ditemui.",
     storeAutoRenewNote: "Langganan diperbaharui secara automatik pada harga yang ditunjukkan melainkan dibatalkan sekurang-kurangnya 24 jam sebelum tamat tempoh semasa. Anda boleh mengurus atau membatalkan dalam tetapan akaun App Store atau Google Play anda.",
     pronSlowTip: "Tidak dapat menangkap? Perlahankan video (contohnya kelajuan 0.5× atau 0.75× di YouTube) dan dengar semula. Guru anda ialah video itu — GAKU hanya menulisnya.",
+    imgReadBtn: "Baca bahasa Jepun daripada foto",
+    imgReading: "Sedang membaca foto…",
+    imgReadHint: "Ambil foto atau pilih imej yang mengandungi tulisan bahasa Jepun (buku, papan tanda, menu atau tangkapan skrin).",
+    imgReadNone: "Tiada teks bahasa Jepun ditemui dalam foto itu. Cuba foto yang lebih jelas dan lebih dekat.",
+    imgReadFail: "Foto tidak dapat dibaca. Sila cuba lagi.",
     pronSlowNo: "Tidak mengapa. Perlahankan video dan dengar bahagian itu sekali lagi — GAKU akan menulisnya semula.",
     pronBestScore: "Skor terbaik",
     pronSayAgainHint: "Perlahankan video, dengar contoh sekali lagi, kemudian cuba sebutnya semula.",
@@ -9012,6 +9067,11 @@ const UI_TRANSLATIONS = {
     storeNothingToRestore: "Tidak ada pembelian sebelumnya yang ditemukan.",
     storeAutoRenewNote: "Langganan diperpanjang otomatis dengan harga yang tertera kecuali dibatalkan setidaknya 24 jam sebelum periode saat ini berakhir. Anda dapat mengelola atau membatalkannya di pengaturan akun App Store atau Google Play.",
     pronSlowTip: "Tidak tertangkap? Perlambat video (misalnya kecepatan 0,5× atau 0,75× di YouTube) lalu dengarkan lagi. Gurunya adalah video itu — GAKU hanya menuliskannya.",
+    imgReadBtn: "Baca bahasa Jepang dari foto",
+    imgReading: "Sedang membaca foto…",
+    imgReadHint: "Ambil foto atau pilih gambar yang berisi tulisan bahasa Jepang (buku, papan tanda, menu, atau tangkapan layar).",
+    imgReadNone: "Teks bahasa Jepang tidak ditemukan di foto itu. Coba foto yang lebih jelas dan lebih dekat.",
+    imgReadFail: "Foto tidak dapat dibaca. Silakan coba lagi.",
     pronSlowNo: "Tidak apa-apa. Perlambat videonya dan dengarkan bagian itu sekali lagi — GAKU akan menuliskannya lagi.",
     pronBestScore: "Skor terbaik",
     pronSayAgainHint: "Perlambat video, dengarkan contohnya sekali lagi, lalu coba ucapkan lagi.",
@@ -9685,6 +9745,11 @@ const UI_TRANSLATIONS = {
     storeNothingToRestore: "Không tìm thấy giao dịch mua nào trước đây.",
     storeAutoRenewNote: "Gói đăng ký tự động gia hạn theo mức giá hiển thị, trừ khi bị hủy ít nhất 24 giờ trước khi kết thúc kỳ hiện tại. Bạn có thể quản lý hoặc hủy trong cài đặt tài khoản App Store hoặc Google Play.",
     pronSlowTip: "Nghe không kịp? Hãy làm chậm video (ví dụ tốc độ 0,5× hoặc 0,75× trên YouTube) rồi nghe lại. Giáo viên chính là video — GAKU chỉ ghi lại thôi.",
+    imgReadBtn: "Đọc tiếng Nhật từ ảnh",
+    imgReading: "Đang đọc ảnh…",
+    imgReadHint: "Chụp ảnh hoặc chọn hình có chữ tiếng Nhật (sách, biển hiệu, thực đơn hoặc ảnh chụp màn hình).",
+    imgReadNone: "Không tìm thấy chữ tiếng Nhật trong ảnh này. Hãy thử ảnh rõ hơn và chụp gần hơn.",
+    imgReadFail: "Không đọc được ảnh. Vui lòng thử lại.",
     pronSlowNo: "Không sao. Hãy làm chậm video và nghe lại đoạn đó — GAKU sẽ ghi lại một lần nữa.",
     pronBestScore: "Điểm cao nhất",
     pronSayAgainHint: "Hãy làm chậm video, nghe lại bản mẫu một lần nữa rồi thử nói lại.",
@@ -10358,6 +10423,11 @@ const UI_TRANSLATIONS = {
     storeNothingToRestore: "पहले की कोई खरीदारी नहीं मिली।",
     storeAutoRenewNote: "सदस्यताएँ दिखाई गई कीमत पर अपने-आप नवीनीकृत होती हैं, जब तक कि वर्तमान अवधि समाप्त होने से कम से कम 24 घंटे पहले रद्द न की जाएँ। आप अपने App Store या Google Play खाते की सेटिंग में इन्हें प्रबंधित या रद्द कर सकते हैं।",
     pronSlowTip: "समझ नहीं आया? वीडियो को धीमा करें (जैसे YouTube में 0.5× या 0.75× गति) और फिर से सुनें। शिक्षक वीडियो है — GAKU सिर्फ़ उसे लिख देता है।",
+    imgReadBtn: "फ़ोटो से जापानी पढ़ें",
+    imgReading: "फ़ोटो पढ़ी जा रही है…",
+    imgReadHint: "जापानी लिखावट वाली फ़ोटो खींचें या छवि चुनें (किताब, साइनबोर्ड, मेन्यू या स्क्रीनशॉट)।",
+    imgReadNone: "इस फ़ोटो में जापानी टेक्स्ट नहीं मिला। कृपया ज़्यादा साफ़ और पास से ली गई फ़ोटो आज़माएँ।",
+    imgReadFail: "फ़ोटो पढ़ी नहीं जा सकी। कृपया फिर से कोशिश करें।",
     pronSlowNo: "कोई बात नहीं। वीडियो को धीमा करके उस हिस्से को फिर से सुनें — GAKU उसे दोबारा लिख देगा।",
     pronBestScore: "सर्वश्रेष्ठ स्कोर",
     pronSayAgainHint: "वीडियो को धीमा करें, आदर्श उच्चारण को एक बार फिर सुनें, फिर दोबारा बोलकर देखें।",
@@ -11031,6 +11101,11 @@ const UI_TRANSLATIONS = {
     storeNothingToRestore: "以前の購入は見つかりませんでした。",
     storeAutoRenewNote: "サブスクリプションは、現在の期間が終了する24時間以上前に解約しない限り、表示された価格で自動更新されます。App StoreまたはGoogle Playのアカウント設定で管理・解約できます。",
     pronSlowTip: "聞き取れない場合は、動画をスロー再生(YouTubeなら再生速度0.5倍や0.75倍)して、もう一度聞き取ってください。先生は動画です。GAKUは文字起こしでサポートします。",
+    imgReadBtn: "写真から日本語を読み取る",
+    imgReading: "写真を読み取り中…",
+    imgReadHint: "日本語が書かれた写真を撮るか、画像を選んでください(本、看板、メニュー、スクリーンショットなど)。",
+    imgReadNone: "この写真から日本語の文字が見つかりませんでした。もっとはっきり、近くで撮った写真を試してください。",
+    imgReadFail: "写真を読み取れませんでした。もう一度お試しください。",
     pronSlowNo: "大丈夫です。動画をスロー再生して、その部分をもう一度聞き取ってください。GAKUがもう一度文字に起こします。",
     pronBestScore: "ベストスコア",
     pronSayAgainHint: "動画をスロー再生してお手本をもう一度聞き、もう一度言ってみましょう。",
@@ -11704,6 +11779,11 @@ const UI_TRANSLATIONS = {
     storeNothingToRestore: "Önceki bir satın alma bulunamadı.",
     storeAutoRenewNote: "Abonelikler, mevcut dönemin bitiminden en az 24 saat önce iptal edilmediği sürece gösterilen fiyattan otomatik olarak yenilenir. App Store veya Google Play hesap ayarlarından yönetebilir ya da iptal edebilirsiniz.",
     pronSlowTip: "Anlayamadınız mı? Videoyu yavaşlatın (örneğin YouTube'da 0,5× veya 0,75× hız) ve tekrar dinleyin. Öğretmeniniz video — GAKU yalnızca yazıya döker.",
+    imgReadBtn: "Fotoğraftan Japonca oku",
+    imgReading: "Fotoğraf okunuyor…",
+    imgReadHint: "Japonca yazı içeren bir fotoğraf çekin veya görsel seçin (kitap, tabela, menü ya da ekran görüntüsü).",
+    imgReadNone: "Bu fotoğrafta Japonca metin bulunamadı. Daha net ve daha yakından çekilmiş bir fotoğraf deneyin.",
+    imgReadFail: "Fotoğraf okunamadı. Lütfen tekrar deneyin.",
     pronSlowNo: "Sorun değil. Videoyu yavaşlatıp o bölümü tekrar dinleyin — GAKU onu yeniden yazacak.",
     pronBestScore: "En iyi puan",
     pronSayAgainHint: "Videoyu yavaşlatın, örneği bir kez daha dinleyin ve tekrar söylemeyi deneyin.",
@@ -12377,6 +12457,11 @@ const UI_TRANSLATIONS = {
     storeNothingToRestore: "अघिको कुनै खरिद फेला परेन।",
     storeAutoRenewNote: "सदस्यताहरू हालको अवधि सकिनुभन्दा कम्तीमा २४ घण्टा अगाडि रद्द नगरेसम्म देखाइएको मूल्यमा स्वतः नवीकरण हुन्छन्। तपाईं App Store वा Google Play खाताको सेटिङमा व्यवस्थापन वा रद्द गर्न सक्नुहुन्छ।",
     pronSlowTip: "बुझ्न गाह्रो भयो? भिडियो ढिलो गर्नुहोस् (जस्तै YouTube मा 0.5× वा 0.75× गति) र फेरि सुन्नुहोस्। शिक्षक भिडियो नै हो — GAKUले मात्र लेखिदिन्छ।",
+    imgReadBtn: "फोटोबाट जापानी पढ्नुहोस्",
+    imgReading: "फोटो पढिँदै छ…",
+    imgReadHint: "जापानी लेखिएको फोटो खिच्नुहोस् वा तस्बिर छान्नुहोस् (किताब, साइनबोर्ड, मेनु वा स्क्रिनसट)।",
+    imgReadNone: "यो फोटोमा जापानी पाठ फेला परेन। कृपया अझ स्पष्ट र नजिकबाट खिचेको फोटो प्रयास गर्नुहोस्।",
+    imgReadFail: "फोटो पढ्न सकिएन। कृपया फेरि प्रयास गर्नुहोस्।",
     pronSlowNo: "ठीक छ। भिडियो ढिलो गरेर त्यो भाग फेरि सुन्नुहोस् — GAKUले फेरि लेखिदिनेछ।",
     pronBestScore: "उत्कृष्ट स्कोर",
     pronSayAgainHint: "भिडियो ढिलो गर्नुहोस्, नमुना फेरि एकपटक सुन्नुहोस्, अनि फेरि बोल्ने प्रयास गर्नुहोस्।",
@@ -13050,6 +13135,11 @@ const UI_TRANSLATIONS = {
     storeNothingToRestore: "Walang nakitang nakaraang binili.",
     storeAutoRenewNote: "Awtomatikong nagre-renew ang mga subscription sa presyong ipinapakita maliban kung kanselahin nang hindi bababa sa 24 oras bago matapos ang kasalukuyang panahon. Maaari mo itong i-manage o kanselahin sa mga setting ng iyong App Store o Google Play account.",
     pronSlowTip: "Hindi maintindihan? Pabagalin ang video (halimbawa, 0.5× o 0.75× na bilis sa YouTube) at pakinggan muli. Ang video ang guro mo — isinusulat lang ito ng GAKU.",
+    imgReadBtn: "Basahin ang Japanese mula sa larawan",
+    imgReading: "Binabasa ang larawan…",
+    imgReadHint: "Kumuha ng larawan o pumili ng imahe na may nakasulat na Japanese (aklat, karatula, menu o screenshot).",
+    imgReadNone: "Walang nakitang Japanese na teksto sa larawang iyon. Subukan ang mas malinaw at mas malapit na larawan.",
+    imgReadFail: "Hindi mabasa ang larawan. Pakisubukan muli.",
     pronSlowNo: "Okay lang. Pabagalin ang video at pakinggan muli ang bahaging iyon — isusulat ito muli ng GAKU.",
     pronBestScore: "Pinakamataas na score",
     pronSayAgainHint: "Pabagalin ang video, pakinggan muli ang halimbawa, at subukang sabihin itong muli.",
@@ -17491,6 +17581,71 @@ function fetchKanjiReadings(ch) {
   KANJI_READING_CACHE[ch] = p;
   return p;
 }
+// ─── Read Japanese text from a photo / screenshot (Pronunciation + Writing) ────────────────
+// The picked image is shrunk in the browser first (phone photos are several MB; Vercel rejects
+// request bodies over ~4.5MB) and sent to /api/claude with provider:"ocr".
+async function imageFileToDataUrl(file, maxSide = 1600, quality = 0.85) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((resolve, reject) => {
+      const i = new Image(); i.onload = () => resolve(i); i.onerror = () => reject(new Error("image")); i.src = url;
+    });
+    const scale = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+    const w = Math.max(1, Math.round(img.naturalWidth * scale)), h = Math.max(1, Math.round(img.naturalHeight * scale));
+    const canvas = document.createElement("canvas"); canvas.width = w; canvas.height = h;
+    const ctx = canvas.getContext("2d"); ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, w, h); ctx.drawImage(img, 0, 0, w, h);
+    return canvas.toDataURL("image/jpeg", quality);
+  } finally { URL.revokeObjectURL(url); }
+}
+// Returns the Japanese text found in the image ("" when there is none). Throws on failure.
+async function extractJapaneseFromImage(file) {
+  const dataUrl = await imageFileToDataUrl(file);
+  const prompt = `Transcribe ALL of the Japanese text visible in this image exactly as written (hiragana, katakana, kanji, and any numbers or punctuation that belong to it).
+Rules:
+- Keep the original line breaks. Read in the natural reading order (vertical text goes top-to-bottom, right-to-left).
+- Do NOT translate, explain, add furigana/romaji, or fix mistakes. If furigana is printed above or beside kanji, ignore it and output only the main text.
+- Ignore non-Japanese text (English, logos) unless it is part of a Japanese sentence.
+- Output ONLY the transcribed text, nothing else. If the image has no Japanese text, output exactly: NONE`;
+  const res = await fetch("/api/claude", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ model: "claude-sonnet-4-20250514", max_tokens: 2000, provider: "ocr",
+      messages: [{ role: "user", content: [{ type: "image_url", image_url: { url: dataUrl } }, { type: "text", text: prompt }] }] })
+  });
+  if (!res.ok) throw new Error("ocr " + res.status);
+  const d = await res.json();
+  let text = (d.content?.map(c => c.text || "").join("") || "").replace(/```[a-z]*/g, "").trim();
+  if (!text || /^NONE\.?$/i.test(text) || !/[぀-ヿ一-鿿]/.test(text)) return "";
+  return text.slice(0, 3000);
+}
+function ImageTextReader({ T, onText, guide }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const inputRef = useRef(null);
+  const pick = async (e) => {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = ""; // allow picking the same photo again
+    if (!file) return;
+    setBusy(true); setError("");
+    try {
+      const text = await extractJapaneseFromImage(file);
+      if (!text) setError(T.imgReadNone || "Couldn't find Japanese text in that photo. Try a clearer, closer photo.");
+      else onText(text);
+    } catch { setError(T.imgReadFail || "Couldn't read the photo. Please try again."); }
+    setBusy(false);
+  };
+  return (
+    <div style={{ marginBottom:12 }}>
+      <input ref={inputRef} type="file" accept="image/*" onChange={pick} style={{ display:"none" }} />
+      <button data-guide={guide} onClick={() => !busy && inputRef.current && inputRef.current.click()} disabled={busy}
+        style={{ display:"flex", alignItems:"center", justifyContent:"center", gap:8, width:"100%", padding:"12px 12px", borderRadius:10, border:"1px solid rgba(6,182,212,0.35)", background:"rgba(6,182,212,0.1)", color:C.teal, fontSize:fz(14), fontWeight:700, cursor:busy?"wait":"pointer", opacity:busy?0.7:1 }}>
+        {busy ? `⏳ ${T.imgReading || "Reading the photo…"}` : `📷 ${T.imgReadBtn || "Read Japanese from a photo"}`}
+      </button>
+      <p style={{ color:"#64748b", fontSize:fz(11), lineHeight:1.6, margin:"6px 0 0" }}>{T.imgReadHint || "Take a photo or choose an image with Japanese writing (a book, sign, menu or screenshot)."}</p>
+      {error && <p style={{ color:"#f87171", fontSize:fz(12), margin:"6px 0 0" }}>{error}</p>}
+    </div>
+  );
+}
+
 function CopyingDown({ T, injected, onStage }) {
   const [raw, setRaw] = useState(() => { try { return localStorage.getItem(scopedKey(COPY_STORAGE_KEY)) || ""; } catch { return ""; } });
   const [error, setError] = useState("");
@@ -17613,6 +17768,7 @@ function CopyingDown({ T, injected, onStage }) {
         <p style={{ color:"#39ff14", fontSize:fz(12), lineHeight:1.7, marginBottom:12 }}>
           {T.copyDesc || "Paste a Japanese sentence and copy it one character at a time. Write each stroke with your finger or mouse — GAKU checks the stroke order and shape and shows you the correct way to write it."}
         </p>
+        <ImageTextReader T={T} guide="write-copy-photo" onText={(text) => { setRaw(text.replace(/\s+/g, " ").trim().slice(0, 600)); setError(""); }} />
         <label style={S.label}>{(T.copyLabel || "Text to copy").toUpperCase()}</label>
         <textarea data-guide="write-text" value={raw} onChange={e => { setRaw(e.target.value.slice(0, 600)); setError(""); }}
           placeholder={T.copyPlaceholder || "Paste Japanese text here (up to 30 characters are practiced at a time)…"} rows={4}
@@ -17923,6 +18079,7 @@ Respond ONLY with valid JSON, no markdown, no backticks:
           {T.writeQDesc || "Paste a writing question you found online (an essay prompt, a JLPT-style question, an email task…). Write your answer in Japanese and GAKU checks it against the question."}
         </p>
 
+        <ImageTextReader T={T} guide="write-question-photo" onText={(text) => { setQuestion(q => ((q.trim() ? q.trim() + "\n" : "") + text).slice(0, 3000)); setResult(null); }} />
         <label style={S.label}>{(T.writeQLabel || "THE QUESTION").toUpperCase()}</label>
         <textarea data-guide="write-question" value={question} onChange={e => { setQuestion(e.target.value.slice(0, 3000)); setResult(null); }}
           placeholder={T.writeQPlaceholder || "Paste the question here…"} rows={4}
@@ -18056,6 +18213,16 @@ function PronunciationListenAlong({ form, onLevelUp }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Text read from a photo becomes practice lines (one per line / sentence), just like heard lines.
+  const addPhotoLines = (text) => {
+    const lines = String(text).split(/\r?\n/)
+      .flatMap(l => l.split(/(?<=[。！？!?])/))
+      .map(l => l.trim())
+      .filter(l => /[぀-ヿ一-鿿]/.test(l));
+    if (!lines.length) return;
+    setHeardLines(prev => [...prev, ...lines.map(t => ({ id:`${Date.now()}_${Math.random().toString(36).slice(2,7)}`, text: t }))]);
+  };
+
   const handleClear = () => {
     if (listening) toggleListening();
     if (tab.active) tab.stop();
@@ -18080,6 +18247,9 @@ function PronunciationListenAlong({ form, onLevelUp }) {
             {interimText || (T.convListening || "Listening…")}
           </p>
         )}
+        <div style={{ marginTop:12 }}>
+          <ImageTextReader T={T} guide="pron-photo" onText={addPhotoLines} />
+        </div>
       </div>
 
       {heardLines.length > 0 && (

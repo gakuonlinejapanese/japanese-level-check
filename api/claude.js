@@ -319,6 +319,27 @@ export default async function handler(req, res) {
       return res.status(visionResult.status || 429).json({ error: visionResult.lastError || "Vision provider failed" });
     }
 
+    // provider === "ocr": reading Japanese text out of a photo/screenshot the student picked in
+    // Pronunciation / Writing. Plain transcription needs no "thinking", and Groq's qwen3.6-27b is
+    // capped at ~1000 output tokens/min on this account, so go to DeepInfra's Qwen3-VL first and
+    // keep Groq as the fallback (the reverse of provider:"vision").
+    if (provider === "ocr") {
+      const t0 = Date.now();
+      const diText = await callDeepInfraVision(deepInfraKey, commonBody);
+      if (diText) {
+        console.log(`provider=ocr: DeepInfra Qwen3-VL OK in ${Date.now() - t0}ms`);
+        return res.status(200).json({ content: [{ type: "text", text: diText }] });
+      }
+      console.error("provider=ocr: DeepInfra FAILED");
+      const groqOcr = await callGroq(groqKeys, { ...commonBody, reasoning_format: "hidden" }, "qwen/qwen3.6-27b");
+      if (groqOcr.text) {
+        console.log("provider=ocr: Groq fallback OK");
+        return res.status(200).json({ content: [{ type: "text", text: groqOcr.text }] });
+      }
+      console.error("provider=ocr: Groq fallback also FAILED —", groqOcr.lastError);
+      return res.status(groqOcr.status || 502).json({ error: groqOcr.lastError || "OCR providers failed" });
+    }
+
     // provider === "content": Create From Content — a long, structured-JSON generation where
     // speed matters most. Groq's openai/gpt-oss-120b (~500 tokens/s) first; then DeepInfra's
     // gpt-oss-120b-Turbo; then the older DeepInfra Llama as a last resort. Empty replies count
