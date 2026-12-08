@@ -21442,7 +21442,7 @@ function MyLessonMenu({ userId, lang }) {
   useEffect(() => { if (userId) load(); }, [userId]);
   if (!info?.official) return null;
   // Store apps (Android/iOS): only the allow-listed accounts see these buttons (2026-12-06).
-  if (IS_STORE_APP && !STORE_LESSON_MENU_EMAILS.includes(String(info.email || "").trim().toLowerCase())) return null;
+  if (IS_STORE_APP && !IS_IOS_APP && !STORE_LESSON_MENU_EMAILS.includes(String(info.email || "").trim().toLowerCase())) return null;
   const formUrl = CANCEL_FORM_URL + "#email=" + encodeURIComponent(info.email || "");
   const btn = { ...S.btn, padding:"8px 14px", background:"rgba(168,85,247,0.2)", color:C.purpleLight, border:`1px solid ${C.purpleLight}`, fontSize:fz(12), textDecoration:"none" };
   const local = (l) => {
@@ -21963,7 +21963,7 @@ function Dashboard({ form, onEdit, onLevelUp, onSetWeek, onLogout, onLogin, onDe
   const WEEKDAY_JA = ["月曜日(げつようび)","火曜日(かようび)","水曜日(すいようび)","木曜日(もくようび)","金曜日(きんようび)","土曜日(どようび)","日曜日(にちようび)"];
   const isTranslating = T._loading;
   const jobGoal = isJobGoal(form.goal, form.displayGoal);
-  const jobWeekVideos = jobGoal ? jobVideosForWeek(schedule, WEEKDAY_EN, currentWeek) : {};
+  const jobWeekVideos = jobGoal && !IS_IOS_APP ? jobVideosForWeek(schedule, WEEKDAY_EN, currentWeek) : {};
 
   // A feature is shown when the student kept it (or never chose); the first-goal question lists everything.
   const featureShown = (id) => goalPickActive || visibleFeatures === null || visibleFeatures.includes(id);
@@ -22463,7 +22463,7 @@ function Dashboard({ form, onEdit, onLevelUp, onSetWeek, onLogout, onLogin, onDe
             const showTravelResources = isTravelGoal(form.goal, form.displayGoal);
             return (
             <div>
-            {jobGoal && (
+            {jobGoal && !IS_IOS_APP && (
               <div style={{ ...S.card, marginBottom:16, borderLeft:`3px solid ${C.amber}` }}>
                 <p style={{ color:C.amber, fontSize:fz(12), fontWeight:700, letterSpacing:1, marginBottom:4 }}>{T.jobVideosTitle}</p>
                 <p style={{ color:"#ffffff", fontSize:fz(12), marginBottom:4 }}>{T.jobVideosDesc}</p>
@@ -23204,7 +23204,7 @@ function GuestUpgradeScreen({ T, authUser, initialInvite, onClose, onLogin }) {
 // ─── STORE APPS: subscription plans, reachable any time from the dashboard (not only after the trial) ───
 function StorePlansScreen({ T, userId, onClose, onPurchased }) {
   return (
-    <div style={{ minHeight:"100vh", background:"linear-gradient(160deg,#0a0f1e 0%,#0f172a 60%,#0a0f1e 100%)", display:"flex", alignItems:"flex-start", justifyContent:"center", padding:24, boxSizing:"border-box" }}>
+    <div style={{ minHeight:"100vh", background:"linear-gradient(160deg,#0a0f1e 0%,#0f172a 60%,#0a0f1e 100%)", display:"flex", alignItems:"flex-start", justifyContent:"center", padding:"calc(24px + env(safe-area-inset-top, 0px)) 24px calc(24px + env(safe-area-inset-bottom, 0px))", boxSizing:"border-box" }}>
       <div style={{ background:"linear-gradient(135deg,#1e1b4b,#0f172a)", border:"1.5px solid rgba(139,92,246,0.4)", borderRadius:20, padding:"32px 26px", maxWidth:420, width:"92%", margin:"auto", textAlign:"center" }}>
         <h2 style={{ color:"#f1f5f9", fontSize:20, fontWeight:900, margin:"0 0 14px" }}>GAKU Master</h2>
         <StorePlans T={T} userId={userId} onPurchased={onPurchased} />
@@ -24181,7 +24181,7 @@ export default function GakuApp({ onBack, initialJlpt, initialName, initialEmail
   // trial).
   if (IS_STORE_APP && authUser && (trialLocked || absenceSuspended) && (previewPaywall || (absenceSuspended ? !isPaid : (!isPaid && !isGakuStudent)))) {
     return (
-      <div style={{ minHeight:"100vh", background:"linear-gradient(160deg,#0a0f1e 0%,#0f172a 60%,#0a0f1e 100%)", display:"flex", alignItems:"flex-start", justifyContent:"center", padding:24, boxSizing:"border-box" }}>
+      <div style={{ minHeight:"100vh", background:"linear-gradient(160deg,#0a0f1e 0%,#0f172a 60%,#0a0f1e 100%)", display:"flex", alignItems:"flex-start", justifyContent:"center", padding:"calc(24px + env(safe-area-inset-top, 0px)) 24px calc(24px + env(safe-area-inset-bottom, 0px))", boxSizing:"border-box" }}>
         <div style={{ background:"linear-gradient(135deg,#1e1b4b,#0f172a)", border:"1.5px solid rgba(139,92,246,0.4)", borderRadius:20, padding:"32px 26px", maxWidth:420, width:"92%", margin:"auto", textAlign:"center" }}>
           <h2 style={{ color:"#f1f5f9", fontSize:fz(20), fontWeight:900, margin:"0 0 10px" }}>{absenceSuspended ? (T?.storeSuspendedTitle || "GAKU Master is temporarily suspended") : (T?.storeTrialEndedTitle || "Your free trial has ended")}</h2>
           {(IS_IOS_APP || !absenceSuspended) && <StorePlans T={T} userId={authUser.id} onPurchased={() => setIsPaid(true)} />}
@@ -24216,7 +24216,7 @@ export default function GakuApp({ onBack, initialJlpt, initialName, initialEmail
   }
   if (authUser && (trialLocked || absenceSuspended) && (previewPaywall || (absenceSuspended ? !isPaid : (!isPaid && !isGakuStudent)))) {
     return (
-      <div style={{ minHeight:"100vh", background:"linear-gradient(160deg,#0a0f1e 0%,#0f172a 60%,#0a0f1e 100%)", display:"flex", alignItems:"flex-start", justifyContent:"center", padding:24, boxSizing:"border-box" }}>
+      <div style={{ minHeight:"100vh", background:"linear-gradient(160deg,#0a0f1e 0%,#0f172a 60%,#0a0f1e 100%)", display:"flex", alignItems:"flex-start", justifyContent:"center", padding:"calc(24px + env(safe-area-inset-top, 0px)) 24px calc(24px + env(safe-area-inset-bottom, 0px))", boxSizing:"border-box" }}>
         <div style={{ background:"linear-gradient(135deg,#1e1b4b,#0f172a)", border:"1.5px solid rgba(139,92,246,0.4)", borderRadius:20, padding:"36px 32px", maxWidth:420, width:"90%", margin:"auto", textAlign:"center", boxShadow:"0 8px 40px rgba(139,92,246,0.25)" }}>
           <p style={{ fontSize:fz(28), margin:"0 0 6px" }}>⏳</p>
           <h2 style={{ color:"#f1f5f9", fontSize:fz(20), fontWeight:900, margin:"0 0 8px" }}>{absenceSuspended ? "GAKU Master is temporarily suspended" : (T?.trialEndedTitle || "Your 7-day free trial has ended")}</h2>

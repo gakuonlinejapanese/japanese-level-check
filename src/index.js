@@ -49,6 +49,15 @@ if (IS_NATIVE_APP) {
   installAiConsentGate();
 }
 
+// iOS: the web view runs under the clock and battery, so scrolled content showed through them.
+// An opaque strip covers exactly that area (zero height on devices without an inset).
+if (IS_NATIVE_APP && window.Capacitor.getPlatform() === 'ios') {
+  const strip = document.createElement('div');
+  strip.setAttribute('aria-hidden', 'true');
+  strip.style.cssText = 'position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:#0a0f1e;z-index:2147483647;pointer-events:none';
+  document.body.appendChild(strip);
+}
+
 const root = ReactDOM.createRoot(document.getElementById('root'));
 root.render(<App />);
 
