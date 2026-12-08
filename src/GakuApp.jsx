@@ -490,6 +490,17 @@ const TRAVEL_JAPAN_RESOURCES = [
   { name:"Kansai Airport Floor Map", desc:"Kansai Airport's official floor map page — great for learning airport kanji and vocabulary. Use GAKU Reader to translate the page.", url:"https://www.kansai-airport.or.jp/map/guidance", free:true, mode:"reading" },
 ];
 registerResourceLookup(TRAVEL_JAPAN_RESOURCES);
+// iOS app: no links to individual YouTube videos (third-party copyrighted content). Official channels stay.
+if (IS_IOS_APP) {
+  const isVideo = (r) => /youtube\.com\/watch|youtu\.be\//.test(r?.url || "");
+  const strip = (node) => {
+    if (Array.isArray(node)) {
+      for (let i = node.length - 1; i >= 0; i--) { if (isVideo(node[i])) node.splice(i, 1); else strip(node[i]); }
+    } else if (node && typeof node === "object") Object.values(node).forEach(strip);
+  };
+  [RESOURCES, LEVEL_RESOURCES, JLPT_EXAM_RESOURCES, KANA_PRACTICE_RESOURCES, TRAVEL_JAPAN_RESOURCES, ALL_RESOURCE_LOOKUP].forEach(strip);
+  Object.keys(ALL_RESOURCE_LOOKUP).forEach((k) => { if (!ALL_RESOURCE_LOOKUP[k].length) delete ALL_RESOURCE_LOOKUP[k]; });
+}
 function isTravelGoal(goal, displayGoal) {
   const goals = Array.isArray(goal) ? goal : (goal ? [goal] : []);
   return goals.includes("Travel to Japan") || (displayGoal||"").includes("Travel to Japan");
@@ -18880,7 +18891,8 @@ async function buildAIWeeklySchedule(form, weekNum, totalWeeks, forceFresh = fal
     }
     availableResources = lines.join("\n");
     jlptOnlyInstruction = `\nThis student's goal is to PASS JLPT ${jlptLevel} — this is an exam-prep plan, not general study. STRICT RULES:\n- Use ONLY the official JLPT ${jlptLevel} practice sources listed below. Do NOT invent, substitute, or add any other app, podcast, YouTube channel, or website.\n- Where a source lists an exercise range for this week (e.g. "Exercise 5-7"), the task text MUST state that exact exercise range (e.g. "Reading Exercise 5-7") — never just link the site with no range.\n- Only include exam sections that match the skills the student selected below (e.g. if they only selected Reading and Listening, every task this week must be Reading or Listening only — do not add Grammar, Kanji, or Vocabulary tasks unless that section was selected).\n`;
-  } else if (isTravelGoal(form.goal, form.displayGoal)) {
+  } else if (isTravelGoal(form.goal, form.displayGoal) && TRAVEL_JAPAN_RESOURCES.some(r => r.mode === "listening")) {
+    // (The iOS app has no travel videos, so it uses the general branch below.)
     // ─── Travel-to-Japan-goal branch ───────────────────────────────────────────
     // Same strict pattern as the JLPT branch above: the schedule must be built ONLY from the
     // curated TRAVEL_JAPAN_RESOURCES videos/pages for any reading or listening task, one specific
@@ -18912,7 +18924,7 @@ async function buildAIWeeklySchedule(form, weekNum, totalWeeks, forceFresh = fal
     animeInstruction = isAnimeGoal
       ? `\nThis student's final goal is understanding anime/manga. Prioritize the anime/manga-tagged resources above (listed first) over other curated resources whenever they fit the day's skill, and frame tasks around anime/manga comprehension (e.g. watching a clip with GAKU Reader, reading a manga scene) rather than generic study materials wherever a fit exists for this level.\n`
       : "";
-    animeInstruction += showTravelResources
+    animeInstruction += showTravelResources && !IS_IOS_APP
       ? `\nThis student's final goal is traveling to Japan. Whenever a day's skill is reading or listening, prefer the real travel-conversation videos and airport floor-map pages listed above (ordering food, convenience store, hotel check-in, taxi, train, airplane, etc.) over generic study materials, framing the task around that practical scenario — e.g. "Watch the real conversation video 'Ordering Food — Hamburger Shop' and use GAKU Reader to look up any words you don't understand (20 min)". Rotate through a different scenario each time rather than repeating the same one across the week.\n`
       : "";
     jlptOnlyInstruction = `\nSTRICT RULE: only create tasks for the skills the student selected below. Do not add tasks for any other skill area, even if it seems generally useful — if they only selected Grammar, every task this week must be Grammar.\n`;
@@ -22487,7 +22499,7 @@ function Dashboard({ form, onEdit, onLevelUp, onSetWeek, onLogout, onLogin, onDe
             {showTravelResources && (
               <div style={{ ...S.card, marginBottom:16, borderLeft:`3px solid ${C.teal}` }}>
                 <p style={{ color:C.teal, fontSize:fz(12), fontWeight:700, letterSpacing:1, marginBottom:4 }}>{T.travelResourcesTitle}</p>
-                <p style={{ color:"#ffffff", fontSize:fz(12), marginBottom:14 }}>{T.travelResourcesDesc}</p>
+                {!IS_IOS_APP && <p style={{ color:"#ffffff", fontSize:fz(12), marginBottom:14 }}>{T.travelResourcesDesc}</p>}
                 <div style={{ display:"flex", flexDirection:"column", gap:12 }}>
                   {TRAVEL_JAPAN_RESOURCES.map((r,i) => (
                     <div key={i} style={{ background:"rgba(6,182,212,0.04)", borderRadius:12, border:`1px solid rgba(6,182,212,0.15)`, padding:"14px 16px" }}>
