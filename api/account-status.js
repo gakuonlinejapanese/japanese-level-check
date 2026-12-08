@@ -51,6 +51,9 @@ const FUNNEL_STEPS = new Set([
   "completeProfile_shown", "profile_completed", "profile_skipped",
   "dashboard_shown",
   "tutorial_shown", "tutorial_skipped", "tutorial_finished",
+  // First-goal question (2026-12-07): which feature a new student picks first, or "later".
+  "firstgoal_shown", "firstgoal_later", "firstgoal_writing", "firstgoal_reading", "firstgoal_vocabulary",
+  "firstgoal_conversation", "firstgoal_pronunciation", "firstgoal_content", "firstgoal_schedule",
   "tab_schedule", "tab_vocabulary", "tab_subtitles", "tab_resources", "tab_milestones",
   "lesson_bridge_shown", "lesson_bridge_clicked",
   "progress_check_started", "progress_check_done", "progress_retake_done", "progress_nudge_clicked",

@@ -41,6 +41,10 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <!-- "Read Japanese from a photo" (Pronunciation / Writing): lets the photo picker offer the camera.
+         Not required, so phones without a camera can still install the app. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
     <!-- Daily study reminders (Capacitor Local Notifications). The plugin also declares
          SCHEDULE_EXACT_ALARM, which Google Play restricts to alarm/calendar apps; the reminders use
          normal (inexact) alarms, so that permission is removed from the merged manifest. -->

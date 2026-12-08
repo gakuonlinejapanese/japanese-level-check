@@ -30,6 +30,7 @@ import { assessLongAbsence, SUSPEND_EMAIL_SUBJECT, suspendEmailHtml, computeAbse
 // POST { secret, action: "list-suspended-gaku-master" }  → 現在GAKU Master停止中の生徒一覧(管理画面の「利用再開」ボタン用)
 // POST { secret, action: "resume-gaku-master", email }  → 停止を解除(正規プラン加入、または3回授業を再受講した場合)
 // POST { secret, action: "reschedule-booking", id, newDate, newTime, notifyStudent }  → 予約の種類(Free Trial/Official/Waitlist)を問わず日時変更
+// POST { secret, action: "cancel-booking", id, notifyStudent }  → 予約をキャンセルして枠を空ける(記録は cancellation_requests)
 // POST { secret, action: "set-zoom-link", ids: [teacher_availability.id, ...], zoomLink }
 //   → 選択した確定済み予約(複数可)に同じZoomリンクを一括登録
 // POST { secret, action: "send-lesson-reminders" }
@@ -121,6 +122,45 @@ async function handleSubmitWaitlist(supabase, body, res) {
   }
 
   return res.status(200).json({ ok: true, id: data.id });
+}
+
+// POST { action: "my-schedule" } + Authorization: Bearer <生徒のSupabaseトークン>
+//   → ログイン中の本人がOfficial Studentなら、本人の今後の予約だけを返す(他の生徒の情報は返さない)
+async function handleMySchedule(supabase, req, res) {
+  const token = (req.headers.authorization || "").replace(/^Bearer\s+/i, "");
+  if (!token) return res.status(401).json({ error: "Unauthorized" });
+  const { data: u, error: uErr } = await supabase.auth.getUser(token);
+  const email = u?.user?.email?.trim().toLowerCase();
+  if (uErr || !email) return res.status(401).json({ error: "Unauthorized" });
+
+  const { data: students, error: sErr } = await supabase.from("official_students").select("id, timezone").eq("email", email);
+  if (sErr) return res.status(500).json({ error: sErr.message });
+  if (!students || students.length === 0 || u.user.app_metadata?.is_guest === true) return res.status(200).json({ official: false, lessons: [] });
+
+  // そのメール宛ての招待コードをこのアカウントが使っていることも条件(他人がメールアドレスだけで登録しても見えない)
+  const { data: codes, error: cErr } = await supabase.from("invite_codes").select("student_email").eq("used_by", u.user.id);
+  if (cErr) return res.status(500).json({ error: cErr.message });
+  if (!(codes || []).some((c) => String(c.student_email || "").trim().toLowerCase() === email)) {
+    return res.status(200).json({ official: false, lessons: [] });
+  }
+
+  const todayJst = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
+  const { data, error } = await supabase
+    .from("teacher_availability")
+    .select("lesson_date, start_time, duration_minutes")
+    .in("official_student_id", students.map((s) => s.id))
+    .eq("status", "booked")
+    .gte("lesson_date", todayJst)
+    .order("lesson_date")
+    .order("start_time");
+  if (error) return res.status(500).json({ error: error.message });
+
+  return res.status(200).json({
+    official: true,
+    email,
+    timezone: students[0].timezone || null,
+    lessons: (data || []).map((r) => ({ date: r.lesson_date, time: r.start_time, durationMinutes: r.duration_minutes })),
+  });
 }
 
 // ---------- 先生向け ----------
@@ -653,6 +693,86 @@ async function handleRescheduleBooking(supabase, body, res) {
   return res.status(200).json({ ok: true, emailed, emailNote });
 }
 
+// 管理画面の「予約の日時変更」欄の「キャンセル」ボタン。予約の種類(Free Trial/Official/Waitlist)を問わず枠を空け、
+// cancellation_requests に「確認済み」として記録を残す（復帰予定日は無いので累積休学月数には数えない）。
+async function handleCancelBooking(supabase, body, res) {
+  const { id, notifyStudent } = body;
+  if (!id) return res.status(400).json({ error: "id is required" });
+
+  // 予約済みの枠だけを削除し、削除できた行を受け取る（二重押しでメールが2通出ないように）
+  const { data: deleted, error: delErr } = await supabase
+    .from("teacher_availability").delete().eq("id", id).eq("status", "booked").select();
+  if (delErr) return res.status(500).json({ error: delErr.message });
+  const slot = deleted && deleted[0];
+  if (!slot) return res.status(404).json({ error: "予約が見つかりません（すでにキャンセルされた可能性があります）" });
+
+  let name = slot.label || null, email = null, tz = null;
+  try {
+    if (slot.official_student_id) {
+      const { data } = await supabase.from("official_students").select("name, email, timezone").eq("id", slot.official_student_id).maybeSingle();
+      if (data) { name = data.name; email = data.email; tz = data.timezone; }
+    } else if (slot.waitlist_request_id) {
+      const { data } = await supabase.from("waitlist_requests").select("student_name, student_email, student_timezone").eq("id", slot.waitlist_request_id).maybeSingle();
+      if (data) { name = data.student_name; email = data.student_email; tz = data.student_timezone; }
+    } else if (slot.trial_lesson_request_id) {
+      const { data } = await supabase.from("trial_lesson_requests").select("full_name, email, timezone_used").eq("id", slot.trial_lesson_request_id).maybeSingle();
+      if (data) { name = data.full_name; email = data.email; tz = data.timezone_used; }
+    }
+  } catch (e) {
+    console.error("cancel-booking student lookup failed:", e.message);
+  }
+
+  // ウェイトリスト経由の予約は、申請側のステータスも合わせる
+  if (slot.waitlist_request_id) {
+    await supabase.from("waitlist_requests")
+      .update({ status: "cancelled", updated_at: new Date().toISOString() })
+      .eq("id", slot.waitlist_request_id);
+  }
+
+  const { error: recErr } = await supabase.from("cancellation_requests").insert({
+    request_type: "cancel",
+    student_name: name || "(名前なし)",
+    student_email: email ? email.trim().toLowerCase() : null,
+    cancel_date: slot.lesson_date,
+    auto_opened: true,
+    matched_start_time: slot.start_time,
+    matched_source: slot.source,
+    matched_label: slot.label,
+    acknowledged: true,
+    acknowledged_at: new Date().toISOString(),
+  });
+  if (recErr) console.error("cancel-booking record insert failed:", recErr.message);
+
+  let emailed = false;
+  let emailNote = null;
+  if (notifyStudent) {
+    try {
+      if (email) {
+        const result = await sendEmail({
+          to: email,
+          replyTo: ADMIN_EMAIL,
+          subject: "Your GAKU lesson has been canceled",
+          html: `
+            <p>Hi ${name || ""},</p>
+            <p>Your lesson at ${lessonTimeLine(slot.lesson_date, slot.start_time, tz)} has been canceled.</p>
+            <p>If you have any questions, please reply to this email.</p>
+            <p>GAKU Online Japanese</p>
+          `,
+        });
+        emailed = !(result && result.skipped);
+        if (!emailed) emailNote = "送信先が無効のため、通知メールは送っていません。";
+      } else {
+        emailNote = "この予約には生徒のメールアドレスが紐づいていないため、通知メールは送っていません。";
+      }
+    } catch (e) {
+      console.error("Failed to send cancellation email:", e.message);
+      emailNote = "予約はキャンセルしましたが、通知メールの送信に失敗しました。";
+    }
+  }
+
+  return res.status(200).json({ ok: true, emailed, emailNote, recordNote: recErr ? "キャンセル記録の保存に失敗しました。" : null });
+}
+
 async function handleSetZoomLink(supabase, body, res) {
   const { ids, zoomLink } = body;
   if (!Array.isArray(ids) || ids.length === 0) return res.status(400).json({ error: "ids (array) is required" });
@@ -976,6 +1096,8 @@ export default async function handler(req, res) {
     if (action === "public-availability") return await handlePublicAvailability(supabase, body, res);
     if (action === "submit-waitlist") return await handleSubmitWaitlist(supabase, body, res);
 
+    if (action === "my-schedule") return await handleMySchedule(supabase, req, res);
+
     // secret必須（先生向け）のアクション
     if (!requireAdmin(body)) return res.status(401).json({ error: "Unauthorized" });
 
@@ -993,6 +1115,7 @@ export default async function handler(req, res) {
     if (action === "list-suspended-gaku-master") return await handleListSuspendedGakuMaster(supabase, res);
     if (action === "resume-gaku-master") return await handleResumeGakuMaster(supabase, body, res);
     if (action === "reschedule-booking") return await handleRescheduleBooking(supabase, body, res);
+    if (action === "cancel-booking") return await handleCancelBooking(supabase, body, res);
     if (action === "set-zoom-link") return await handleSetZoomLink(supabase, body, res);
     if (action === "send-lesson-reminders") return await handleSendLessonReminders(supabase, res);
     if (action === "send-notice-now") return await handleSendNoticeNow(supabase, body, res);

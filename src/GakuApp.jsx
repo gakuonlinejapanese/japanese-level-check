@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import StorePlans from './StorePlans';
 import HELP_I18N from "./helpTranslations";
@@ -10,6 +11,8 @@ import { isAndroidNative, nativeSpeak, nativeStop } from "./nativeTts";
 import { fz, TEXT_SIZES, getSavedTextSize, applyTextSize } from "./textSize";
 import { ensureAiConsent, isAiGateActive, openAiSettings, setAiConsentLang } from "./aiConsent";
 import AI_CONSENT_TEXT from "./aiConsentText";
+import { JOB_INTERVIEW_CATEGORIES, JOB_TEXT, isJobGoal, needsJobSpeakingSkill, jobVideosForWeek } from "./jobInterview";
+import { jobTitleTranslation } from "./jobTitles";
 
 // True inside the iOS/Android store apps (Capacitor shell). Also forceable with ?store=1 for previews.
 // Store builds never show prices, purchase buttons, or links to outside purchase/lesson pages.
@@ -1113,6 +1116,9 @@ const UI_TRANSLATIONS = {
     tabMilestones: "🏆 Milestones",
     tabJlpt: "🎓 JLPT Results",
     tabFeedback: "💬 Feedback",
+    firstGoalTitle: "What do you want to do most?",
+    firstGoalDesc: "Tap one and we'll take you there right away. You can try the others anytime.",
+    firstGoalLater: "I'll look around myself",
     // Tutorial feature
     tutorialBtn: "🎓 Tutorial",
     tutorialWelcomeTitle: "Welcome to GAKU Master! 👋",
@@ -1316,6 +1322,22 @@ const UI_TRANSLATIONS = {
     feedbackSubtitle: "Tell us what you'd like improved or anything that's bothering you about the app. We read every message.",
     feedbackWarning: "If you post slander, abusive language, or discriminatory terms, your account will be suspended immediately. We accept no responsibility even if legal action results.",
     supportEmailNote: "Can't log in or having trouble with the app? Email us:",
+    forgotPassword: "Forgot password?",
+    forgotTitle: "Reset your password",
+    forgotDesc: "Enter your email. We will send you a code.",
+    sendResetCode: "Send code",
+    resetCodeSent: "If an account exists for {email}, we sent a code to it. Check your spam folder too.",
+    resetCodePlaceholder: "Code from the email",
+    verifyResetCode: "Continue",
+    resetCodeInvalid: "That code is wrong or has expired. Check the newest email, or send a new code.",
+    resendResetCode: "Send a new code (wait 1 minute)",
+    setPwTitle: "Set a new password",
+    newPwPlaceholder: "New password",
+    confirmPwPlaceholder: "Confirm new password",
+    pwTooShort: "Password must be at least 6 characters.",
+    pwMismatch: "The two passwords do not match.",
+    savePw: "Save new password",
+    resetLinkExpired: "This reset link has expired or was already used. On the Log In screen, tap “Forgot password?” to get a code.",
     feedbackChecking: "Checking...",
     feedbackAlreadySubmitted: "You've already submitted your one-time feedback. Thank you! (GAKU-invited students can submit as many times as they like.)",
     feedbackSuccess: "Thank you — your feedback was sent.",
@@ -1486,6 +1508,10 @@ const UI_TRANSLATIONS = {
     // Quick Start / Complete Profile onboarding (2-stage)
     quickNameQuestion: "What should we call you?",
     quickEmailQuestion: "What's your email?",
+    quickYourLanguage: "Your Language",
+    quickConfirmTitle: "Confirm your name and email",
+    quickUseNameEmail: "Use this name and email",
+    quickChange: "Change",
     quickGoalQuestion: "What's your main goal?",
     quickLevelQuestion: "What's your current level?",
     quickNoJlptHint: "(no JLPT)",
@@ -1656,6 +1682,11 @@ const UI_TRANSLATIONS = {
     storeNothingToRestore: "No previous purchases were found.",
     storeAutoRenewNote: "Subscriptions renew automatically at the price shown unless cancelled at least 24 hours before the end of the current period. You can manage or cancel in your App Store account settings.",
     pronSlowTip: "Can't catch it? Slow the video down (for example YouTube speed 0.5× or 0.75×) and listen again. Your teacher is the video — GAKU just writes it down.",
+    imgReadBtn: "Read Japanese from a photo",
+    imgReading: "Reading the photo…",
+    imgReadHint: "Take a photo or choose an image with Japanese writing (a book, sign, menu or screenshot).",
+    imgReadNone: "Couldn't find Japanese text in that photo. Try a clearer, closer photo.",
+    imgReadFail: "Couldn't read the photo. Please try again.",
     pronSlowNo: "No problem. Slow the video down and listen to that part again — GAKU will write it down once more.",
     pronBestScore: "Best score",
     pronSayAgainHint: "Slow the video down, listen to the model once more, then try saying it again.",
@@ -1787,6 +1818,9 @@ const UI_TRANSLATIONS = {
     tabMilestones: "🏆 Objectifs",
     tabJlpt: "🎓 Résultats JLPT",
     tabFeedback: "💬 Retour",
+    firstGoalTitle: "Que voulez-vous faire en priorité ?",
+    firstGoalDesc: "Touchez une option et nous vous y emmenons tout de suite. Vous pourrez essayer les autres à tout moment.",
+    firstGoalLater: "Je vais explorer moi-même",
     // Tutorial feature
     tutorialBtn: "🎓 Tutoriel",
     tutorialWelcomeTitle: "Bienvenue sur GAKU Master ! 👋",
@@ -1990,6 +2024,22 @@ const UI_TRANSLATIONS = {
     feedbackSubtitle: "Dites-nous ce que vous aimeriez voir amélioré ou ce qui vous dérange dans l'application. Nous lisons chaque message.",
     feedbackWarning: "En cas de diffamation, propos injurieux ou termes discriminatoires, votre compte sera immédiatement suspendu. Nous déclinons toute responsabilité, même en cas de poursuites judiciaires.",
     supportEmailNote: "Impossible de vous connecter ou un problème avec l'application ? Écrivez-nous :",
+    forgotPassword: "Mot de passe oublié ?",
+    forgotTitle: "Réinitialiser le mot de passe",
+    forgotDesc: "Saisissez votre e-mail. Nous vous enverrons un code.",
+    sendResetCode: "Envoyer le code",
+    resetCodeSent: "Si un compte existe pour {email}, nous lui avons envoyé un code. Vérifiez aussi les spams.",
+    resetCodePlaceholder: "Code reçu par e-mail",
+    verifyResetCode: "Continuer",
+    resetCodeInvalid: "Ce code est incorrect ou a expiré. Vérifiez le dernier e-mail ou demandez un nouveau code.",
+    resendResetCode: "Envoyer un nouveau code (attendez 1 minute)",
+    setPwTitle: "Définir un nouveau mot de passe",
+    newPwPlaceholder: "Nouveau mot de passe",
+    confirmPwPlaceholder: "Confirmez le nouveau mot de passe",
+    pwTooShort: "Le mot de passe doit contenir au moins 6 caractères.",
+    pwMismatch: "Les deux mots de passe ne correspondent pas.",
+    savePw: "Enregistrer le mot de passe",
+    resetLinkExpired: "Ce lien a expiré ou a déjà été utilisé. Sur l'écran de connexion, touchez « Mot de passe oublié ? » pour recevoir un code.",
     feedbackChecking: "Vérification...",
     feedbackAlreadySubmitted: "Vous avez déjà envoyé votre unique retour. Merci ! (Les étudiants invités par GAKU peuvent en envoyer autant de fois qu'ils le souhaitent.)",
     feedbackSuccess: "Merci — votre retour a été envoyé.",
@@ -2167,6 +2217,10 @@ const UI_TRANSLATIONS = {
     // Quick Start / Complete Profile onboarding (2-stage)
     quickNameQuestion: "Comment devons-nous vous appeler ?",
     quickEmailQuestion: "Quelle est votre adresse e-mail ?",
+    quickYourLanguage: "Votre langue",
+    quickConfirmTitle: "Confirmez votre nom et e-mail",
+    quickUseNameEmail: "Utiliser ce nom et cet e-mail",
+    quickChange: "Modifier",
     quickGoalQuestion: "Quel est votre objectif principal ?",
     quickLevelQuestion: "Quel est votre niveau actuel ?",
     quickNoJlptHint: "(pas de JLPT)",
@@ -2270,6 +2324,11 @@ const UI_TRANSLATIONS = {
     storeNothingToRestore: "Aucun achat précédent n'a été trouvé.",
     storeAutoRenewNote: "Les abonnements se renouvellent automatiquement au prix affiché, sauf résiliation au moins 24 heures avant la fin de la période en cours. Vous pouvez gérer ou résilier votre abonnement dans les réglages de votre compte App Store.",
     pronSlowTip: "Vous n'arrivez pas à saisir ? Ralentissez la vidéo (par exemple vitesse 0,5× ou 0,75× sur YouTube) et écoutez à nouveau. Le professeur, c'est la vidéo — GAKU se contente de transcrire.",
+    imgReadBtn: "Lire le japonais depuis une photo",
+    imgReading: "Lecture de la photo…",
+    imgReadHint: "Prenez une photo ou choisissez une image contenant du japonais (livre, panneau, menu ou capture d'écran).",
+    imgReadNone: "Aucun texte japonais trouvé dans cette photo. Essayez une photo plus nette et plus proche.",
+    imgReadFail: "Impossible de lire la photo. Veuillez réessayer.",
     pronSlowNo: "Pas de souci. Ralentissez la vidéo et réécoutez ce passage — GAKU le transcrira de nouveau.",
     pronBestScore: "Meilleur score",
     pronSayAgainHint: "Ralentissez la vidéo, réécoutez le modèle, puis réessayez de le dire.",
@@ -2445,6 +2504,9 @@ const UI_TRANSLATIONS = {
     tabMilestones: "🏆 Metas",
     tabJlpt: "🎓 Resultados JLPT",
     tabFeedback: "💬 Comentarios",
+    firstGoalTitle: "¿Qué quieres hacer primero?",
+    firstGoalDesc: "Toca una opción y te llevamos allí de inmediato. Puedes probar las demás cuando quieras.",
+    firstGoalLater: "Prefiero explorar por mi cuenta",
     // Tutorial feature
     tutorialBtn: "🎓 Tutorial",
     tutorialWelcomeTitle: "¡Bienvenido a GAKU Master! 👋",
@@ -2648,6 +2710,22 @@ const UI_TRANSLATIONS = {
     feedbackSubtitle: "Cuéntanos qué te gustaría que mejoráramos o qué te molesta de la app. Leemos todos los mensajes.",
     feedbackWarning: "Si publicas difamación, lenguaje abusivo o términos discriminatorios, tu cuenta será suspendida de inmediato. No asumimos ninguna responsabilidad aunque se inicien acciones legales.",
     supportEmailNote: "¿No puedes iniciar sesión o tienes problemas con la app? Escríbenos:",
+    forgotPassword: "¿Olvidaste tu contraseña?",
+    forgotTitle: "Restablecer contraseña",
+    forgotDesc: "Escribe tu correo. Te enviaremos un código.",
+    sendResetCode: "Enviar código",
+    resetCodeSent: "Si existe una cuenta para {email}, le hemos enviado un código. Revisa también el spam.",
+    resetCodePlaceholder: "Código del correo",
+    verifyResetCode: "Continuar",
+    resetCodeInvalid: "El código es incorrecto o ha caducado. Revisa el correo más reciente o pide un código nuevo.",
+    resendResetCode: "Enviar un código nuevo (espera 1 minuto)",
+    setPwTitle: "Crea una contraseña nueva",
+    newPwPlaceholder: "Contraseña nueva",
+    confirmPwPlaceholder: "Confirma la contraseña nueva",
+    pwTooShort: "La contraseña debe tener al menos 6 caracteres.",
+    pwMismatch: "Las dos contraseñas no coinciden.",
+    savePw: "Guardar contraseña",
+    resetLinkExpired: "Este enlace ha caducado o ya se usó. En la pantalla de inicio de sesión, toca «¿Olvidaste tu contraseña?» para recibir un código.",
     feedbackChecking: "Comprobando...",
     feedbackAlreadySubmitted: "Ya has enviado tu comentario único. ¡Gracias! (Los estudiantes invitados por GAKU pueden enviar tantas veces como quieran.)",
     feedbackSuccess: "Gracias — tu comentario fue enviado.",
@@ -2825,6 +2903,10 @@ const UI_TRANSLATIONS = {
     // Quick Start / Complete Profile onboarding (2-stage)
     quickNameQuestion: "¿Cómo debemos llamarte?",
     quickEmailQuestion: "¿Cuál es tu correo electrónico?",
+    quickYourLanguage: "Tu idioma",
+    quickConfirmTitle: "Confirma tu nombre y correo",
+    quickUseNameEmail: "Usar este nombre y correo",
+    quickChange: "Cambiar",
     quickGoalQuestion: "¿Cuál es tu objetivo principal?",
     quickLevelQuestion: "¿Cuál es tu nivel actual?",
     quickNoJlptHint: "(sin JLPT)",
@@ -2928,6 +3010,11 @@ const UI_TRANSLATIONS = {
     storeNothingToRestore: "No se encontraron compras anteriores.",
     storeAutoRenewNote: "Las suscripciones se renuevan automáticamente al precio indicado, salvo que se cancelen al menos 24 horas antes de que termine el periodo actual. Puedes gestionarlas o cancelarlas en los ajustes de tu cuenta de App Store.",
     pronSlowTip: "¿No lo captas? Ralentiza el video (por ejemplo, velocidad 0,5× o 0,75× en YouTube) y vuelve a escuchar. El maestro es el video — GAKU solo lo transcribe.",
+    imgReadBtn: "Leer japonés desde una foto",
+    imgReading: "Leyendo la foto…",
+    imgReadHint: "Toma una foto o elige una imagen con texto en japonés (un libro, un cartel, un menú o una captura de pantalla).",
+    imgReadNone: "No se encontró texto japonés en esa foto. Prueba con una foto más nítida y más cercana.",
+    imgReadFail: "No se pudo leer la foto. Inténtalo de nuevo.",
     pronSlowNo: "No hay problema. Ralentiza el video y escucha esa parte otra vez — GAKU la transcribirá de nuevo.",
     pronBestScore: "Mejor puntuación",
     pronSayAgainHint: "Ralentiza el video, escucha el modelo otra vez y vuelve a intentar decirlo.",
@@ -3103,6 +3190,9 @@ const UI_TRANSLATIONS = {
     tabMilestones: "🏆 Metas",
     tabJlpt: "🎓 Resultados JLPT",
     tabFeedback: "💬 Feedback",
+    firstGoalTitle: "O que você mais quer fazer?",
+    firstGoalDesc: "Toque em uma opção e levamos você direto para lá. Você pode experimentar as outras quando quiser.",
+    firstGoalLater: "Prefiro explorar sozinho(a)",
     // Tutorial feature
     tutorialBtn: "🎓 Tutorial",
     tutorialWelcomeTitle: "Bem-vindo ao GAKU Master! 👋",
@@ -3306,6 +3396,22 @@ const UI_TRANSLATIONS = {
     feedbackSubtitle: "Conte-nos o que você gostaria que melhorássemos ou o que está incomodando você no app. Lemos todas as mensagens.",
     feedbackWarning: "Se você publicar difamação, linguagem abusiva ou termos discriminatórios, sua conta será suspensa imediatamente. Não assumimos nenhuma responsabilidade mesmo que haja ação judicial.",
     supportEmailNote: "Não consegue entrar ou está com problemas no app? Escreva para nós:",
+    forgotPassword: "Esqueceu a senha?",
+    forgotTitle: "Redefinir senha",
+    forgotDesc: "Digite seu e-mail. Enviaremos um código.",
+    sendResetCode: "Enviar código",
+    resetCodeSent: "Se existir uma conta para {email}, enviamos um código para ela. Verifique também o spam.",
+    resetCodePlaceholder: "Código do e-mail",
+    verifyResetCode: "Continuar",
+    resetCodeInvalid: "O código está errado ou expirou. Veja o e-mail mais recente ou peça um novo código.",
+    resendResetCode: "Enviar novo código (aguarde 1 minuto)",
+    setPwTitle: "Defina uma nova senha",
+    newPwPlaceholder: "Nova senha",
+    confirmPwPlaceholder: "Confirme a nova senha",
+    pwTooShort: "A senha deve ter pelo menos 6 caracteres.",
+    pwMismatch: "As duas senhas não são iguais.",
+    savePw: "Salvar nova senha",
+    resetLinkExpired: "Este link expirou ou já foi usado. Na tela de login, toque em “Esqueceu a senha?” para receber um código.",
     feedbackChecking: "Verificando...",
     feedbackAlreadySubmitted: "Você já enviou seu feedback único. Obrigado! (Alunos convidados pela GAKU podem enviar quantas vezes quiserem.)",
     feedbackSuccess: "Obrigado — seu feedback foi enviado.",
@@ -3483,6 +3589,10 @@ const UI_TRANSLATIONS = {
     // Quick Start / Complete Profile onboarding (2-stage)
     quickNameQuestion: "Como devemos te chamar?",
     quickEmailQuestion: "Qual é o seu e-mail?",
+    quickYourLanguage: "Seu idioma",
+    quickConfirmTitle: "Confirme seu nome e e-mail",
+    quickUseNameEmail: "Usar este nome e e-mail",
+    quickChange: "Alterar",
     quickGoalQuestion: "Qual é o seu principal objetivo?",
     quickLevelQuestion: "Qual é o seu nível atual?",
     quickNoJlptHint: "(sem JLPT)",
@@ -3586,6 +3696,11 @@ const UI_TRANSLATIONS = {
     storeNothingToRestore: "Nenhuma compra anterior foi encontrada.",
     storeAutoRenewNote: "As assinaturas são renovadas automaticamente pelo preço exibido, a menos que sejam canceladas pelo menos 24 horas antes do fim do período atual. Você pode gerenciar ou cancelar nas configurações da sua conta da App Store.",
     pronSlowTip: "Não conseguiu entender? Diminua a velocidade do vídeo (por exemplo, 0,5× ou 0,75× no YouTube) e ouça de novo. O professor é o vídeo — o GAKU apenas transcreve.",
+    imgReadBtn: "Ler japonês a partir de uma foto",
+    imgReading: "Lendo a foto…",
+    imgReadHint: "Tire uma foto ou escolha uma imagem com texto em japonês (um livro, uma placa, um cardápio ou uma captura de tela).",
+    imgReadNone: "Não encontramos texto em japonês nessa foto. Tente uma foto mais nítida e mais próxima.",
+    imgReadFail: "Não foi possível ler a foto. Tente novamente.",
     pronSlowNo: "Sem problema. Diminua a velocidade do vídeo e ouça esse trecho novamente — o GAKU vai transcrever mais uma vez.",
     pronBestScore: "Melhor pontuação",
     pronSayAgainHint: "Diminua a velocidade do vídeo, ouça o modelo mais uma vez e tente falar de novo.",
@@ -3761,6 +3876,9 @@ const UI_TRANSLATIONS = {
     tabMilestones: "🏆 Meilensteine",
     tabJlpt: "🎓 JLPT-Ergebnisse",
     tabFeedback: "💬 Feedback",
+    firstGoalTitle: "Was möchtest du am liebsten tun?",
+    firstGoalDesc: "Tippe eine Option an – wir bringen dich sofort dorthin. Die anderen kannst du jederzeit ausprobieren.",
+    firstGoalLater: "Ich schaue mich selbst um",
     // Tutorial feature
     tutorialBtn: "🎓 Tutorial",
     tutorialWelcomeTitle: "Willkommen bei GAKU Master! 👋",
@@ -3964,6 +4082,22 @@ const UI_TRANSLATIONS = {
     feedbackSubtitle: "Sag uns, was wir verbessern sollen oder was dich an der App stört. Wir lesen jede Nachricht.",
     feedbackWarning: "Bei Verleumdung, beleidigender Sprache oder diskriminierenden Begriffen wird dein Konto sofort gesperrt. Wir übernehmen keine Verantwortung, selbst wenn rechtliche Schritte eingeleitet werden.",
     supportEmailNote: "Kein Login möglich oder Probleme mit der App? Schreib uns:",
+    forgotPassword: "Passwort vergessen?",
+    forgotTitle: "Passwort zurücksetzen",
+    forgotDesc: "Gib deine E-Mail-Adresse ein. Wir senden dir einen Code.",
+    sendResetCode: "Code senden",
+    resetCodeSent: "Falls ein Konto für {email} existiert, haben wir einen Code dorthin gesendet. Prüfe auch den Spam-Ordner.",
+    resetCodePlaceholder: "Code aus der E-Mail",
+    verifyResetCode: "Weiter",
+    resetCodeInvalid: "Der Code ist falsch oder abgelaufen. Prüfe die neueste E-Mail oder fordere einen neuen Code an.",
+    resendResetCode: "Neuen Code senden (1 Minute warten)",
+    setPwTitle: "Neues Passwort festlegen",
+    newPwPlaceholder: "Neues Passwort",
+    confirmPwPlaceholder: "Neues Passwort bestätigen",
+    pwTooShort: "Das Passwort muss mindestens 6 Zeichen haben.",
+    pwMismatch: "Die beiden Passwörter stimmen nicht überein.",
+    savePw: "Neues Passwort speichern",
+    resetLinkExpired: "Dieser Link ist abgelaufen oder wurde schon benutzt. Tippe auf der Anmeldeseite auf „Passwort vergessen?“, um einen Code zu erhalten.",
     feedbackChecking: "Wird überprüft...",
     feedbackAlreadySubmitted: "Du hast dein einmaliges Feedback bereits gesendet. Danke! (Von GAKU eingeladene Studierende können beliebig oft Feedback senden.)",
     feedbackSuccess: "Danke — dein Feedback wurde gesendet.",
@@ -4141,6 +4275,10 @@ const UI_TRANSLATIONS = {
     // Quick Start / Complete Profile onboarding (2-stage)
     quickNameQuestion: "Wie sollen wir dich nennen?",
     quickEmailQuestion: "Wie lautet deine E-Mail-Adresse?",
+    quickYourLanguage: "Deine Sprache",
+    quickConfirmTitle: "Bestätige deinen Namen und deine E-Mail",
+    quickUseNameEmail: "Diesen Namen und diese E-Mail verwenden",
+    quickChange: "Ändern",
     quickGoalQuestion: "Was ist dein Hauptziel?",
     quickLevelQuestion: "Was ist dein aktuelles Niveau?",
     quickNoJlptHint: "(kein JLPT)",
@@ -4244,6 +4382,11 @@ const UI_TRANSLATIONS = {
     storeNothingToRestore: "Es wurden keine früheren Käufe gefunden.",
     storeAutoRenewNote: "Abonnements verlängern sich automatisch zum angezeigten Preis, sofern sie nicht mindestens 24 Stunden vor Ende des aktuellen Zeitraums gekündigt werden. Du kannst sie in den Kontoeinstellungen deines App Store verwalten oder kündigen.",
     pronSlowTip: "Nicht verstanden? Verlangsame das Video (z. B. YouTube-Geschwindigkeit 0,5× oder 0,75×) und höre noch einmal zu. Das Video ist dein Lehrer — GAKU schreibt nur mit.",
+    imgReadBtn: "Japanisch aus einem Foto lesen",
+    imgReading: "Foto wird gelesen…",
+    imgReadHint: "Mache ein Foto oder wähle ein Bild mit japanischem Text (Buch, Schild, Speisekarte oder Screenshot).",
+    imgReadNone: "Im Foto wurde kein japanischer Text gefunden. Versuche ein schärferes, näheres Foto.",
+    imgReadFail: "Das Foto konnte nicht gelesen werden. Bitte versuche es erneut.",
     pronSlowNo: "Kein Problem. Verlangsame das Video und höre diese Stelle noch einmal — GAKU schreibt sie erneut mit.",
     pronBestScore: "Beste Punktzahl",
     pronSayAgainHint: "Verlangsame das Video, höre das Vorbild noch einmal und versuche es erneut.",
@@ -4419,6 +4562,9 @@ const UI_TRANSLATIONS = {
     tabMilestones: "🏆 Obiettivi",
     tabJlpt: "🎓 Risultati JLPT",
     tabFeedback: "💬 Feedback",
+    firstGoalTitle: "Cosa vuoi fare di più?",
+    firstGoalDesc: "Tocca un'opzione e ti portiamo subito lì. Puoi provare le altre quando vuoi.",
+    firstGoalLater: "Esploro da solo/a",
     // Tutorial feature
     tutorialBtn: "🎓 Tutorial",
     tutorialWelcomeTitle: "Benvenuto su GAKU Master! 👋",
@@ -4622,6 +4768,22 @@ const UI_TRANSLATIONS = {
     feedbackSubtitle: "Dicci cosa vorresti che migliorassimo o cosa ti disturba dell'app. Leggiamo ogni messaggio.",
     feedbackWarning: "In caso di diffamazione, linguaggio offensivo o termini discriminatori, il tuo account verrà sospeso immediatamente. Non ci assumiamo alcuna responsabilità anche in caso di azioni legali.",
     supportEmailNote: "Non riesci ad accedere o hai problemi con l'app? Scrivici:",
+    forgotPassword: "Password dimenticata?",
+    forgotTitle: "Reimposta la password",
+    forgotDesc: "Inserisci la tua email. Ti invieremo un codice.",
+    sendResetCode: "Invia codice",
+    resetCodeSent: "Se esiste un account per {email}, gli abbiamo inviato un codice. Controlla anche lo spam.",
+    resetCodePlaceholder: "Codice ricevuto via email",
+    verifyResetCode: "Continua",
+    resetCodeInvalid: "Il codice è errato o scaduto. Controlla l'email più recente o richiedi un nuovo codice.",
+    resendResetCode: "Invia un nuovo codice (attendi 1 minuto)",
+    setPwTitle: "Imposta una nuova password",
+    newPwPlaceholder: "Nuova password",
+    confirmPwPlaceholder: "Conferma la nuova password",
+    pwTooShort: "La password deve avere almeno 6 caratteri.",
+    pwMismatch: "Le due password non coincidono.",
+    savePw: "Salva la nuova password",
+    resetLinkExpired: "Questo link è scaduto o già usato. Nella schermata di accesso tocca “Password dimenticata?” per ricevere un codice.",
     feedbackChecking: "Verifica in corso...",
     feedbackAlreadySubmitted: "Hai già inviato il tuo feedback unico. Grazie! (Gli studenti invitati da GAKU possono inviarne quante volte vogliono.)",
     feedbackSuccess: "Grazie — il tuo feedback è stato inviato.",
@@ -4799,6 +4961,10 @@ const UI_TRANSLATIONS = {
     // Quick Start / Complete Profile onboarding (2-stage)
     quickNameQuestion: "Come dovremmo chiamarti?",
     quickEmailQuestion: "Qual è la tua email?",
+    quickYourLanguage: "La tua lingua",
+    quickConfirmTitle: "Conferma nome ed email",
+    quickUseNameEmail: "Usa questo nome e questa email",
+    quickChange: "Modifica",
     quickGoalQuestion: "Qual è il tuo obiettivo principale?",
     quickLevelQuestion: "Qual è il tuo livello attuale?",
     quickNoJlptHint: "(senza JLPT)",
@@ -4902,6 +5068,11 @@ const UI_TRANSLATIONS = {
     storeNothingToRestore: "Nessun acquisto precedente trovato.",
     storeAutoRenewNote: "Gli abbonamenti si rinnovano automaticamente al prezzo indicato, salvo disdetta almeno 24 ore prima della fine del periodo in corso. Puoi gestirli o annullarli nelle impostazioni del tuo account App Store.",
     pronSlowTip: "Non riesci a capire? Rallenta il video (ad esempio velocità 0,5× o 0,75× su YouTube) e ascolta di nuovo. L'insegnante è il video — GAKU si limita a trascrivere.",
+    imgReadBtn: "Leggi il giapponese da una foto",
+    imgReading: "Lettura della foto…",
+    imgReadHint: "Scatta una foto o scegli un'immagine con testo giapponese (un libro, un cartello, un menu o uno screenshot).",
+    imgReadNone: "Nessun testo giapponese trovato in questa foto. Prova con una foto più nitida e più ravvicinata.",
+    imgReadFail: "Impossibile leggere la foto. Riprova.",
     pronSlowNo: "Nessun problema. Rallenta il video e riascolta quella parte — GAKU la trascriverà ancora una volta.",
     pronBestScore: "Punteggio migliore",
     pronSayAgainHint: "Rallenta il video, riascolta il modello e riprova a dirlo.",
@@ -5077,6 +5248,9 @@ const UI_TRANSLATIONS = {
     tabMilestones: "🏆 里程碑",
     tabJlpt: "🎓 JLPT成绩",
     tabFeedback: "💬 反馈",
+    firstGoalTitle: "你最想做什么？",
+    firstGoalDesc: "点一下，马上带你过去。其他功能随时都可以试。",
+    firstGoalLater: "我自己看看",
     // Tutorial feature
     tutorialBtn: "🎓 教程",
     tutorialWelcomeTitle: "欢迎使用GAKU Master！👋",
@@ -5280,6 +5454,22 @@ const UI_TRANSLATIONS = {
     feedbackSubtitle: "告诉我们你希望我们改进什么，或者对这个应用有什么不满意的地方。我们会阅读每一条留言。",
     feedbackWarning: "万一发布诽谤、辱骂或歧视性言论，账号将立即被停用。即使因此产生诉讼，我们也概不负责。",
     supportEmailNote: "无法登录或使用应用时遇到问题？请发邮件给我们：",
+    forgotPassword: "忘记密码？",
+    forgotTitle: "重置密码",
+    forgotDesc: "请输入邮箱，我们会发送验证码。",
+    sendResetCode: "发送验证码",
+    resetCodeSent: "如果 {email} 已注册，验证码已发送到该邮箱。请同时检查垃圾邮件。",
+    resetCodePlaceholder: "邮件中的验证码",
+    verifyResetCode: "继续",
+    resetCodeInvalid: "验证码错误或已过期。请查看最新的邮件，或重新发送验证码。",
+    resendResetCode: "重新发送验证码（请等待1分钟）",
+    setPwTitle: "设置新密码",
+    newPwPlaceholder: "新密码",
+    confirmPwPlaceholder: "确认新密码",
+    pwTooShort: "密码至少需要6个字符。",
+    pwMismatch: "两次输入的密码不一致。",
+    savePw: "保存新密码",
+    resetLinkExpired: "此链接已过期或已使用。请在登录页面点击“忘记密码？”获取验证码。",
     feedbackChecking: "正在检查...",
     feedbackAlreadySubmitted: "你已经提交过唯一一次反馈了，谢谢！(受GAKU邀请的学生可以随时多次提交。)",
     feedbackSuccess: "谢谢——你的反馈已发送。",
@@ -5457,6 +5647,10 @@ const UI_TRANSLATIONS = {
     // Quick Start / Complete Profile onboarding (2-stage)
     quickNameQuestion: "我们该怎么称呼你？",
     quickEmailQuestion: "你的邮箱是？",
+    quickYourLanguage: "你的语言",
+    quickConfirmTitle: "确认你的姓名和邮箱",
+    quickUseNameEmail: "使用此姓名和邮箱",
+    quickChange: "修改",
     quickGoalQuestion: "你的主要目标是什么？",
     quickLevelQuestion: "你目前的水平是？",
     quickNoJlptHint: "(无JLPT)",
@@ -5560,6 +5754,11 @@ const UI_TRANSLATIONS = {
     storeNothingToRestore: "未找到之前的购买记录。",
     storeAutoRenewNote: "订阅将按所示价格自动续订,除非在当前周期结束前至少24小时取消。您可以在 App Store 的账户设置中管理或取消订阅。",
     pronSlowTip: "听不清楚?请把视频放慢(例如YouTube的0.5倍或0.75倍速)再听一遍。老师就是视频本身——GAKU只负责把内容记录下来。",
+    imgReadBtn: "从照片中读取日语",
+    imgReading: "正在读取照片…",
+    imgReadHint: "拍一张照片,或选择含有日语文字的图片(书籍、标牌、菜单或截图)。",
+    imgReadNone: "在这张照片中没有找到日语文字。请换一张更清晰、更近的照片。",
+    imgReadFail: "无法读取照片,请重试。",
     pronSlowNo: "没关系。请把视频放慢,再听一遍这一段——GAKU会再次为你记录。",
     pronBestScore: "最高得分",
     pronSayAgainHint: "把视频放慢，再听一遍示范，然后再试着说一次。",
@@ -5735,6 +5934,9 @@ const UI_TRANSLATIONS = {
     tabMilestones: "🏆 里程碑",
     tabJlpt: "🎓 JLPT成績",
     tabFeedback: "💬 意見回饋",
+    firstGoalTitle: "你最想做什麼？",
+    firstGoalDesc: "點一下，馬上帶你過去。其他功能隨時都可以試。",
+    firstGoalLater: "我自己看看",
     // Tutorial feature
     tutorialBtn: "🎓 教學",
     tutorialWelcomeTitle: "歡迎使用GAKU Master！👋",
@@ -5938,6 +6140,22 @@ const UI_TRANSLATIONS = {
     feedbackSubtitle: "告訴我們你希望我們改進什麼，或是對這個應用程式有什麼不滿意的地方。我們會閱讀每一則留言。",
     feedbackWarning: "萬一發布誹謗、辱罵或歧視性言論，帳號將立即被停用。即使因此產生訴訟，我們也概不負責。",
     supportEmailNote: "無法登入或使用應用程式時遇到問題？請寄信給我們：",
+    forgotPassword: "忘記密碼？",
+    forgotTitle: "重設密碼",
+    forgotDesc: "請輸入電子郵件，我們會寄送驗證碼。",
+    sendResetCode: "寄送驗證碼",
+    resetCodeSent: "如果 {email} 已註冊，驗證碼已寄到該信箱。請一併檢查垃圾郵件。",
+    resetCodePlaceholder: "郵件中的驗證碼",
+    verifyResetCode: "繼續",
+    resetCodeInvalid: "驗證碼錯誤或已過期。請查看最新的郵件，或重新寄送驗證碼。",
+    resendResetCode: "重新寄送驗證碼（請等待1分鐘）",
+    setPwTitle: "設定新密碼",
+    newPwPlaceholder: "新密碼",
+    confirmPwPlaceholder: "確認新密碼",
+    pwTooShort: "密碼至少需要6個字元。",
+    pwMismatch: "兩次輸入的密碼不一致。",
+    savePw: "儲存新密碼",
+    resetLinkExpired: "此連結已過期或已使用。請在登入畫面點選「忘記密碼？」取得驗證碼。",
     feedbackChecking: "檢查中...",
     feedbackAlreadySubmitted: "你已經提交過唯一一次意見回饋了，謝謝！(受GAKU邀請的學生可以隨時多次提交。)",
     feedbackSuccess: "謝謝——你的意見回饋已送出。",
@@ -6115,6 +6333,10 @@ const UI_TRANSLATIONS = {
     // Quick Start / Complete Profile onboarding (2-stage)
     quickNameQuestion: "我們該怎麼稱呼你？",
     quickEmailQuestion: "你的電子郵件是？",
+    quickYourLanguage: "你的語言",
+    quickConfirmTitle: "確認你的姓名和電子郵件",
+    quickUseNameEmail: "使用此姓名和電子郵件",
+    quickChange: "修改",
     quickGoalQuestion: "你的主要目標是什麼？",
     quickLevelQuestion: "你目前的程度是？",
     quickNoJlptHint: "(無JLPT)",
@@ -6218,6 +6440,11 @@ const UI_TRANSLATIONS = {
     storeNothingToRestore: "找不到先前的購買紀錄。",
     storeAutoRenewNote: "訂閱將依所示價格自動續訂,除非在目前週期結束前至少24小時取消。您可以在 App Store 的帳號設定中管理或取消訂閱。",
     pronSlowTip: "聽不清楚?請把影片放慢(例如YouTube的0.5倍或0.75倍速)再聽一遍。老師就是影片本身——GAKU只負責把內容記錄下來。",
+    imgReadBtn: "從照片中讀取日語",
+    imgReading: "正在讀取照片…",
+    imgReadHint: "拍一張照片,或選擇含有日語文字的圖片(書籍、標牌、菜單或截圖)。",
+    imgReadNone: "在這張照片中沒有找到日語文字。請換一張更清晰、更近的照片。",
+    imgReadFail: "無法讀取照片,請重試。",
     pronSlowNo: "沒關係。請把影片放慢,再聽一遍這一段——GAKU會再次為你記錄。",
     pronBestScore: "最高得分",
     pronSayAgainHint: "把影片放慢，再聽一遍示範，然後再試著說一次。",
@@ -6393,6 +6620,9 @@ const UI_TRANSLATIONS = {
     tabMilestones: "🏆 목표",
     tabJlpt: "🎓 JLPT 결과",
     tabFeedback: "💬 피드백",
+    firstGoalTitle: "가장 하고 싶은 것이 무엇인가요?",
+    firstGoalDesc: "하나를 누르면 바로 그 페이지로 이동합니다. 다른 기능도 언제든 써볼 수 있어요.",
+    firstGoalLater: "직접 둘러볼게요",
     // Tutorial feature
     tutorialBtn: "🎓 튜토리얼",
     tutorialWelcomeTitle: "GAKU Master에 오신 것을 환영합니다! 👋",
@@ -6596,6 +6826,22 @@ const UI_TRANSLATIONS = {
     feedbackSubtitle: "개선했으면 하는 점이나 앱에서 불편한 점을 알려주세요. 모든 메시지를 읽습니다.",
     feedbackWarning: "만약 명예훼손, 욕설, 차별적 표현을 작성할 경우 계정이 즉시 정지됩니다. 소송이 발생하더라도 일체의 책임을 지지 않습니다.",
     supportEmailNote: "로그인이 안 되거나 앱 사용에 문제가 있나요? 이메일로 문의하세요:",
+    forgotPassword: "비밀번호를 잊으셨나요?",
+    forgotTitle: "비밀번호 재설정",
+    forgotDesc: "이메일을 입력하면 인증 코드를 보내 드립니다.",
+    sendResetCode: "코드 보내기",
+    resetCodeSent: "{email} 계정이 있으면 코드를 보냈습니다. 스팸함도 확인해 주세요.",
+    resetCodePlaceholder: "이메일로 받은 코드",
+    verifyResetCode: "계속",
+    resetCodeInvalid: "코드가 틀렸거나 만료되었습니다. 가장 최근 이메일을 확인하거나 새 코드를 받으세요.",
+    resendResetCode: "새 코드 보내기 (1분 후)",
+    setPwTitle: "새 비밀번호 설정",
+    newPwPlaceholder: "새 비밀번호",
+    confirmPwPlaceholder: "새 비밀번호 확인",
+    pwTooShort: "비밀번호는 6자 이상이어야 합니다.",
+    pwMismatch: "두 비밀번호가 일치하지 않습니다.",
+    savePw: "새 비밀번호 저장",
+    resetLinkExpired: "링크가 만료되었거나 이미 사용되었습니다. 로그인 화면에서 ‘비밀번호를 잊으셨나요?’를 눌러 코드를 받으세요.",
     feedbackChecking: "확인 중...",
     feedbackAlreadySubmitted: "이미 1회 피드백을 제출하셨습니다. 감사합니다! (GAKU 초대 학생은 몇 번이든 제출할 수 있습니다.)",
     feedbackSuccess: "감사합니다 — 피드백이 전송되었습니다.",
@@ -6773,6 +7019,10 @@ const UI_TRANSLATIONS = {
     // Quick Start / Complete Profile onboarding (2-stage)
     quickNameQuestion: "어떻게 불러드리면 될까요?",
     quickEmailQuestion: "이메일 주소가 어떻게 되나요?",
+    quickYourLanguage: "나의 언어",
+    quickConfirmTitle: "이름과 이메일을 확인해 주세요",
+    quickUseNameEmail: "이 이름과 이메일 사용",
+    quickChange: "변경",
     quickGoalQuestion: "주요 목표가 무엇인가요?",
     quickLevelQuestion: "현재 수준이 어떻게 되나요?",
     quickNoJlptHint: "(JLPT 없음)",
@@ -6876,6 +7126,11 @@ const UI_TRANSLATIONS = {
     storeNothingToRestore: "이전 구매 내역을 찾을 수 없습니다.",
     storeAutoRenewNote: "구독은 현재 기간이 끝나기 최소 24시간 전에 취소하지 않으면 표시된 가격으로 자동 갱신됩니다. App Store 계정 설정에서 관리하거나 취소할 수 있습니다.",
     pronSlowTip: "잘 안 들리나요? 영상을 느리게(예: YouTube 재생 속도 0.5배 또는 0.75배) 재생해서 다시 들어보세요. 선생님은 영상이고, GAKU는 받아 적기만 합니다.",
+    imgReadBtn: "사진에서 일본어 읽기",
+    imgReading: "사진을 읽는 중…",
+    imgReadHint: "일본어가 적힌 사진을 찍거나 이미지를 선택하세요(책, 간판, 메뉴, 스크린샷 등).",
+    imgReadNone: "이 사진에서 일본어 글자를 찾지 못했어요. 더 선명하고 가까이서 찍은 사진을 사용해 보세요.",
+    imgReadFail: "사진을 읽지 못했어요. 다시 시도해 주세요.",
     pronSlowNo: "괜찮아요. 영상을 느리게 재생해서 그 부분을 다시 들어보세요. GAKU가 다시 받아 적어 드립니다.",
     pronBestScore: "최고 점수",
     pronSayAgainHint: "영상을 느리게 재생해서 원어민의 발음을 다시 듣고, 한 번 더 말해 보세요.",
@@ -7051,6 +7306,9 @@ const UI_TRANSLATIONS = {
     tabMilestones: "🏆 เป้าหมาย",
     tabJlpt: "🎓 ผลสอบ JLPT",
     tabFeedback: "💬 ความคิดเห็น",
+    firstGoalTitle: "คุณอยากทำอะไรมากที่สุด?",
+    firstGoalDesc: "แตะหนึ่งอย่าง แล้วเราจะพาไปที่นั่นทันที ส่วนอย่างอื่นลองใช้ได้ทุกเมื่อ",
+    firstGoalLater: "ขอดูเองก่อน",
     // Tutorial feature
     tutorialBtn: "🎓 บทแนะนำ",
     tutorialWelcomeTitle: "ยินดีต้อนรับสู่ GAKU Master! 👋",
@@ -7254,6 +7512,22 @@ const UI_TRANSLATIONS = {
     feedbackSubtitle: "บอกเราว่าคุณอยากให้ปรับปรุงอะไร หรือมีอะไรที่กวนใจคุณเกี่ยวกับแอปนี้ เราจะอ่านทุกข้อความ",
     feedbackWarning: "หากคุณโพสต์ข้อความหมิ่นประมาท คำหยาบคาย หรือถ้อยคำเลือกปฏิบัติ บัญชีของคุณจะถูกระงับทันที เราจะไม่รับผิดชอบใด ๆ แม้จะเกิดการฟ้องร้อง",
     supportEmailNote: "เข้าสู่ระบบไม่ได้หรือมีปัญหากับแอป? ส่งอีเมลถึงเรา:",
+    forgotPassword: "ลืมรหัสผ่าน?",
+    forgotTitle: "รีเซ็ตรหัสผ่าน",
+    forgotDesc: "กรอกอีเมลของคุณ เราจะส่งรหัสยืนยันให้",
+    sendResetCode: "ส่งรหัส",
+    resetCodeSent: "หากมีบัญชีของ {email} เราได้ส่งรหัสไปแล้ว กรุณาตรวจสอบโฟลเดอร์สแปมด้วย",
+    resetCodePlaceholder: "รหัสจากอีเมล",
+    verifyResetCode: "ดำเนินการต่อ",
+    resetCodeInvalid: "รหัสไม่ถูกต้องหรือหมดอายุ ตรวจสอบอีเมลล่าสุด หรือขอรหัสใหม่",
+    resendResetCode: "ส่งรหัสใหม่ (รอ 1 นาที)",
+    setPwTitle: "ตั้งรหัสผ่านใหม่",
+    newPwPlaceholder: "รหัสผ่านใหม่",
+    confirmPwPlaceholder: "ยืนยันรหัสผ่านใหม่",
+    pwTooShort: "รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร",
+    pwMismatch: "รหัสผ่านทั้งสองไม่ตรงกัน",
+    savePw: "บันทึกรหัสผ่านใหม่",
+    resetLinkExpired: "ลิงก์นี้หมดอายุหรือถูกใช้แล้ว ที่หน้าเข้าสู่ระบบ แตะ “ลืมรหัสผ่าน?” เพื่อรับรหัส",
     feedbackChecking: "กำลังตรวจสอบ...",
     feedbackAlreadySubmitted: "คุณส่งความคิดเห็นครั้งเดียวไปแล้ว ขอบคุณค่ะ/ครับ! (นักเรียนที่ได้รับเชิญจาก GAKU สามารถส่งได้ไม่จำกัดจำนวนครั้ง)",
     feedbackSuccess: "ขอบคุณ — ความคิดเห็นของคุณถูกส่งแล้ว",
@@ -7431,6 +7705,10 @@ const UI_TRANSLATIONS = {
     // Quick Start / Complete Profile onboarding (2-stage)
     quickNameQuestion: "เราควรเรียกคุณว่าอะไรดี?",
     quickEmailQuestion: "อีเมลของคุณคืออะไร?",
+    quickYourLanguage: "ภาษาของคุณ",
+    quickConfirmTitle: "ยืนยันชื่อและอีเมลของคุณ",
+    quickUseNameEmail: "ใช้ชื่อและอีเมลนี้",
+    quickChange: "เปลี่ยน",
     quickGoalQuestion: "เป้าหมายหลักของคุณคืออะไร?",
     quickLevelQuestion: "ระดับปัจจุบันของคุณคืออะไร?",
     quickNoJlptHint: "(ไม่มี JLPT)",
@@ -7534,6 +7812,11 @@ const UI_TRANSLATIONS = {
     storeNothingToRestore: "ไม่พบประวัติการซื้อก่อนหน้า",
     storeAutoRenewNote: "การสมัครสมาชิกจะต่ออายุอัตโนมัติตามราคาที่แสดง เว้นแต่จะยกเลิกอย่างน้อย 24 ชั่วโมงก่อนสิ้นสุดรอบปัจจุบัน คุณสามารถจัดการหรือยกเลิกได้ในการตั้งค่าบัญชี App Store",
     pronSlowTip: "ฟังไม่ทัน? ลองเปิดวิดีโอให้ช้าลง (เช่น ความเร็ว 0.5× หรือ 0.75× ใน YouTube) แล้วฟังอีกครั้ง ครูคือวิดีโอ ส่วน GAKU ทำหน้าที่จดให้เท่านั้น",
+    imgReadBtn: "อ่านภาษาญี่ปุ่นจากรูปถ่าย",
+    imgReading: "กำลังอ่านรูปถ่าย…",
+    imgReadHint: "ถ่ายรูปหรือเลือกรูปที่มีข้อความภาษาญี่ปุ่น (หนังสือ ป้าย เมนู หรือภาพหน้าจอ)",
+    imgReadNone: "ไม่พบข้อความภาษาญี่ปุ่นในรูปนี้ ลองใช้รูปที่ชัดขึ้นและถ่ายใกล้ขึ้น",
+    imgReadFail: "อ่านรูปถ่ายไม่ได้ กรุณาลองอีกครั้ง",
     pronSlowNo: "ไม่เป็นไร ลองเปิดวิดีโอให้ช้าลงแล้วฟังช่วงนั้นอีกครั้ง GAKU จะจดให้ใหม่",
     pronBestScore: "คะแนนสูงสุด",
     pronSayAgainHint: "ลองเปิดวิดีโอให้ช้าลง ฟังต้นฉบับอีกครั้ง แล้วลองพูดอีกรอบ",
@@ -7709,6 +7992,9 @@ const UI_TRANSLATIONS = {
     tabMilestones: "🏆 Pencapaian",
     tabJlpt: "🎓 Keputusan JLPT",
     tabFeedback: "💬 Maklum Balas",
+    firstGoalTitle: "Apa yang paling anda mahu lakukan?",
+    firstGoalDesc: "Ketik satu dan kami akan terus bawa anda ke sana. Anda boleh cuba yang lain pada bila-bila masa.",
+    firstGoalLater: "Saya akan meneroka sendiri",
     // Tutorial feature
     tutorialBtn: "🎓 Tutorial",
     tutorialWelcomeTitle: "Selamat datang ke GAKU Master! 👋",
@@ -7912,6 +8198,22 @@ const UI_TRANSLATIONS = {
     feedbackSubtitle: "Beritahu kami apa yang anda mahu diperbaiki atau apa-apa yang mengganggu anda tentang aplikasi ini. Kami membaca setiap mesej.",
     feedbackWarning: "Sekiranya anda menulis fitnah, bahasa kesat, atau istilah diskriminasi, akaun anda akan digantung serta-merta. Kami tidak bertanggungjawab walaupun tindakan undang-undang diambil.",
     supportEmailNote: "Tidak dapat log masuk atau ada masalah dengan aplikasi? E-mel kami:",
+    forgotPassword: "Lupa kata laluan?",
+    forgotTitle: "Tetapkan semula kata laluan",
+    forgotDesc: "Masukkan e-mel anda. Kami akan menghantar kod.",
+    sendResetCode: "Hantar kod",
+    resetCodeSent: "Jika akaun untuk {email} wujud, kami telah menghantar kod kepadanya. Semak juga folder spam.",
+    resetCodePlaceholder: "Kod daripada e-mel",
+    verifyResetCode: "Teruskan",
+    resetCodeInvalid: "Kod salah atau telah tamat tempoh. Semak e-mel terbaru atau minta kod baharu.",
+    resendResetCode: "Hantar kod baharu (tunggu 1 minit)",
+    setPwTitle: "Tetapkan kata laluan baharu",
+    newPwPlaceholder: "Kata laluan baharu",
+    confirmPwPlaceholder: "Sahkan kata laluan baharu",
+    pwTooShort: "Kata laluan mestilah sekurang-kurangnya 6 aksara.",
+    pwMismatch: "Kedua-dua kata laluan tidak sepadan.",
+    savePw: "Simpan kata laluan baharu",
+    resetLinkExpired: "Pautan ini telah tamat tempoh atau sudah digunakan. Di skrin log masuk, ketik “Lupa kata laluan?” untuk mendapat kod.",
     feedbackChecking: "Sedang menyemak...",
     feedbackAlreadySubmitted: "Anda telah menghantar maklum balas sekali sahaja anda. Terima kasih! (Pelajar jemputan GAKU boleh menghantar seberapa banyak kali yang mereka mahu.)",
     feedbackSuccess: "Terima kasih — maklum balas anda telah dihantar.",
@@ -8089,6 +8391,10 @@ const UI_TRANSLATIONS = {
     // Quick Start / Complete Profile onboarding (2-stage)
     quickNameQuestion: "Apa nama panggilan anda?",
     quickEmailQuestion: "Apakah e-mel anda?",
+    quickYourLanguage: "Bahasa anda",
+    quickConfirmTitle: "Sahkan nama dan e-mel anda",
+    quickUseNameEmail: "Guna nama dan e-mel ini",
+    quickChange: "Tukar",
     quickGoalQuestion: "Apakah matlamat utama anda?",
     quickLevelQuestion: "Apakah tahap semasa anda?",
     quickNoJlptHint: "(tiada JLPT)",
@@ -8192,6 +8498,11 @@ const UI_TRANSLATIONS = {
     storeNothingToRestore: "Tiada pembelian terdahulu ditemui.",
     storeAutoRenewNote: "Langganan diperbaharui secara automatik pada harga yang ditunjukkan melainkan dibatalkan sekurang-kurangnya 24 jam sebelum tamat tempoh semasa. Anda boleh mengurus atau membatalkan dalam tetapan akaun App Store anda.",
     pronSlowTip: "Tidak dapat menangkap? Perlahankan video (contohnya kelajuan 0.5× atau 0.75× di YouTube) dan dengar semula. Guru anda ialah video itu — GAKU hanya menulisnya.",
+    imgReadBtn: "Baca bahasa Jepun daripada foto",
+    imgReading: "Sedang membaca foto…",
+    imgReadHint: "Ambil foto atau pilih imej yang mengandungi tulisan bahasa Jepun (buku, papan tanda, menu atau tangkapan skrin).",
+    imgReadNone: "Tiada teks bahasa Jepun ditemui dalam foto itu. Cuba foto yang lebih jelas dan lebih dekat.",
+    imgReadFail: "Foto tidak dapat dibaca. Sila cuba lagi.",
     pronSlowNo: "Tidak mengapa. Perlahankan video dan dengar bahagian itu sekali lagi — GAKU akan menulisnya semula.",
     pronBestScore: "Skor terbaik",
     pronSayAgainHint: "Perlahankan video, dengar contoh sekali lagi, kemudian cuba sebutnya semula.",
@@ -8367,6 +8678,9 @@ const UI_TRANSLATIONS = {
     tabMilestones: "🏆 Pencapaian",
     tabJlpt: "🎓 Hasil JLPT",
     tabFeedback: "💬 Masukan",
+    firstGoalTitle: "Apa yang paling ingin kamu lakukan?",
+    firstGoalDesc: "Ketuk salah satu dan kami langsung membawamu ke sana. Yang lain bisa dicoba kapan saja.",
+    firstGoalLater: "Saya akan menjelajah sendiri",
     // Tutorial feature
     tutorialBtn: "🎓 Tutorial",
     tutorialWelcomeTitle: "Selamat datang di GAKU Master! 👋",
@@ -8570,6 +8884,22 @@ const UI_TRANSLATIONS = {
     feedbackSubtitle: "Beri tahu kami apa yang ingin Anda tingkatkan atau apa yang mengganggu Anda tentang aplikasi ini. Kami membaca setiap pesan.",
     feedbackWarning: "Jika Anda menulis fitnah, bahasa kasar, atau istilah diskriminatif, akun Anda akan langsung ditangguhkan. Kami tidak bertanggung jawab meskipun terjadi tuntutan hukum.",
     supportEmailNote: "Tidak bisa masuk atau ada masalah dengan aplikasi? Kirim email ke kami:",
+    forgotPassword: "Lupa kata sandi?",
+    forgotTitle: "Atur ulang kata sandi",
+    forgotDesc: "Masukkan email Anda. Kami akan mengirim kode.",
+    sendResetCode: "Kirim kode",
+    resetCodeSent: "Jika akun untuk {email} ada, kami sudah mengirim kode ke sana. Periksa juga folder spam.",
+    resetCodePlaceholder: "Kode dari email",
+    verifyResetCode: "Lanjutkan",
+    resetCodeInvalid: "Kode salah atau kedaluwarsa. Periksa email terbaru atau minta kode baru.",
+    resendResetCode: "Kirim kode baru (tunggu 1 menit)",
+    setPwTitle: "Buat kata sandi baru",
+    newPwPlaceholder: "Kata sandi baru",
+    confirmPwPlaceholder: "Konfirmasi kata sandi baru",
+    pwTooShort: "Kata sandi minimal 6 karakter.",
+    pwMismatch: "Kedua kata sandi tidak cocok.",
+    savePw: "Simpan kata sandi baru",
+    resetLinkExpired: "Tautan ini kedaluwarsa atau sudah dipakai. Di layar masuk, ketuk “Lupa kata sandi?” untuk mendapat kode.",
     feedbackChecking: "Memeriksa...",
     feedbackAlreadySubmitted: "Anda sudah mengirimkan masukan satu kali Anda. Terima kasih! (Siswa yang diundang GAKU dapat mengirim sebanyak yang mereka mau.)",
     feedbackSuccess: "Terima kasih — masukan Anda telah dikirim.",
@@ -8747,6 +9077,10 @@ const UI_TRANSLATIONS = {
     // Quick Start / Complete Profile onboarding (2-stage)
     quickNameQuestion: "Bagaimana kami harus memanggil Anda?",
     quickEmailQuestion: "Apa alamat email Anda?",
+    quickYourLanguage: "Bahasa Anda",
+    quickConfirmTitle: "Konfirmasi nama dan email Anda",
+    quickUseNameEmail: "Gunakan nama dan email ini",
+    quickChange: "Ubah",
     quickGoalQuestion: "Apa tujuan utama Anda?",
     quickLevelQuestion: "Apa level Anda saat ini?",
     quickNoJlptHint: "(tanpa JLPT)",
@@ -8850,6 +9184,11 @@ const UI_TRANSLATIONS = {
     storeNothingToRestore: "Tidak ada pembelian sebelumnya yang ditemukan.",
     storeAutoRenewNote: "Langganan diperpanjang otomatis dengan harga yang tertera kecuali dibatalkan setidaknya 24 jam sebelum periode saat ini berakhir. Anda dapat mengelola atau membatalkannya di pengaturan akun App Store.",
     pronSlowTip: "Tidak tertangkap? Perlambat video (misalnya kecepatan 0,5× atau 0,75× di YouTube) lalu dengarkan lagi. Gurunya adalah video itu — GAKU hanya menuliskannya.",
+    imgReadBtn: "Baca bahasa Jepang dari foto",
+    imgReading: "Sedang membaca foto…",
+    imgReadHint: "Ambil foto atau pilih gambar yang berisi tulisan bahasa Jepang (buku, papan tanda, menu, atau tangkapan layar).",
+    imgReadNone: "Teks bahasa Jepang tidak ditemukan di foto itu. Coba foto yang lebih jelas dan lebih dekat.",
+    imgReadFail: "Foto tidak dapat dibaca. Silakan coba lagi.",
     pronSlowNo: "Tidak apa-apa. Perlambat videonya dan dengarkan bagian itu sekali lagi — GAKU akan menuliskannya lagi.",
     pronBestScore: "Skor terbaik",
     pronSayAgainHint: "Perlambat video, dengarkan contohnya sekali lagi, lalu coba ucapkan lagi.",
@@ -9025,6 +9364,9 @@ const UI_TRANSLATIONS = {
     tabMilestones: "🏆 Mục tiêu",
     tabJlpt: "🎓 Kết quả JLPT",
     tabFeedback: "💬 Phản hồi",
+    firstGoalTitle: "Bạn muốn làm gì nhất?",
+    firstGoalDesc: "Chạm vào một mục và chúng tôi sẽ đưa bạn đến ngay. Bạn có thể thử các mục khác bất cứ lúc nào.",
+    firstGoalLater: "Tôi sẽ tự khám phá",
     // Tutorial feature
     tutorialBtn: "🎓 Hướng dẫn",
     tutorialWelcomeTitle: "Chào mừng đến với GAKU Master! 👋",
@@ -9228,6 +9570,22 @@ const UI_TRANSLATIONS = {
     feedbackSubtitle: "Hãy cho chúng tôi biết bạn muốn cải thiện điều gì hoặc điều gì đang làm bạn khó chịu về ứng dụng. Chúng tôi đọc mọi tin nhắn.",
     feedbackWarning: "Nếu bạn viết nội dung phỉ báng, ngôn từ lăng mạ hoặc phân biệt đối xử, tài khoản của bạn sẽ bị đình chỉ ngay lập tức. Chúng tôi không chịu bất kỳ trách nhiệm nào kể cả khi có kiện tụng xảy ra.",
     supportEmailNote: "Không đăng nhập được hoặc gặp sự cố với ứng dụng? Hãy gửi email cho chúng tôi:",
+    forgotPassword: "Quên mật khẩu?",
+    forgotTitle: "Đặt lại mật khẩu",
+    forgotDesc: "Nhập email của bạn. Chúng tôi sẽ gửi mã.",
+    sendResetCode: "Gửi mã",
+    resetCodeSent: "Nếu có tài khoản cho {email}, chúng tôi đã gửi mã đến đó. Hãy kiểm tra cả thư rác.",
+    resetCodePlaceholder: "Mã trong email",
+    verifyResetCode: "Tiếp tục",
+    resetCodeInvalid: "Mã sai hoặc đã hết hạn. Hãy xem email mới nhất hoặc yêu cầu mã mới.",
+    resendResetCode: "Gửi mã mới (chờ 1 phút)",
+    setPwTitle: "Đặt mật khẩu mới",
+    newPwPlaceholder: "Mật khẩu mới",
+    confirmPwPlaceholder: "Xác nhận mật khẩu mới",
+    pwTooShort: "Mật khẩu phải có ít nhất 6 ký tự.",
+    pwMismatch: "Hai mật khẩu không khớp.",
+    savePw: "Lưu mật khẩu mới",
+    resetLinkExpired: "Liên kết đã hết hạn hoặc đã được dùng. Ở màn hình đăng nhập, nhấn “Quên mật khẩu?” để nhận mã.",
     feedbackChecking: "Đang kiểm tra...",
     feedbackAlreadySubmitted: "Bạn đã gửi phản hồi một lần duy nhất của mình. Cảm ơn bạn! (Học viên được GAKU mời có thể gửi bao nhiêu lần tùy thích.)",
     feedbackSuccess: "Cảm ơn — phản hồi của bạn đã được gửi.",
@@ -9405,6 +9763,10 @@ const UI_TRANSLATIONS = {
     // Quick Start / Complete Profile onboarding (2-stage)
     quickNameQuestion: "Chúng tôi nên gọi bạn là gì?",
     quickEmailQuestion: "Email của bạn là gì?",
+    quickYourLanguage: "Ngôn ngữ của bạn",
+    quickConfirmTitle: "Xác nhận tên và email của bạn",
+    quickUseNameEmail: "Dùng tên và email này",
+    quickChange: "Đổi",
     quickGoalQuestion: "Mục tiêu chính của bạn là gì?",
     quickLevelQuestion: "Trình độ hiện tại của bạn là gì?",
     quickNoJlptHint: "(không có JLPT)",
@@ -9508,6 +9870,11 @@ const UI_TRANSLATIONS = {
     storeNothingToRestore: "Không tìm thấy giao dịch mua nào trước đây.",
     storeAutoRenewNote: "Gói đăng ký tự động gia hạn theo mức giá hiển thị, trừ khi bị hủy ít nhất 24 giờ trước khi kết thúc kỳ hiện tại. Bạn có thể quản lý hoặc hủy trong cài đặt tài khoản App Store.",
     pronSlowTip: "Nghe không kịp? Hãy làm chậm video (ví dụ tốc độ 0,5× hoặc 0,75× trên YouTube) rồi nghe lại. Giáo viên chính là video — GAKU chỉ ghi lại thôi.",
+    imgReadBtn: "Đọc tiếng Nhật từ ảnh",
+    imgReading: "Đang đọc ảnh…",
+    imgReadHint: "Chụp ảnh hoặc chọn hình có chữ tiếng Nhật (sách, biển hiệu, thực đơn hoặc ảnh chụp màn hình).",
+    imgReadNone: "Không tìm thấy chữ tiếng Nhật trong ảnh này. Hãy thử ảnh rõ hơn và chụp gần hơn.",
+    imgReadFail: "Không đọc được ảnh. Vui lòng thử lại.",
     pronSlowNo: "Không sao. Hãy làm chậm video và nghe lại đoạn đó — GAKU sẽ ghi lại một lần nữa.",
     pronBestScore: "Điểm cao nhất",
     pronSayAgainHint: "Hãy làm chậm video, nghe lại bản mẫu một lần nữa rồi thử nói lại.",
@@ -9683,6 +10050,9 @@ const UI_TRANSLATIONS = {
     tabMilestones: "🏆 लक्ष्य",
     tabJlpt: "🎓 JLPT परिणाम",
     tabFeedback: "💬 प्रतिक्रिया",
+    firstGoalTitle: "आप सबसे ज़्यादा क्या करना चाहते हैं?",
+    firstGoalDesc: "किसी एक पर टैप करें, हम आपको तुरंत वहीं ले जाएँगे। बाकी सुविधाएँ आप कभी भी आज़मा सकते हैं।",
+    firstGoalLater: "मैं खुद देख लूँगा/लूँगी",
     // Tutorial feature
     tutorialBtn: "🎓 ट्यूटोरियल",
     tutorialWelcomeTitle: "GAKU Master में आपका स्वागत है! 👋",
@@ -9886,6 +10256,22 @@ const UI_TRANSLATIONS = {
     feedbackSubtitle: "हमें बताएं कि आप ऐप में क्या सुधार चाहते हैं या आपको क्या परेशान कर रहा है। हम हर संदेश पढ़ते हैं।",
     feedbackWarning: "यदि आप मानहानि, अपमानजनक भाषा या भेदभावपूर्ण शब्दों का उपयोग करते हैं, तो आपका खाता तुरंत निलंबित कर दिया जाएगा। कानूनी कार्रवाई होने पर भी हम कोई ज़िम्मेदारी नहीं लेंगे।",
     supportEmailNote: "लॉग इन नहीं हो पा रहा या ऐप में समस्या है? हमें ईमेल करें:",
+    forgotPassword: "पासवर्ड भूल गए?",
+    forgotTitle: "पासवर्ड रीसेट करें",
+    forgotDesc: "अपना ईमेल डालें। हम आपको एक कोड भेजेंगे।",
+    sendResetCode: "कोड भेजें",
+    resetCodeSent: "अगर {email} का खाता है, तो हमने उस पर कोड भेज दिया है। स्पैम फ़ोल्डर भी देखें।",
+    resetCodePlaceholder: "ईमेल में आया कोड",
+    verifyResetCode: "आगे बढ़ें",
+    resetCodeInvalid: "कोड गलत है या उसकी समय-सीमा खत्म हो गई है। सबसे नया ईमेल देखें या नया कोड मँगाएँ।",
+    resendResetCode: "नया कोड भेजें (1 मिनट रुकें)",
+    setPwTitle: "नया पासवर्ड बनाएँ",
+    newPwPlaceholder: "नया पासवर्ड",
+    confirmPwPlaceholder: "नए पासवर्ड की पुष्टि करें",
+    pwTooShort: "पासवर्ड कम से कम 6 अक्षरों का होना चाहिए।",
+    pwMismatch: "दोनों पासवर्ड मेल नहीं खाते।",
+    savePw: "नया पासवर्ड सेव करें",
+    resetLinkExpired: "यह लिंक समाप्त हो गया है या इस्तेमाल हो चुका है। लॉग इन स्क्रीन पर “पासवर्ड भूल गए?” दबाकर कोड पाएँ।",
     feedbackChecking: "जाँच हो रही है...",
     feedbackAlreadySubmitted: "आप पहले ही अपनी एक बार की प्रतिक्रिया भेज चुके हैं। धन्यवाद! (GAKU द्वारा आमंत्रित छात्र जितनी बार चाहें भेज सकते हैं।)",
     feedbackSuccess: "धन्यवाद — आपकी प्रतिक्रिया भेज दी गई है।",
@@ -10063,6 +10449,10 @@ const UI_TRANSLATIONS = {
     // Quick Start / Complete Profile onboarding (2-stage)
     quickNameQuestion: "हम आपको क्या कहकर बुलाएं?",
     quickEmailQuestion: "आपका ईमेल क्या है?",
+    quickYourLanguage: "आपकी भाषा",
+    quickConfirmTitle: "अपना नाम और ईमेल जाँचें",
+    quickUseNameEmail: "यह नाम और ईमेल उपयोग करें",
+    quickChange: "बदलें",
     quickGoalQuestion: "आपका मुख्य लक्ष्य क्या है?",
     quickLevelQuestion: "आपका वर्तमान स्तर क्या है?",
     quickNoJlptHint: "(JLPT नहीं)",
@@ -10166,6 +10556,11 @@ const UI_TRANSLATIONS = {
     storeNothingToRestore: "पहले की कोई खरीदारी नहीं मिली।",
     storeAutoRenewNote: "सदस्यताएँ दिखाई गई कीमत पर अपने-आप नवीनीकृत होती हैं, जब तक कि वर्तमान अवधि समाप्त होने से कम से कम 24 घंटे पहले रद्द न की जाएँ। आप अपने App Store खाते की सेटिंग में इन्हें प्रबंधित या रद्द कर सकते हैं।",
     pronSlowTip: "समझ नहीं आया? वीडियो को धीमा करें (जैसे YouTube में 0.5× या 0.75× गति) और फिर से सुनें। शिक्षक वीडियो है — GAKU सिर्फ़ उसे लिख देता है।",
+    imgReadBtn: "फ़ोटो से जापानी पढ़ें",
+    imgReading: "फ़ोटो पढ़ी जा रही है…",
+    imgReadHint: "जापानी लिखावट वाली फ़ोटो खींचें या छवि चुनें (किताब, साइनबोर्ड, मेन्यू या स्क्रीनशॉट)।",
+    imgReadNone: "इस फ़ोटो में जापानी टेक्स्ट नहीं मिला। कृपया ज़्यादा साफ़ और पास से ली गई फ़ोटो आज़माएँ।",
+    imgReadFail: "फ़ोटो पढ़ी नहीं जा सकी। कृपया फिर से कोशिश करें।",
     pronSlowNo: "कोई बात नहीं। वीडियो को धीमा करके उस हिस्से को फिर से सुनें — GAKU उसे दोबारा लिख देगा।",
     pronBestScore: "सर्वश्रेष्ठ स्कोर",
     pronSayAgainHint: "वीडियो को धीमा करें, आदर्श उच्चारण को एक बार फिर सुनें, फिर दोबारा बोलकर देखें।",
@@ -10341,6 +10736,9 @@ const UI_TRANSLATIONS = {
     tabMilestones: "🏆 目標",
     tabJlpt: "🎓 JLPT結果",
     tabFeedback: "💬 フィードバック",
+    firstGoalTitle: "一番やりたいことは何ですか?",
+    firstGoalDesc: "ひとつ選ぶと、すぐそのページに移動します。ほかの機能もいつでも使えます。",
+    firstGoalLater: "自分で見てみる",
     // Tutorial feature
     tutorialBtn: "🎓 チュートリアル",
     tutorialWelcomeTitle: "GAKU Masterへようこそ！👋",
@@ -10544,6 +10942,22 @@ const UI_TRANSLATIONS = {
     feedbackSubtitle: "アプリで改善してほしい点や気になる点を教えてください。すべてのメッセージに目を通しています。",
     feedbackWarning: "万が一誹謗中傷、暴言、差別用語などを書いた場合は直ちにアカウント停止。訴訟が起こっても一切の責任は負いません。",
     supportEmailNote: "ログインできない、またはアプリで困ったときは、こちらへメールしてください:",
+    forgotPassword: "パスワードを忘れた場合",
+    forgotTitle: "パスワードの再設定",
+    forgotDesc: "メールアドレスを入力してください。確認コードを送ります。",
+    sendResetCode: "コードを送る",
+    resetCodeSent: "{email} のアカウントがある場合、コードを送りました。迷惑メールフォルダも確認してください。",
+    resetCodePlaceholder: "メールに届いたコード",
+    verifyResetCode: "次へ",
+    resetCodeInvalid: "コードが違うか、期限切れです。最新のメールを確認するか、新しいコードを送ってください。",
+    resendResetCode: "新しいコードを送る(1分待ってください)",
+    setPwTitle: "新しいパスワードの設定",
+    newPwPlaceholder: "新しいパスワード",
+    confirmPwPlaceholder: "新しいパスワード(確認)",
+    pwTooShort: "パスワードは6文字以上にしてください。",
+    pwMismatch: "2つのパスワードが一致しません。",
+    savePw: "新しいパスワードを保存",
+    resetLinkExpired: "このリンクは期限切れか使用済みです。ログイン画面の「パスワードを忘れた場合」を押してコードを受け取ってください。",
     feedbackChecking: "確認中...",
     feedbackAlreadySubmitted: "フィードバックはすでに1回送信済みです。ありがとうございました！(GAKU招待生徒は何回でも送信できます。)",
     feedbackSuccess: "ありがとうございました — フィードバックを送信しました。",
@@ -10721,6 +11135,10 @@ const UI_TRANSLATIONS = {
     // Quick Start / Complete Profile onboarding (2-stage)
     quickNameQuestion: "お名前を教えてください",
     quickEmailQuestion: "メールアドレスを教えてください",
+    quickYourLanguage: "あなたの言語",
+    quickConfirmTitle: "お名前とメールアドレスの確認",
+    quickUseNameEmail: "この名前とメールを使う",
+    quickChange: "変更",
     quickGoalQuestion: "主な目標は何ですか？",
     quickLevelQuestion: "現在のレベルは？",
     quickNoJlptHint: "(JLPTなし)",
@@ -10824,6 +11242,11 @@ const UI_TRANSLATIONS = {
     storeNothingToRestore: "以前の購入は見つかりませんでした。",
     storeAutoRenewNote: "サブスクリプションは、現在の期間が終了する24時間以上前に解約しない限り、表示された価格で自動更新されます。App Storeのアカウント設定で管理・解約できます。",
     pronSlowTip: "聞き取れない場合は、動画をスロー再生(YouTubeなら再生速度0.5倍や0.75倍)して、もう一度聞き取ってください。先生は動画です。GAKUは文字起こしでサポートします。",
+    imgReadBtn: "写真から日本語を読み取る",
+    imgReading: "写真を読み取り中…",
+    imgReadHint: "日本語が書かれた写真を撮るか、画像を選んでください(本、看板、メニュー、スクリーンショットなど)。",
+    imgReadNone: "この写真から日本語の文字が見つかりませんでした。もっとはっきり、近くで撮った写真を試してください。",
+    imgReadFail: "写真を読み取れませんでした。もう一度お試しください。",
     pronSlowNo: "大丈夫です。動画をスロー再生して、その部分をもう一度聞き取ってください。GAKUがもう一度文字に起こします。",
     pronBestScore: "ベストスコア",
     pronSayAgainHint: "動画をスロー再生してお手本をもう一度聞き、もう一度言ってみましょう。",
@@ -10999,6 +11422,9 @@ const UI_TRANSLATIONS = {
     tabMilestones: "🏆 Hedefler",
     tabJlpt: "🎓 JLPT Sonuçları",
     tabFeedback: "💬 Geri Bildirim",
+    firstGoalTitle: "En çok ne yapmak istiyorsun?",
+    firstGoalDesc: "Birine dokun, seni hemen oraya götürelim. Diğerlerini istediğin zaman deneyebilirsin.",
+    firstGoalLater: "Kendim göz atacağım",
     // Tutorial feature
     tutorialBtn: "🎓 Eğitim",
     tutorialWelcomeTitle: "GAKU Master'a hoş geldiniz! 👋",
@@ -11202,6 +11628,22 @@ const UI_TRANSLATIONS = {
     feedbackSubtitle: "Neyi iyileştirmemizi istediğinizi veya uygulamayla ilgili sizi rahatsız eden bir şeyi bize bildirin. Her mesajı okuyoruz.",
     feedbackWarning: "İftira, hakaret içeren dil veya ayrımcı ifadeler yazmanız durumunda hesabınız derhal askıya alınacaktır. Dava açılsa dahi hiçbir sorumluluk kabul etmiyoruz.",
     supportEmailNote: "Giriş yapamıyor musunuz veya uygulamada sorun mu yaşıyorsunuz? Bize e-posta gönderin:",
+    forgotPassword: "Şifrenizi mi unuttunuz?",
+    forgotTitle: "Şifreyi sıfırla",
+    forgotDesc: "E-postanızı girin. Size bir kod göndereceğiz.",
+    sendResetCode: "Kod gönder",
+    resetCodeSent: "{email} için bir hesap varsa kod gönderdik. Spam klasörünü de kontrol edin.",
+    resetCodePlaceholder: "E-postadaki kod",
+    verifyResetCode: "Devam",
+    resetCodeInvalid: "Kod yanlış veya süresi dolmuş. En yeni e-postaya bakın ya da yeni kod isteyin.",
+    resendResetCode: "Yeni kod gönder (1 dakika bekleyin)",
+    setPwTitle: "Yeni şifre belirleyin",
+    newPwPlaceholder: "Yeni şifre",
+    confirmPwPlaceholder: "Yeni şifreyi onaylayın",
+    pwTooShort: "Şifre en az 6 karakter olmalıdır.",
+    pwMismatch: "İki şifre eşleşmiyor.",
+    savePw: "Yeni şifreyi kaydet",
+    resetLinkExpired: "Bu bağlantının süresi dolmuş veya kullanılmış. Giriş ekranında “Şifrenizi mi unuttunuz?” seçeneğine dokunup kod alın.",
     feedbackChecking: "Kontrol ediliyor...",
     feedbackAlreadySubmitted: "Tek seferlik geri bildiriminizi zaten gönderdiniz. Teşekkürler! (GAKU tarafından davet edilen öğrenciler istedikleri kadar gönderebilir.)",
     feedbackSuccess: "Teşekkürler — geri bildiriminiz gönderildi.",
@@ -11379,6 +11821,10 @@ const UI_TRANSLATIONS = {
     // Quick Start / Complete Profile onboarding (2-stage)
     quickNameQuestion: "Size nasıl hitap etmeliyiz?",
     quickEmailQuestion: "E-postanız nedir?",
+    quickYourLanguage: "Diliniz",
+    quickConfirmTitle: "Adınızı ve e-postanızı onaylayın",
+    quickUseNameEmail: "Bu adı ve e-postayı kullan",
+    quickChange: "Değiştir",
     quickGoalQuestion: "Ana hedefiniz nedir?",
     quickLevelQuestion: "Mevcut seviyeniz nedir?",
     quickNoJlptHint: "(JLPT yok)",
@@ -11482,6 +11928,11 @@ const UI_TRANSLATIONS = {
     storeNothingToRestore: "Önceki bir satın alma bulunamadı.",
     storeAutoRenewNote: "Abonelikler, mevcut dönemin bitiminden en az 24 saat önce iptal edilmediği sürece gösterilen fiyattan otomatik olarak yenilenir. App Store hesap ayarlarından yönetebilir ya da iptal edebilirsiniz.",
     pronSlowTip: "Anlayamadınız mı? Videoyu yavaşlatın (örneğin YouTube'da 0,5× veya 0,75× hız) ve tekrar dinleyin. Öğretmeniniz video — GAKU yalnızca yazıya döker.",
+    imgReadBtn: "Fotoğraftan Japonca oku",
+    imgReading: "Fotoğraf okunuyor…",
+    imgReadHint: "Japonca yazı içeren bir fotoğraf çekin veya görsel seçin (kitap, tabela, menü ya da ekran görüntüsü).",
+    imgReadNone: "Bu fotoğrafta Japonca metin bulunamadı. Daha net ve daha yakından çekilmiş bir fotoğraf deneyin.",
+    imgReadFail: "Fotoğraf okunamadı. Lütfen tekrar deneyin.",
     pronSlowNo: "Sorun değil. Videoyu yavaşlatıp o bölümü tekrar dinleyin — GAKU onu yeniden yazacak.",
     pronBestScore: "En iyi puan",
     pronSayAgainHint: "Videoyu yavaşlatın, örneği bir kez daha dinleyin ve tekrar söylemeyi deneyin.",
@@ -11657,6 +12108,9 @@ const UI_TRANSLATIONS = {
     tabMilestones: "🏆 लक्ष्यहरू",
     tabJlpt: "🎓 JLPT नतिजा",
     tabFeedback: "💬 प्रतिक्रिया",
+    firstGoalTitle: "तपाईं सबैभन्दा बढी के गर्न चाहनुहुन्छ?",
+    firstGoalDesc: "एउटामा ट्याप गर्नुहोस्, हामी तपाईंलाई तुरुन्तै त्यहाँ लैजान्छौं। अरू सुविधा जुनसुकै बेला प्रयास गर्न सकिन्छ।",
+    firstGoalLater: "म आफैँ हेर्छु",
     // Tutorial feature
     tutorialBtn: "🎓 ट्युटोरियल",
     tutorialWelcomeTitle: "GAKU Master मा स्वागत छ! 👋",
@@ -11860,6 +12314,22 @@ const UI_TRANSLATIONS = {
     feedbackSubtitle: "एपमा के सुधार गरिदिए हुन्थ्यो वा के कुराले तपाईंलाई अप्ठ्यारो पारिरहेको छ भनी हामीलाई बताउनुहोस्। हामी हरेक सन्देश पढ्छौं।",
     feedbackWarning: "यदि तपाईंले मानहानि, अपमानजनक भाषा वा भेदभावपूर्ण शब्द लेख्नुभयो भने तपाईंको खाता तुरुन्तै निलम्बन गरिनेछ। मुद्दा परे पनि हामी कुनै जिम्मेवारी लिने छैनौं।",
     supportEmailNote: "लगइन गर्न सकिएन वा एपमा समस्या छ? हामीलाई इमेल गर्नुहोस्:",
+    forgotPassword: "पासवर्ड बिर्सनुभयो?",
+    forgotTitle: "पासवर्ड रिसेट गर्नुहोस्",
+    forgotDesc: "आफ्नो इमेल लेख्नुहोस्। हामी तपाईंलाई कोड पठाउनेछौं।",
+    sendResetCode: "कोड पठाउनुहोस्",
+    resetCodeSent: "{email} को खाता छ भने हामीले त्यसमा कोड पठाएका छौं। स्प्याम फोल्डर पनि हेर्नुहोस्।",
+    resetCodePlaceholder: "इमेलमा आएको कोड",
+    verifyResetCode: "जारी राख्नुहोस्",
+    resetCodeInvalid: "कोड गलत छ वा म्याद सकिएको छ। सबैभन्दा नयाँ इमेल हेर्नुहोस् वा नयाँ कोड माग्नुहोस्।",
+    resendResetCode: "नयाँ कोड पठाउनुहोस् (१ मिनेट पर्खनुहोस्)",
+    setPwTitle: "नयाँ पासवर्ड राख्नुहोस्",
+    newPwPlaceholder: "नयाँ पासवर्ड",
+    confirmPwPlaceholder: "नयाँ पासवर्ड पुष्टि गर्नुहोस्",
+    pwTooShort: "पासवर्ड कम्तीमा ६ अक्षरको हुनुपर्छ।",
+    pwMismatch: "दुई पासवर्ड मिलेनन्।",
+    savePw: "नयाँ पासवर्ड सेभ गर्नुहोस्",
+    resetLinkExpired: "यो लिङ्कको म्याद सकिएको वा प्रयोग भइसकेको छ। लगइन स्क्रिनमा “पासवर्ड बिर्सनुभयो?” थिचेर कोड लिनुहोस्।",
     feedbackChecking: "जाँच गर्दै...",
     feedbackAlreadySubmitted: "तपाईंले आफ्नो एक पटकको प्रतिक्रिया पहिले नै पठाइसक्नुभएको छ। धन्यवाद! (GAKU ले निमन्त्रणा गरेका विद्यार्थीहरूले जति पटक चाहे पनि पठाउन सक्छन्।)",
     feedbackSuccess: "धन्यवाद — तपाईंको प्रतिक्रिया पठाइयो।",
@@ -12037,6 +12507,10 @@ const UI_TRANSLATIONS = {
     // Quick Start / Complete Profile onboarding (2-stage)
     quickNameQuestion: "हामीले तपाईंलाई के भनेर बोलाऔं?",
     quickEmailQuestion: "तपाईंको इमेल के हो?",
+    quickYourLanguage: "तपाईंको भाषा",
+    quickConfirmTitle: "आफ्नो नाम र इमेल पुष्टि गर्नुहोस्",
+    quickUseNameEmail: "यो नाम र इमेल प्रयोग गर्नुहोस्",
+    quickChange: "परिवर्तन",
     quickGoalQuestion: "तपाईंको मुख्य लक्ष्य के हो?",
     quickLevelQuestion: "तपाईंको हालको स्तर के हो?",
     quickNoJlptHint: "(JLPT छैन)",
@@ -12140,6 +12614,11 @@ const UI_TRANSLATIONS = {
     storeNothingToRestore: "अघिको कुनै खरिद फेला परेन।",
     storeAutoRenewNote: "सदस्यताहरू हालको अवधि सकिनुभन्दा कम्तीमा २४ घण्टा अगाडि रद्द नगरेसम्म देखाइएको मूल्यमा स्वतः नवीकरण हुन्छन्। तपाईं App Store खाताको सेटिङमा व्यवस्थापन वा रद्द गर्न सक्नुहुन्छ।",
     pronSlowTip: "बुझ्न गाह्रो भयो? भिडियो ढिलो गर्नुहोस् (जस्तै YouTube मा 0.5× वा 0.75× गति) र फेरि सुन्नुहोस्। शिक्षक भिडियो नै हो — GAKUले मात्र लेखिदिन्छ।",
+    imgReadBtn: "फोटोबाट जापानी पढ्नुहोस्",
+    imgReading: "फोटो पढिँदै छ…",
+    imgReadHint: "जापानी लेखिएको फोटो खिच्नुहोस् वा तस्बिर छान्नुहोस् (किताब, साइनबोर्ड, मेनु वा स्क्रिनसट)।",
+    imgReadNone: "यो फोटोमा जापानी पाठ फेला परेन। कृपया अझ स्पष्ट र नजिकबाट खिचेको फोटो प्रयास गर्नुहोस्।",
+    imgReadFail: "फोटो पढ्न सकिएन। कृपया फेरि प्रयास गर्नुहोस्।",
     pronSlowNo: "ठीक छ। भिडियो ढिलो गरेर त्यो भाग फेरि सुन्नुहोस् — GAKUले फेरि लेखिदिनेछ।",
     pronBestScore: "उत्कृष्ट स्कोर",
     pronSayAgainHint: "भिडियो ढिलो गर्नुहोस्, नमुना फेरि एकपटक सुन्नुहोस्, अनि फेरि बोल्ने प्रयास गर्नुहोस्।",
@@ -12315,6 +12794,9 @@ const UI_TRANSLATIONS = {
     tabMilestones: "🏆 Mga Layunin",
     tabJlpt: "🎓 Resulta ng JLPT",
     tabFeedback: "💬 Puna",
+    firstGoalTitle: "Ano ang pinakagusto mong gawin?",
+    firstGoalDesc: "Pindutin ang isa at dadalhin ka namin agad doon. Puwede mong subukan ang iba anumang oras.",
+    firstGoalLater: "Ako na lang ang mag-explore",
     // Tutorial feature
     tutorialBtn: "🎓 Tutorial",
     tutorialWelcomeTitle: "Maligayang pagdating sa GAKU Master! 👋",
@@ -12518,6 +13000,22 @@ const UI_TRANSLATIONS = {
     feedbackSubtitle: "Sabihin sa amin kung ano ang gusto mong pagbutihin o anumang bagay na nakakaabala sa iyo tungkol sa app. Binabasa namin ang bawat mensahe.",
     feedbackWarning: "Kung magsulat ka ng paninirang-puri, mapanlait na wika, o mga diskriminasyong termino, agad na sususpindihin ang iyong account. Wala kaming pananagutan kahit magkaroon ng legal na aksyon.",
     supportEmailNote: "Hindi makapag-log in o may problema sa app? Mag-email sa amin:",
+    forgotPassword: "Nakalimutan ang password?",
+    forgotTitle: "I-reset ang password",
+    forgotDesc: "Ilagay ang email mo. Magpapadala kami ng code.",
+    sendResetCode: "Ipadala ang code",
+    resetCodeSent: "Kung may account para sa {email}, nagpadala kami ng code doon. Tingnan din ang spam folder.",
+    resetCodePlaceholder: "Code mula sa email",
+    verifyResetCode: "Magpatuloy",
+    resetCodeInvalid: "Mali o expired na ang code. Tingnan ang pinakabagong email o humingi ng bagong code.",
+    resendResetCode: "Magpadala ng bagong code (maghintay ng 1 minuto)",
+    setPwTitle: "Gumawa ng bagong password",
+    newPwPlaceholder: "Bagong password",
+    confirmPwPlaceholder: "Kumpirmahin ang bagong password",
+    pwTooShort: "Dapat may hindi bababa sa 6 na character ang password.",
+    pwMismatch: "Hindi magkapareho ang dalawang password.",
+    savePw: "I-save ang bagong password",
+    resetLinkExpired: "Expired o nagamit na ang link na ito. Sa log in screen, i-tap ang “Nakalimutan ang password?” para makakuha ng code.",
     feedbackChecking: "Sinusuri...",
     feedbackAlreadySubmitted: "Naisumite mo na ang iyong isang beses na puna. Salamat! (Ang mga estudyanteng inimbitahan ng GAKU ay maaaring magsumite nang paulit-ulit.)",
     feedbackSuccess: "Salamat — naipadala na ang iyong puna.",
@@ -12695,6 +13193,10 @@ const UI_TRANSLATIONS = {
     // Quick Start / Complete Profile onboarding (2-stage)
     quickNameQuestion: "Ano ang dapat naming itawag sa iyo?",
     quickEmailQuestion: "Ano ang iyong email?",
+    quickYourLanguage: "Iyong Wika",
+    quickConfirmTitle: "Kumpirmahin ang iyong pangalan at email",
+    quickUseNameEmail: "Gamitin ang pangalan at email na ito",
+    quickChange: "Baguhin",
     quickGoalQuestion: "Ano ang pangunahing layunin mo?",
     quickLevelQuestion: "Ano ang kasalukuyang antas mo?",
     quickNoJlptHint: "(walang JLPT)",
@@ -12798,6 +13300,11 @@ const UI_TRANSLATIONS = {
     storeNothingToRestore: "Walang nakitang nakaraang binili.",
     storeAutoRenewNote: "Awtomatikong nagre-renew ang mga subscription sa presyong ipinapakita maliban kung kanselahin nang hindi bababa sa 24 oras bago matapos ang kasalukuyang panahon. Maaari mo itong i-manage o kanselahin sa mga setting ng iyong App Store account.",
     pronSlowTip: "Hindi maintindihan? Pabagalin ang video (halimbawa, 0.5× o 0.75× na bilis sa YouTube) at pakinggan muli. Ang video ang guro mo — isinusulat lang ito ng GAKU.",
+    imgReadBtn: "Basahin ang Japanese mula sa larawan",
+    imgReading: "Binabasa ang larawan…",
+    imgReadHint: "Kumuha ng larawan o pumili ng imahe na may nakasulat na Japanese (aklat, karatula, menu o screenshot).",
+    imgReadNone: "Walang nakitang Japanese na teksto sa larawang iyon. Subukan ang mas malinaw at mas malapit na larawan.",
+    imgReadFail: "Hindi mabasa ang larawan. Pakisubukan muli.",
     pronSlowNo: "Okay lang. Pabagalin ang video at pakinggan muli ang bahaging iyon — isusulat ito muli ng GAKU.",
     pronBestScore: "Pinakamataas na score",
     pronSayAgainHint: "Pabagalin ang video, pakinggan muli ang halimbawa, at subukang sabihin itong muli.",
@@ -12904,6 +13411,8 @@ const UI_TRANSLATIONS = {
 };
 
 // Get translation for current language, fall back to English
+Object.keys(JOB_TEXT).forEach(lang => { if (UI_TRANSLATIONS[lang]) Object.assign(UI_TRANSLATIONS[lang], JOB_TEXT[lang]); });
+
 function getT(lang) {
   return UI_TRANSLATIONS[lang] || UI_TRANSLATIONS["English"];
 }
@@ -17238,6 +17747,71 @@ function fetchKanjiReadings(ch) {
   KANJI_READING_CACHE[ch] = p;
   return p;
 }
+// ─── Read Japanese text from a photo / screenshot (Pronunciation + Writing) ────────────────
+// The picked image is shrunk in the browser first (phone photos are several MB; Vercel rejects
+// request bodies over ~4.5MB) and sent to /api/claude with provider:"ocr".
+async function imageFileToDataUrl(file, maxSide = 1600, quality = 0.85) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((resolve, reject) => {
+      const i = new Image(); i.onload = () => resolve(i); i.onerror = () => reject(new Error("image")); i.src = url;
+    });
+    const scale = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+    const w = Math.max(1, Math.round(img.naturalWidth * scale)), h = Math.max(1, Math.round(img.naturalHeight * scale));
+    const canvas = document.createElement("canvas"); canvas.width = w; canvas.height = h;
+    const ctx = canvas.getContext("2d"); ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, w, h); ctx.drawImage(img, 0, 0, w, h);
+    return canvas.toDataURL("image/jpeg", quality);
+  } finally { URL.revokeObjectURL(url); }
+}
+// Returns the Japanese text found in the image ("" when there is none). Throws on failure.
+async function extractJapaneseFromImage(file) {
+  const dataUrl = await imageFileToDataUrl(file);
+  const prompt = `Transcribe ALL of the Japanese text visible in this image exactly as written (hiragana, katakana, kanji, and any numbers or punctuation that belong to it).
+Rules:
+- Keep the original line breaks. Read in the natural reading order (vertical text goes top-to-bottom, right-to-left).
+- Do NOT translate, explain, add furigana/romaji, or fix mistakes. If furigana is printed above or beside kanji, ignore it and output only the main text.
+- Ignore non-Japanese text (English, logos) unless it is part of a Japanese sentence.
+- Output ONLY the transcribed text, nothing else. If the image has no Japanese text, output exactly: NONE`;
+  const res = await fetch("/api/claude", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ model: "claude-sonnet-4-20250514", max_tokens: 2000, provider: "ocr",
+      messages: [{ role: "user", content: [{ type: "image_url", image_url: { url: dataUrl } }, { type: "text", text: prompt }] }] })
+  });
+  if (!res.ok) throw new Error("ocr " + res.status);
+  const d = await res.json();
+  let text = (d.content?.map(c => c.text || "").join("") || "").replace(/```[a-z]*/g, "").trim();
+  if (!text || /^NONE\.?$/i.test(text) || !/[぀-ヿ一-鿿]/.test(text)) return "";
+  return text.slice(0, 3000);
+}
+function ImageTextReader({ T, onText, guide }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const inputRef = useRef(null);
+  const pick = async (e) => {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = ""; // allow picking the same photo again
+    if (!file) return;
+    setBusy(true); setError("");
+    try {
+      const text = await extractJapaneseFromImage(file);
+      if (!text) setError(T.imgReadNone || "Couldn't find Japanese text in that photo. Try a clearer, closer photo.");
+      else onText(text);
+    } catch { setError(T.imgReadFail || "Couldn't read the photo. Please try again."); }
+    setBusy(false);
+  };
+  return (
+    <div style={{ marginBottom:12 }}>
+      <input ref={inputRef} type="file" accept="image/*" onChange={pick} style={{ display:"none" }} />
+      <button data-guide={guide} onClick={() => !busy && inputRef.current && inputRef.current.click()} disabled={busy}
+        style={{ display:"flex", alignItems:"center", justifyContent:"center", gap:8, width:"100%", padding:"12px 12px", borderRadius:10, border:"1px solid rgba(6,182,212,0.35)", background:"rgba(6,182,212,0.1)", color:C.teal, fontSize:fz(14), fontWeight:700, cursor:busy?"wait":"pointer", opacity:busy?0.7:1 }}>
+        {busy ? `⏳ ${T.imgReading || "Reading the photo…"}` : `📷 ${T.imgReadBtn || "Read Japanese from a photo"}`}
+      </button>
+      <p style={{ color:"#64748b", fontSize:fz(11), lineHeight:1.6, margin:"6px 0 0" }}>{T.imgReadHint || "Take a photo or choose an image with Japanese writing (a book, sign, menu or screenshot)."}</p>
+      {error && <p style={{ color:"#f87171", fontSize:fz(12), margin:"6px 0 0" }}>{error}</p>}
+    </div>
+  );
+}
+
 function CopyingDown({ T, injected, onStage }) {
   const [raw, setRaw] = useState(() => { try { return localStorage.getItem(scopedKey(COPY_STORAGE_KEY)) || ""; } catch { return ""; } });
   const [error, setError] = useState("");
@@ -17360,6 +17934,7 @@ function CopyingDown({ T, injected, onStage }) {
         <p style={{ color:"#39ff14", fontSize:fz(12), lineHeight:1.7, marginBottom:12 }}>
           {T.copyDesc || "Paste a Japanese sentence and copy it one character at a time. Write each stroke with your finger or mouse — GAKU checks the stroke order and shape and shows you the correct way to write it."}
         </p>
+        <ImageTextReader T={T} guide="write-copy-photo" onText={(text) => { setRaw(text.replace(/\s+/g, " ").trim().slice(0, 600)); setError(""); }} />
         <label style={S.label}>{(T.copyLabel || "Text to copy").toUpperCase()}</label>
         <textarea data-guide="write-text" value={raw} onChange={e => { setRaw(e.target.value.slice(0, 600)); setError(""); }}
           placeholder={T.copyPlaceholder || "Paste Japanese text here (up to 30 characters are practiced at a time)…"} rows={4}
@@ -17670,6 +18245,7 @@ Respond ONLY with valid JSON, no markdown, no backticks:
           {T.writeQDesc || "Paste a writing question you found online (an essay prompt, a JLPT-style question, an email task…). Write your answer in Japanese and GAKU checks it against the question."}
         </p>
 
+        <ImageTextReader T={T} guide="write-question-photo" onText={(text) => { setQuestion(q => ((q.trim() ? q.trim() + "\n" : "") + text).slice(0, 3000)); setResult(null); }} />
         <label style={S.label}>{(T.writeQLabel || "THE QUESTION").toUpperCase()}</label>
         <textarea data-guide="write-question" value={question} onChange={e => { setQuestion(e.target.value.slice(0, 3000)); setResult(null); }}
           placeholder={T.writeQPlaceholder || "Paste the question here…"} rows={4}
@@ -17803,6 +18379,16 @@ function PronunciationListenAlong({ form, onLevelUp }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Text read from a photo becomes practice lines (one per line / sentence), just like heard lines.
+  const addPhotoLines = (text) => {
+    const lines = String(text).split(/\r?\n/)
+      .flatMap(l => l.split(/(?<=[。！？!?])/))
+      .map(l => l.trim())
+      .filter(l => /[぀-ヿ一-鿿]/.test(l));
+    if (!lines.length) return;
+    setHeardLines(prev => [...prev, ...lines.map(t => ({ id:`${Date.now()}_${Math.random().toString(36).slice(2,7)}`, text: t }))]);
+  };
+
   const handleClear = () => {
     if (listening) toggleListening();
     if (tab.active) tab.stop();
@@ -17827,6 +18413,9 @@ function PronunciationListenAlong({ form, onLevelUp }) {
             {interimText || (T.convListening || "Listening…")}
           </p>
         )}
+        <div style={{ marginTop:12 }}>
+          <ImageTextReader T={T} guide="pron-photo" onText={addPhotoLines} />
+        </div>
       </div>
 
       {heardLines.length > 0 && (
@@ -18176,6 +18765,13 @@ function applyChecks(schedule, snap) {
   Object.keys(schedule || {}).forEach(d => { o[d] = (schedule[d] || []).map((t, i) => ({ ...t, done: !!(snap && snap[d] && snap[d][i]) })); });
   return o;
 }
+// Check marks for the weekly interview videos (job-goal students), kept per week and separately from
+// the saved study guide, which these videos never modify.
+const JOB_CHECKS_KEY = "gaku_job_video_checks";
+function loadJobChecks() {
+  try { const v = JSON.parse(localStorage.getItem(scopedKey(JOB_CHECKS_KEY)) || "{}"); return v && typeof v === "object" ? v : {}; } catch { return {}; }
+}
+function saveJobChecks(map) { try { localStorage.setItem(scopedKey(JOB_CHECKS_KEY), JSON.stringify(map)); } catch {} }
 function setStudyGuideSchedule(schedule) {
   const saved = loadSavedStudyGuide();
   saveStudyGuide({ schedule, weekTheme: (saved && saved.weekTheme) || "" });
@@ -19236,47 +19832,64 @@ const QUICK_JLPT_OPTIONS = [
   ["Advanced", "levelAdvanced", "~N2"],
   ["Mastery", "levelMastery", "~N1"],
 ];
+// The video title in the student's UI language, shown under the Japanese original.
+function JobTitleTranslation({ lang, n }) {
+  const text = jobTitleTranslation(lang || "English", n);
+  if (!text) return null;
+  return <span style={{ display:"block", marginTop:4, color:"#94a3b8", fontSize:fz(11), fontWeight:400, lineHeight:1.5 }}>{text}</span>;
+}
+
+function JobNote({ text }) {
+  return (
+    <div role="note" style={{ marginTop:10, background:"rgba(245,158,11,0.1)", border:`1px solid ${C.amber}`, borderRadius:10, padding:"11px 14px" }}>
+      <p style={{ color:C.amber, fontSize:fz(12), fontWeight:700, margin:0, lineHeight:1.6 }}>⚠️ {text}</p>
+    </div>
+  );
+}
+
 function QuickStartForm({ onSubmit, initialJlpt, initialForm, onLoginClick, guestMode, submitBusy, submitErr }) {
-  // No preferredLang choice has happened yet at this point in onboarding (that question
-  // lives in CompleteProfileScreen, step 2), so guess a starting UI language from the
-  // browser instead of defaulting every new visitor to English.
-  const [quickLang] = useState(() => detectBrowserLanguage());
+  // The FIRST step asks for the language. Until the student picks, start from a guess based on the
+  // browser (pre-highlighted on the language step). The moment a language is tapped, `T` below is
+  // recomputed from quickLang, so every following page is already in that language.
+  const [quickLang, setQuickLang] = useState(() => initialForm?.preferredLang || detectBrowserLanguage());
   const T = useUITranslations(quickLang);
   const [step, setStep] = useState(0);
   const [name, setName] = useState(initialForm?.name || "");
   const [email, setEmail] = useState(initialForm?.email || "");
+  // Name / email are asked on ONE page. If they were already entered earlier (account creation,
+  // a link from the level check, ...) they are shown as plain text with a "Change" button next to
+  // each; if not known yet, the field starts as an input.
+  const [editName, setEditName] = useState(!(initialForm?.name || "").trim());
+  const [editEmail, setEditEmail] = useState(!(initialForm?.email || "").trim());
   const [goal, setGoal] = useState(initialForm?.goal?.length ? initialForm.goal : []);
   const [customGoal, setCustomGoal] = useState(initialForm?.customGoal || "");
   const [jlpt, setJlpt] = useState(toEstimationLevel(initialJlpt) || initialForm?.jlpt || "");
   const [err, setErr] = useState("");
   const isOther = goal.includes("Other");
+  const emailLooksValid = /^\S+@\S+\.\S+$/.test(email.trim());
   const steps = [
-    { key: "name", label: T.quickNameQuestion, valid: !!name.trim() },
-    { key: "email", label: T.quickEmailQuestion, valid: !!email.trim() },
+    { key: "preferredLang", label: "Your Language", valid: !!quickLang },
+    { key: "account", label: guestMode ? T.quickNameQuestion : T.quickConfirmTitle, valid: !!name.trim() && (guestMode || emailLooksValid) },
     { key: "goal", label: T.quickGoalQuestion, valid: goal.length > 0 && (isOther ? customGoal.trim() : true) },
     { key: "jlpt", label: T.quickLevelQuestion, valid: !!jlpt },
-  // Store apps start as a guest: no email is asked for (registering is optional, later).
-  ].filter(s => !(guestMode && s.key === "email"));
+  ];
   const total = steps.length;
   const current = steps[step];
   const toggleGoal = (g) => setGoal(gs => gs.includes(g) ? gs.filter(x=>x!==g) : [...gs, g]);
   const goBack = () => { if (step > 0) { setErr(""); setStep(s => s - 1); } };
-  const goNext = (overrideJlpt) => {
+  const submitQuick = (jlptVal) => {
     if (submitBusy) return;
-    const jlptVal = overrideJlpt ?? jlpt;
-    if (step === total - 1) {
-      if (!jlptVal) { setErr(T.fillRequired); return; }
-      const displayGoal = goal.map(g => g === "Other" ? customGoal : g).join(", ");
-      // detectBrowserLanguage() (not the QUICK_DEFAULTS placeholder) becomes the account's
-      // starting preferredLang, so the rest of the app opens in the guessed language too —
-      // the student can still change it explicitly in CompleteProfileScreen step 2.
-      onSubmit({ name: name.trim(), email: guestMode ? "" : email.trim(), jlpt: jlptVal, goal, customGoal, displayGoal, ...QUICK_DEFAULTS, preferredLang: quickLang, profileComplete: false });
-      return;
-    }
+    if (!jlptVal) { setErr(T.fillRequired); return; }
+    const displayGoal = goal.map(g => g === "Other" ? customGoal : g).join(", ");
+    onSubmit({ name: name.trim(), email: guestMode ? "" : email.trim(), jlpt: jlptVal, goal, customGoal, displayGoal, ...QUICK_DEFAULTS, preferredLang: quickLang, profileComplete: false });
+  };
+  const goNext = () => {
     if (!current.valid) { setErr(T.fillRequired); return; }
     setErr("");
     setStep(s => s + 1);
   };
+  const rowStyle = { display:"flex", alignItems:"center", gap:10, padding:"12px 14px", borderRadius:12, border:`1.5px solid ${C.border}`, background:C.card, marginBottom:12 };
+  const changeBtn = { flex:"0 0 auto", padding:"6px 14px", borderRadius:8, border:`1px solid ${C.border}`, background:"transparent", color:C.purpleLight, fontSize:fz(12), fontWeight:700, cursor:"pointer" };
   return (
     <div style={{ ...S.page, display:"flex", alignItems:"center", justifyContent:"center", padding:"40px 16px 60px" }}>
       <div style={{ width:"100%", maxWidth:440 }}>
@@ -19294,11 +19907,37 @@ function QuickStartForm({ onSubmit, initialJlpt, initialForm, onLoginClick, gues
         </div>
         <p style={{ color:C.purpleLight, fontSize:fz(11), fontWeight:700, letterSpacing:2, marginBottom:4 }}>STEP {step+1} OF {total}</p>
         <h1 style={{ fontSize:fz(22), fontWeight:900, margin:"0 0 20px", color:"#f1f5f9" }}>{current.label}</h1>
-        {current.key === "name" && (
-          <input autoFocus value={name} onChange={e=>setName(e.target.value)} placeholder={T.namePlaceholder} style={S.input} onKeyDown={e=>{ if (e.key === "Enter") goNext(); }} />
+        {current.key === "preferredLang" && (
+          <div style={{ display:"flex", flexDirection:"column", gap:8, maxHeight:"60vh", overflowY:"auto" }}>
+            {LANGUAGES.map(l => (
+              <button key={l} onClick={()=>{ setQuickLang(l); setErr(""); setStep(1); }} style={{ textAlign:"left", padding:"12px 16px", borderRadius:10, border:`1.5px solid ${quickLang===l?C.purpleLight:C.border}`, background:quickLang===l?"rgba(168,85,247,0.15)":C.card, color:quickLang===l?C.purpleLight:"#e2e8f0", fontSize:fz(13), fontWeight:600, cursor:"pointer" }}>{l}</button>
+            ))}
+          </div>
         )}
-        {current.key === "email" && (
-          <input autoFocus type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder={T.emailPlaceholder} style={S.input} onKeyDown={e=>{ if (e.key === "Enter") goNext(); }} />
+        {current.key === "account" && (
+          <>
+            <p style={{ color:"#94a3b8", fontSize:fz(11), fontWeight:700, letterSpacing:1, margin:"0 0 6px" }}>{T.yourName}</p>
+            {editName ? (
+              <input autoFocus value={name} onChange={e=>setName(e.target.value)} placeholder={T.namePlaceholder} style={{ ...S.input, marginBottom:12 }} />
+            ) : (
+              <div style={rowStyle}>
+                <span style={{ flex:1, minWidth:0, color:"#f1f5f9", fontSize:fz(15), fontWeight:600, wordBreak:"break-all" }}>{name}</span>
+                <button onClick={()=>setEditName(true)} style={changeBtn}>{T.quickChange}</button>
+              </div>
+            )}
+            {/* Store apps start as a guest: no email is asked for (registering is optional, later). */}
+            {!guestMode && <>
+            <p style={{ color:"#94a3b8", fontSize:fz(11), fontWeight:700, letterSpacing:1, margin:"0 0 6px" }}>{T.email}</p>
+            {editEmail ? (
+              <input autoFocus={!editName} type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder={T.emailPlaceholder} style={{ ...S.input, marginBottom:12 }} onKeyDown={e=>{ if (e.key === "Enter") goNext(); }} />
+            ) : (
+              <div style={rowStyle}>
+                <span style={{ flex:1, minWidth:0, color:"#f1f5f9", fontSize:fz(15), fontWeight:600, wordBreak:"break-all" }}>{email}</span>
+                <button onClick={()=>setEditEmail(true)} style={changeBtn}>{T.quickChange}</button>
+              </div>
+            )}
+            </>}
+          </>
         )}
         {current.key === "goal" && (
           <>
@@ -19312,12 +19951,13 @@ function QuickStartForm({ onSubmit, initialJlpt, initialForm, onLoginClick, gues
             {isOther && (
               <input value={customGoal} onChange={e=>setCustomGoal(e.target.value)} placeholder={T.customGoalPlaceholder} style={{ ...S.input, marginTop:10 }} />
             )}
+            {isJobGoal(goal) && <JobNote text={T.jobN2Note} />}
           </>
         )}
         {current.key === "jlpt" && (
           <div style={{ display:"flex", flexDirection:"column", gap:8 }}>
             {QUICK_JLPT_OPTIONS.map(([val,levelKey,approx]) => (
-              <button key={val} onClick={()=>{ setJlpt(val); goNext(val); }} style={{ textAlign:"left", padding:"12px 16px", borderRadius:10, border:`1.5px solid ${jlpt===val?C.purpleLight:C.border}`, background:jlpt===val?"rgba(168,85,247,0.15)":C.card, color:jlpt===val?C.purpleLight:"#e2e8f0", fontSize:fz(13), fontWeight:600, cursor:"pointer" }}>
+              <button key={val} onClick={()=>{ setJlpt(val); setErr(""); submitQuick(val); }} style={{ textAlign:"left", padding:"12px 16px", borderRadius:10, border:`1.5px solid ${jlpt===val?C.purpleLight:C.border}`, background:jlpt===val?"rgba(168,85,247,0.15)":C.card, color:jlpt===val?C.purpleLight:"#e2e8f0", fontSize:fz(13), fontWeight:600, cursor:"pointer" }}>
                 {T[levelKey]} {approx ? `(${approx})` : T.quickNoJlptHint}
               </button>
             ))}
@@ -19329,7 +19969,10 @@ function QuickStartForm({ onSubmit, initialJlpt, initialForm, onLoginClick, gues
           {step > 0 && (
             <button onClick={goBack} style={{ ...S.btn, flex:"0 0 auto", padding:"12px 18px", background:"transparent", border:`1px solid ${C.border}`, color:"#94a3b8" }}>{T.back}</button>
           )}
-          {current.key !== "jlpt" && (
+          {current.key === "account" && (
+            <button onClick={()=>goNext()} style={{ ...S.btn, flex:1, background:`linear-gradient(135deg,${C.purple},#9333ea)`, color:"#fff" }}>{guestMode ? T.next : T.quickUseNameEmail}</button>
+          )}
+          {current.key === "goal" && (
             <button onClick={()=>goNext()} style={{ ...S.btn, flex:1, background:`linear-gradient(135deg,${C.purple},#9333ea)`, color:"#fff" }}>{T.next}</button>
           )}
         </div>
@@ -19359,7 +20002,6 @@ function CompleteProfileScreen({ initialForm, onFinish, onSkip }) {
   const toggleSkill = (s) => setSkills(sk => sk.includes(s) ? sk.filter(x=>x!==s) : [...sk, s]);
   const steps = [
     { key:"country", label:T.completeCountryQuestion, valid: !!country.trim() },
-    { key:"preferredLang", label:T.completeLangQuestion, valid: !!preferredLang },
     { key:"timeline", label:T.whenAchieve, valid: !!timeline },
     { key:"hoursPerDay", label:T.studyTimePerDay, valid: !!hoursPerDay },
     { key:"daysPerWeek", label:T.daysPerWeek, valid: !!daysPerWeek },
@@ -19424,6 +20066,7 @@ function CompleteProfileScreen({ initialForm, onFinish, onSkip }) {
             ))}
           </div>
         )}
+        {current.key === "skills" && needsJobSpeakingSkill(initialForm?.goal, skills) && <JobNote text={T.jobSkillsWarning} />}
         {err && <p style={{ color:C.red, fontSize:fz(12), margin:"12px 0 0" }}>{err}</p>}
         <div style={{ display:"flex", gap:10, marginTop:22 }}>
           {step > 0 && (
@@ -19590,6 +20233,7 @@ function FormScreen({ onSubmit, onBack, onCancel, initialJlpt, initialForm, onLo
                 <input value={form.customGoal} onChange={e=>set("customGoal",e.target.value)} placeholder={T.customGoalPlaceholder} style={S.input}/>
               </div>
             )}
+            {isJobGoal(form.goal) && <JobNote text={T.jobN2Note} />}
           </div>
 
           <div>
@@ -19652,6 +20296,7 @@ function FormScreen({ onSubmit, onBack, onCancel, initialJlpt, initialForm, onLo
                 </button>
               ))}
             </div>
+            {needsJobSpeakingSkill(form.goal, form.skills) && <JobNote text={T.jobSkillsWarning} />}
             {(form.skills.includes("onlyHiragana") || form.skills.includes("onlyKatakana") || form.jlpt === "Beginner") && (
               <div style={{ marginTop:10, background:"rgba(6,182,212,0.06)", border:`1px solid rgba(6,182,212,0.2)`, borderRadius:10, padding:"12px 14px" }}>
                 <p style={{ color:C.teal, fontSize:fz(12), fontWeight:700, margin:"0 0 4px" }}>{T.kanaResourcesTitle}</p>
@@ -19833,106 +20478,35 @@ function LevelUpOffer({ T, currentLevel, onConfirm, onDismiss }) {
 }
 
 // ─── DASHBOARD ──────────────────────────────────────────────────────────────────
-// ─── TUTORIAL (guided tour of the main GAKU Master tabs) ───────────────────────
-// Steps: 0 = welcome modal, 1..TUTORIAL_STEPS.length = one per entry below (the
-// student must actually tap into the real tab — and, for a Resources sub-step,
-// the real sub-tab — to unlock its explanation and the "Next" button; this is
-// intentional so they *use* each feature, not just read about it),
-// TUTORIAL_STEPS.length+1 = completion modal. The 3 Resources sub-features
-// (Create From Content, Conversation Practice, Pronunciation Practice) each
-// get their own step since they're easy to miss otherwise and are some of the
-// most valuable features to show off.
-const TUTORIAL_STEPS = [
-  { tab: "schedule" },
-  // Extra steps on the same tab: they carry their own title/description keys (descKey/labelKey)
-  // because the "tab:subTab" lookup below can only hold one description per tab.
-  { tab: "schedule", labelKey: "tutModesTitle", descKey: "tutorialModesDesc" },
-  { tab: "schedule", labelKey: "tutGuideTitle", descKey: "tutorialGuideDesc" },
-  { tab: "vocabulary" },
-  { tab: "vocabulary", labelKey: "tutLibraryTitle", descKey: "tutorialLibraryDesc" },
-  { tab: "resources", subTab: "links" },
-  { tab: "resources", subTab: "reading" },
-  { tab: "resources", subTab: "content" },
-  { tab: "resources", subTab: "conversation" },
-  { tab: "resources", subTab: "pronunciation" },
-  { tab: "resources", subTab: "writing" },
-  { tab: "milestones" },
-  { tab: "milestones", labelKey: "tutProgressTitle", descKey: "tutorialProgressDesc" },
+// ─── FIRST GOAL PICKER (replaces the old guided Tutorial) ───────────────────────
+// Shown once to a new account: a single question — "what do you want to do most?" — listing the
+// main features. Tapping one jumps straight to that page (each page has its own "?" help).
+const FIRST_GOALS = [
+  { id:"writing",       icon:"✍️", labelKey:"writeTitle", tab:"resources",  sub:"writing" },
+  { id:"reading",       icon:"📖", labelKey:"readTitle",  tab:"resources",  sub:"reading" },
+  { id:"vocabulary",    icon:"",   labelKey:"tabVocabulary", tab:"vocabulary" },
+  { id:"conversation",  icon:"🎙️", labelKey:"convTitle",  tab:"resources",  sub:"conversation" },
+  { id:"pronunciation", icon:"🗣️", labelKey:"pronTitle",  tab:"resources",  sub:"pronunciation" },
+  { id:"content",       icon:"",   labelKey:"tabPractice", tab:"resources", sub:"content" },
+  { id:"schedule",      icon:"",   labelKey:"tabSchedule", tab:"schedule" },
 ];
-const TUTORIAL_DESC_KEYS = {
-  "schedule:": "tutorialScheduleDesc",
-  "vocabulary:": "tutorialVocabularyDesc",
-  "resources:links": "tutorialResourcesDesc",
-  "resources:reading": "tutorialReadingDesc",
-  "resources:content": "tutorialContentDesc",
-  "resources:conversation": "tutorialConversationDesc",
-  "resources:pronunciation": "tutorialPronunciationDesc",
-  "resources:writing": "tutorialWritingDesc",
-  "milestones:": "tutorialMilestonesDesc",
-};
-
-function TutorialOverlay({ T, step, tab, resourceSubTab, tabsMeta, resourceSubTabsMeta, onStart, onSkip, onAdvance, onFinish }) {
-  if (step === 0) {
-    return (
-      <div style={{ position:"fixed", inset:0, background:"rgba(0,0,0,0.75)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1000, padding:16 }}>
-        <div style={{ ...S.card, width:"100%", maxWidth:400, textAlign:"center" }}>
-          <div style={{ fontSize:fz(40), marginBottom:10 }}>🎓</div>
-          <p style={{ color:"#f1f5f9", fontSize:fz(16), fontWeight:800, margin:"0 0 10px" }}>{T.tutorialWelcomeTitle}</p>
-          <p style={{ color:"#94a3b8", fontSize:fz(13), lineHeight:1.6, margin:"0 0 20px" }}>{T.tutorialWelcomeDesc}</p>
-          <div style={{ display:"flex", gap:10, justifyContent:"center" }}>
-            <button onClick={onStart} style={{ ...S.btn, background:`linear-gradient(135deg,${C.purple},#9333ea)`, color:"#fff" }}>{T.tutorialStartBtn}</button>
-            <button onClick={onSkip} style={{ ...S.btn, background:"transparent", border:`1px solid ${C.border}`, color:"#64748b" }}>{T.tutorialSkipBtn}</button>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (step >= 1 && step <= TUTORIAL_STEPS.length) {
-    const target = TUTORIAL_STEPS[step - 1];
-    const reached = tab === target.tab && (!target.subTab || resourceSubTab === target.subTab);
-    const targetLabel = target.labelKey && T[target.labelKey] ? T[target.labelKey] : target.subTab
-      ? (resourceSubTabsMeta.find(st => st.id === target.subTab)?.label || target.subTab)
-      : (tabsMeta.find(t => t.id === target.tab)?.label || target.tab);
-    const descKey = target.descKey || TUTORIAL_DESC_KEYS[`${target.tab}:${target.subTab || ""}`];
-    const stepOfText = (T.tutorialStepOf || "Step {current} of {total}")
-      .replace("{current}", String(step)).replace("{total}", String(TUTORIAL_STEPS.length));
-    return (
-      <div style={{ position:"fixed", left:16, right:16, bottom:16, maxWidth:480, margin:"0 auto", zIndex:150, background:"#0f172a", border:`1.5px solid ${C.purpleLight}`, borderRadius:16, padding:"16px 18px", boxShadow:"0 8px 30px rgba(0,0,0,0.5)" }}>
-        <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:8 }}>
-          <p style={{ color:C.purpleLight, fontSize:fz(10), fontWeight:800, letterSpacing:1, margin:0 }}>{stepOfText}</p>
-          <button onClick={onSkip} style={{ background:"none", border:"none", color:"#475569", fontSize:fz(11), cursor:"pointer", fontWeight:700, padding:0 }}>{T.tutorialSkipBtn}</button>
-        </div>
-        <p style={{ color:"#f1f5f9", fontSize:fz(14), fontWeight:800, margin:"0 0 6px" }}>{targetLabel}</p>
-        {reached ? (
-          <>
-            <p style={{ color:"#94a3b8", fontSize:fz(13), lineHeight:1.6, margin:"0 0 14px" }}>{T[descKey]}</p>
-            <button onClick={onAdvance} style={{ ...S.btn, width:"100%", background:`linear-gradient(135deg,${C.purple},#9333ea)`, color:"#fff" }}>
-              {step === TUTORIAL_STEPS.length ? T.tutorialCompleteBtn : T.tutorialNextBtn}
+function FirstGoalPicker({ T, onPick, onLater }) {
+  return (
+    <div style={{ position:"fixed", inset:0, background:"rgba(0,0,0,0.75)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1000, padding:16 }}>
+      <div style={{ ...S.card, background:"#0f172a", width:"100%", maxWidth:420, maxHeight:"92vh", overflowY:"auto" }}>
+        <p style={{ color:"#f1f5f9", fontSize:fz(17), fontWeight:800, margin:"0 0 8px", textAlign:"center" }}>{T.firstGoalTitle || "What do you want to do most?"}</p>
+        <p style={{ color:"#94a3b8", fontSize:fz(13), lineHeight:1.6, margin:"0 0 14px", textAlign:"center" }}>{T.firstGoalDesc || "Tap one and we'll take you there right away. You can try the others anytime."}</p>
+        <div style={{ display:"flex", flexDirection:"column", gap:8, marginBottom:12 }}>
+          {FIRST_GOALS.map(g => (
+            <button key={g.id} onClick={() => onPick(g)} style={{ padding:"13px 14px", borderRadius:12, cursor:"pointer", textAlign:"left", border:`1.5px solid ${C.border}`, background:C.card, color:"#e2e8f0", fontSize:fz(14), fontWeight:700 }}>
+              {g.icon ? g.icon + " " : ""}{T[g.labelKey]}
             </button>
-          </>
-        ) : (
-          <p style={{ color:C.purpleLight, fontSize:fz(13), fontWeight:700, margin:0 }}>{T.tutorialClickPrompt}</p>
-        )}
-      </div>
-    );
-  }
-
-  if (step === TUTORIAL_STEPS.length + 1) {
-    return (
-      <div style={{ position:"fixed", inset:0, background:"rgba(0,0,0,0.75)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1000, padding:16 }}>
-        <div style={{ ...S.card, width:"100%", maxWidth:400, textAlign:"center" }}>
-          <div style={{ fontSize:fz(40), marginBottom:10 }}>🎉</div>
-          <p style={{ color:"#f1f5f9", fontSize:fz(16), fontWeight:800, margin:"0 0 10px" }}>{T.tutorialCompleteTitle}</p>
-          <p style={{ color:"#94a3b8", fontSize:fz(13), lineHeight:1.6, margin:"0 0 16px" }}>{T.tutorialCompleteDesc}</p>
-          <p style={{ color:C.purpleLight, fontSize:fz(12), fontWeight:700, margin:"0 0 20px", padding:"10px 12px", background:"rgba(168,85,247,0.1)", border:`1px solid rgba(168,85,247,0.3)`, borderRadius:10 }}>{T.tutorialReaderCta}</p>
-          <button onClick={onFinish} style={{ ...S.btn, width:"100%", background:`linear-gradient(135deg,${C.purple},#9333ea)`, color:"#fff" }}>{T.tutorialCompleteBtn}</button>
+          ))}
         </div>
+        <button onClick={onLater} style={{ ...S.btn, width:"100%", background:"none", border:"none", color:"#64748b" }}>{T.firstGoalLater || "I'll look around myself"}</button>
       </div>
-    );
-  }
-
-  return null;
+    </div>
+  );
 }
 
 // ─── READING (Resources → 📖 Reading) ────────────────────────────────────────────
@@ -20612,7 +21186,301 @@ function TextSizeButtons() {
   );
 }
 
-function Dashboard({ form, onEdit, onLevelUp, onSetWeek, onLogout, onDeleteAccount, deleteAccountBusy, userId, streakDays, daysUntilTrialEnds, tutorialGraceDaysLeft, isTrialAccount, isGakuStudent, onCompleteProfile, readerInstalled, isGuest, onUpgrade, onShowPlans }) {
+// Official Students only: their own upcoming lessons and the cancel / reschedule form.
+// [schedule, cancel/reschedule, none, loading, japan time, your time, min, close, error]
+const MY_LESSON_TEXT = {
+ "English": [
+  "My Lessons",
+  "Lesson Cancel",
+  "No upcoming lessons.",
+  "Loading…",
+  "Japan time",
+  "Your time",
+  "min",
+  "Close",
+  "Could not load your lessons. Please try again."
+ ],
+ "Spanish": [
+  "Mis clases",
+  "Cancelar clase",
+  "No hay clases próximas.",
+  "Cargando…",
+  "Hora de Japón",
+  "Tu hora",
+  "min",
+  "Cerrar",
+  "No se pudieron cargar tus clases. Inténtalo de nuevo."
+ ],
+ "French": [
+  "Mes cours",
+  "Annulation de cours",
+  "Aucun cours à venir.",
+  "Chargement…",
+  "Heure du Japon",
+  "Votre heure",
+  "min",
+  "Fermer",
+  "Impossible de charger vos cours. Réessayez."
+ ],
+ "German": [
+  "Meine Stunden",
+  "Stunde absagen",
+  "Keine anstehenden Stunden.",
+  "Wird geladen…",
+  "Japanische Zeit",
+  "Deine Zeit",
+  "Min.",
+  "Schließen",
+  "Deine Stunden konnten nicht geladen werden. Bitte versuche es erneut."
+ ],
+ "Portuguese": [
+  "Minhas aulas",
+  "Cancelar aula",
+  "Nenhuma aula agendada.",
+  "Carregando…",
+  "Horário do Japão",
+  "Seu horário",
+  "min",
+  "Fechar",
+  "Não foi possível carregar suas aulas. Tente novamente."
+ ],
+ "Italian": [
+  "Le mie lezioni",
+  "Annulla lezione",
+  "Nessuna lezione in programma.",
+  "Caricamento…",
+  "Ora del Giappone",
+  "La tua ora",
+  "min",
+  "Chiudi",
+  "Impossibile caricare le lezioni. Riprova."
+ ],
+ "Russian": [
+  "Мои уроки",
+  "Отменить / Перенести",
+  "Нет предстоящих уроков.",
+  "Загрузка…",
+  "Японское время",
+  "Ваше время",
+  "мин",
+  "Закрыть",
+  "Не удалось загрузить уроки. Попробуйте ещё раз."
+ ],
+ "Chinese (Simplified)": [
+  "我的课程",
+  "取消课程",
+  "暂无即将开始的课程。",
+  "加载中…",
+  "日本时间",
+  "你的当地时间",
+  "分钟",
+  "关闭",
+  "无法加载课程，请重试。"
+ ],
+ "Chinese (Traditional)": [
+  "我的課程",
+  "取消課程",
+  "目前沒有即將開始的課程。",
+  "載入中…",
+  "日本時間",
+  "你的當地時間",
+  "分鐘",
+  "關閉",
+  "無法載入課程，請再試一次。"
+ ],
+ "Korean": [
+  "내 수업",
+  "수업 취소",
+  "예정된 수업이 없습니다.",
+  "불러오는 중…",
+  "일본 시간",
+  "내 현지 시간",
+  "분",
+  "닫기",
+  "수업을 불러오지 못했습니다. 다시 시도해 주세요."
+ ],
+ "Arabic": [
+  "دروسي",
+  "إلغاء / تغيير الموعد",
+  "لا توجد دروس قادمة.",
+  "جارٍ التحميل…",
+  "بتوقيت اليابان",
+  "بتوقيتك",
+  "دقيقة",
+  "إغلاق",
+  "تعذّر تحميل دروسك. حاول مرة أخرى."
+ ],
+ "Hindi": [
+  "मेरी कक्षाएँ",
+  "कक्षा रद्द करें",
+  "कोई आगामी कक्षा नहीं है।",
+  "लोड हो रहा है…",
+  "जापान समय",
+  "आपका समय",
+  "मिनट",
+  "बंद करें",
+  "कक्षाएँ लोड नहीं हो सकीं। फिर कोशिश करें।"
+ ],
+ "Vietnamese": [
+  "Lịch học của tôi",
+  "Hủy buổi học",
+  "Không có buổi học sắp tới.",
+  "Đang tải…",
+  "Giờ Nhật Bản",
+  "Giờ của bạn",
+  "phút",
+  "Đóng",
+  "Không tải được lịch học. Vui lòng thử lại."
+ ],
+ "Thai": [
+  "ตารางเรียนของฉัน",
+  "ยกเลิกคลาส",
+  "ไม่มีคลาสที่กำลังจะมาถึง",
+  "กำลังโหลด…",
+  "เวลาญี่ปุ่น",
+  "เวลาของคุณ",
+  "นาที",
+  "ปิด",
+  "โหลดตารางเรียนไม่ได้ กรุณาลองอีกครั้ง"
+ ],
+ "Indonesian": [
+  "Jadwal Les Saya",
+  "Batal les",
+  "Tidak ada les mendatang.",
+  "Memuat…",
+  "Waktu Jepang",
+  "Waktu Anda",
+  "menit",
+  "Tutup",
+  "Gagal memuat jadwal. Silakan coba lagi."
+ ],
+ "Turkish": [
+  "Derslerim",
+  "Ders iptali",
+  "Yaklaşan ders yok.",
+  "Yükleniyor…",
+  "Japonya saati",
+  "Sizin saatiniz",
+  "dk",
+  "Kapat",
+  "Dersler yüklenemedi. Lütfen tekrar deneyin."
+ ],
+ "Japanese": [
+  "レッスン予定",
+  "レッスンキャンセル",
+  "今後の予約はありません。",
+  "読み込み中…",
+  "日本時間",
+  "現地時間",
+  "分",
+  "閉じる",
+  "予定を読み込めませんでした。もう一度お試しください。"
+ ],
+ "Malay": [
+  "Jadual Kelas Saya",
+  "Batal kelas",
+  "Tiada kelas akan datang.",
+  "Memuatkan…",
+  "Waktu Jepun",
+  "Waktu anda",
+  "minit",
+  "Tutup",
+  "Jadual tidak dapat dimuatkan. Sila cuba lagi."
+ ],
+ "Nepali": [
+  "मेरा कक्षाहरू",
+  "कक्षा रद्द",
+  "आगामी कक्षा छैन।",
+  "लोड हुँदैछ…",
+  "जापान समय",
+  "तपाईंको समय",
+  "मिनेट",
+  "बन्द गर्नुहोस्",
+  "कक्षाहरू लोड हुन सकेनन्। फेरि प्रयास गर्नुहोस्।"
+ ],
+ "Filipino": [
+  "Mga Lesson Ko",
+  "Kanselahin ang leksyon",
+  "Walang paparating na lesson.",
+  "Naglo-load…",
+  "Oras sa Japan",
+  "Oras mo",
+  "min",
+  "Isara",
+  "Hindi ma-load ang mga lesson. Pakisubukang muli."
+ ]
+};
+const CANCEL_FORM_URL = "https://app.seitojapanese.online/cancel-reschedule.html";
+
+async function fetchMySchedule() {
+  const { data } = await supabase.auth.getSession();
+  const token = data?.session?.access_token;
+  if (!token) throw new Error("no session");
+  const r = await fetch("/api/schedule", {
+    method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+    body: JSON.stringify({ action: "my-schedule" }),
+  });
+  if (!r.ok) throw new Error("my-schedule " + r.status);
+  return r.json();
+}
+
+// In the store apps, "My Lessons" / "Lesson Cancel" are shown only to these accounts (Tan Zi Yi, Zhengxi).
+// On the web they stay visible to every Official Student, as before.
+const STORE_LESSON_MENU_EMAILS = ["tanziyi095@gmail.com", "zhengxiyeo@gmail.com"];
+
+function MyLessonMenu({ userId, lang }) {
+  const L = MY_LESSON_TEXT[lang] || MY_LESSON_TEXT["English"];
+  const [info, setInfo] = useState(null);
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const load = async () => {
+    setBusy(true); setFailed(false);
+    try { setInfo(await fetchMySchedule()); } catch { setFailed(true); }
+    setBusy(false);
+  };
+  useEffect(() => { if (userId) load(); }, [userId]);
+  if (!info?.official) return null;
+  // Store apps (Android/iOS): only the allow-listed accounts see these buttons (2026-12-06).
+  if (IS_STORE_APP && !STORE_LESSON_MENU_EMAILS.includes(String(info.email || "").trim().toLowerCase())) return null;
+  const formUrl = CANCEL_FORM_URL + "#email=" + encodeURIComponent(info.email || "");
+  const btn = { ...S.btn, padding:"8px 14px", background:"rgba(168,85,247,0.2)", color:C.purpleLight, border:`1px solid ${C.purpleLight}`, fontSize:fz(12), textDecoration:"none" };
+  const local = (l) => {
+    if (!info.timezone || info.timezone === "Asia/Tokyo") return null;
+    try {
+      const d = new Date(`${l.date}T${l.time.slice(0,5)}:00+09:00`);
+      return d.toLocaleString("en-US", { timeZone: info.timezone, weekday:"short", month:"short", day:"numeric", hour:"2-digit", minute:"2-digit", hour12:false });
+    } catch { return null; }
+  };
+  const day = (date) => new Date(date + "T00:00:00Z").toLocaleDateString("en-US", { timeZone:"UTC", weekday:"short", month:"short", day:"numeric", year:"numeric" });
+  return (
+    <>
+      <button onClick={()=>{ setOpen(true); load(); }} style={btn}>{"\u{1F4C5}"} {L[0]}</button>
+      <a href={formUrl} target="_blank" rel="noopener noreferrer" style={btn}>{"\u{1F501}"} {L[1]}</a>
+      {open && createPortal(
+        <div onClick={()=>setOpen(false)} style={{ position:"fixed", inset:0, background:"rgba(0,0,0,0.75)", zIndex:1000, overflowY:"auto", padding:"24px 14px" }}>
+          <div onClick={e=>e.stopPropagation()} style={{ maxWidth:480, margin:"0 auto", background:C.card, border:`1px solid ${C.border}`, borderRadius:16, padding:"22px 20px" }}>
+            <p style={{ color:"#f1f5f9", fontSize:fz(16), fontWeight:800, margin:"0 0 14px" }}>{"\u{1F4C5}"} {L[0]}</p>
+            {busy && <p style={{ color:"#94a3b8", fontSize:fz(13) }}>{L[3]}</p>}
+            {failed && <p style={{ color:"#f87171", fontSize:fz(13) }}>{L[8]}</p>}
+            {!busy && !failed && info.lessons.length === 0 && <p style={{ color:"#94a3b8", fontSize:fz(13) }}>{L[2]}</p>}
+            {!busy && !failed && info.lessons.map((l) => (
+              <div key={l.date + l.time} style={{ border:`1px solid ${C.border}`, borderRadius:10, padding:"10px 12px", marginBottom:8 }}>
+                <p style={{ color:"#f1f5f9", fontSize:fz(13), fontWeight:700, margin:0 }}>{day(l.date)} {l.time.slice(0,5)} ({L[4]}) · {l.durationMinutes} {L[6]}</p>
+                {local(l) && <p style={{ color:C.purpleLight, fontSize:fz(12), margin:"4px 0 0" }}>{L[5]}: {local(l)}</p>}
+              </div>
+            ))}
+            <div style={{ display:"flex", gap:8, flexWrap:"wrap", marginTop:14 }}>
+              <a href={formUrl} target="_blank" rel="noopener noreferrer" style={btn}>{"\u{1F501}"} {L[1]}</a>
+              <button onClick={()=>setOpen(false)} style={{ ...S.btn, padding:"8px 14px", background:"transparent", color:"#94a3b8", border:`1px solid ${C.border}`, fontSize:fz(12) }}>{L[7]}</button>
+            </div>
+          </div>
+        </div>, document.body)}
+    </>
+  );
+}
+
+function Dashboard({ form, onEdit, onLevelUp, onSetWeek, onLogout, onLogin, onDeleteAccount, deleteAccountBusy, userId, streakDays, daysUntilTrialEnds, tutorialGraceDaysLeft, isTrialAccount, isGakuStudent, onCompleteProfile, readerInstalled, isGuest, onUpgrade, onShowPlans }) {
   const [themeMode, setThemeMode] = useState(getSavedTheme);
   const T = useUITranslations(form?.preferredLang || "English");
   setAiConsentLang(form?.preferredLang || "English");
@@ -20682,11 +21550,9 @@ function Dashboard({ form, onEdit, onLevelUp, onSetWeek, onLogout, onDeleteAccou
   const [featurePickerInitial, setFeaturePickerInitial] = useState([]);
   const [tab, setTab] = useState(() => { const v = readVisibleFeatures(); return (v === null || v.includes("schedule")) ? "schedule" : "vocabulary"; });
   const [resourceSubTab, setResourceSubTab] = useState(() => { const v = readVisibleFeatures(); return (v === null || v.includes("links")) ? "links" : (RESOURCE_FEATURES.find(x => v.includes(x)) || "links"); });
-  // Tutorial (guided tour) — see TutorialOverlay above. Auto-launches once per
-  // account (localStorage flag, scoped like other per-student flags) unless
-  // already completed or skipped; always replayable via the header button.
-  const [tutorialActive, setTutorialActive] = useState(false);
-  const [tutorialStep, setTutorialStep] = useState(0);
+  // First-goal question (see FirstGoalPicker): shown once per account, unless the student already went
+  // through (or skipped) it — or the old Tutorial, which it replaced.
+  const [goalPickActive, setGoalPickActive] = useState(false);
   // Guided pointer (see GuideCoach): started by startGuide() from the "?" help / first-steps card.
   const [coachGuide, setCoachGuide] = useState(null);
   // Help -> pick a section: jump straight to that page, then start its guide there.
@@ -20982,42 +21848,41 @@ function Dashboard({ form, onEdit, onLevelUp, onSetWeek, onLogout, onDeleteAccou
     return () => { cancelled = true; };
   }, [form]);
 
-  // Auto-launch the Tutorial once per account, unless already completed/skipped.
+  // Ask the first-goal question once per account (never to anyone who already finished/skipped it or the old Tutorial).
   useEffect(() => {
     try {
-      if (localStorage.getItem(scopedKey("gaku_tutorial_done")) !== "1") {
-        setTutorialActive(true);
-        setTutorialStep(0);
-        logFunnel(userId, "tutorial_shown");
+      if (localStorage.getItem(scopedKey("gaku_tutorial_done")) !== "1" && localStorage.getItem(scopedKey("gaku_firstgoal_done")) !== "1") {
+        setGoalPickActive(true);
+        logFunnel(userId, "firstgoal_shown");
       }
     } catch {}
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const markTutorialDone = useCallback(() => {
-    try { localStorage.setItem(scopedKey("gaku_tutorial_done"), "1"); } catch {}
+  const markFirstGoalDone = useCallback(() => {
+    try { localStorage.setItem(scopedKey("gaku_firstgoal_done"), "1"); } catch {}
   }, []);
 
-  const handleTutorialSkip = useCallback(() => {
-    logFunnel(userId, "tutorial_skipped");
-    markTutorialDone();
-    setTutorialActive(false);
-  }, [markTutorialDone, userId]);
+  const handleFirstGoalLater = useCallback(() => {
+    logFunnel(userId, "firstgoal_later");
+    markFirstGoalDone();
+    setGoalPickActive(false);
+  }, [markFirstGoalDone, userId]);
 
-  const handleTutorialAdvance = useCallback(() => {
-    setTutorialStep(s => {
-      const next = s + 1;
-      if (next === TUTORIAL_STEPS.length + 1) markTutorialDone();
-      return next;
-    });
-  }, [markTutorialDone]);
-
-  const handleTutorialFinish = useCallback(() => {
-    logFunnel(userId, "tutorial_finished");
-    setTutorialActive(false);
-    setFeaturePickerInitial(visibleFeatures || []);
-    setShowFeaturePicker(true);
-  }, [visibleFeatures, userId]);
+  const handleFirstGoalPick = useCallback((g) => {
+    logFunnel(userId, "firstgoal_" + g.id);
+    markFirstGoalDone();
+    // If the student had hidden this feature earlier (Customize), bring it back so the jump works.
+    const feat = g.id === "vocabulary" ? null : (g.sub || g.id);
+    if (feat && visibleFeatures !== null && !visibleFeatures.includes(feat)) {
+      const list = OPTIONAL_FEATURES.filter(x => x === feat || visibleFeatures.includes(x));
+      setVisibleFeatures(list);
+      try { localStorage.setItem(scopedKey("gaku_visible_features"), JSON.stringify(list)); } catch {}
+    }
+    setTab(g.tab);
+    if (g.sub) setResourceSubTab(g.sub);
+    setGoalPickActive(false);
+  }, [markFirstGoalDone, userId, visibleFeatures]);
 
   const applyFeatureChoice = useCallback((list) => {
     setVisibleFeatures(list);
@@ -21049,6 +21914,18 @@ function Dashboard({ form, onEdit, onLevelUp, onSetWeek, onLogout, onDeleteAccou
     if (saveStudyGuideTaskDone(day, idx, nextDone) && userId) syncMigrationBridge(userId);
   }, [schedule, userId]);
 
+  const [jobChecks, setJobChecks] = useState(loadJobChecks);
+  useEffect(() => { setJobChecks(loadJobChecks()); }, [form, userId]);
+  const toggleJobVideo = (url) => {
+    const map = loadJobChecks();
+    const done = !map[currentWeek]?.[url];
+    if (done) logLearningEvent("task", true);
+    const next = { ...map, [currentWeek]: { ...map[currentWeek], [url]: done } };
+    saveJobChecks(next);
+    setJobChecks(next);
+    if (userId) syncMigrationBridge(userId);
+  };
+
   // The furthest week the student has reached = their "in progress" week. They can move between
   // Week 1 and that week at any time; every week keeps its own check marks.
   const reachedWeek = Math.max(form.maxWeekReached || 0, currentWeek);
@@ -21058,6 +21935,12 @@ function Dashboard({ form, onEdit, onLevelUp, onSetWeek, onLogout, onDeleteAccou
     map[currentWeek] = snapshotChecks(schedule);
     if (fresh) delete map[n];
     saveWeekChecks(map);
+    if (fresh) {
+      const job = loadJobChecks();
+      delete job[n];
+      saveJobChecks(job);
+      setJobChecks(job);
+    }
     const next = applyChecks(schedule, map[n]);
     setSchedule(next);
     setStudyGuideSchedule(next);
@@ -21079,14 +21962,16 @@ function Dashboard({ form, onEdit, onLevelUp, onSetWeek, onLogout, onDeleteAccou
   // (e.g. against a work calendar).
   const WEEKDAY_JA = ["月曜日(げつようび)","火曜日(かようび)","水曜日(すいようび)","木曜日(もくようび)","金曜日(きんようび)","土曜日(どようび)","日曜日(にちようび)"];
   const isTranslating = T._loading;
+  const jobGoal = isJobGoal(form.goal, form.displayGoal);
+  const jobWeekVideos = jobGoal ? jobVideosForWeek(schedule, WEEKDAY_EN, currentWeek) : {};
 
-  // A feature is shown when the student kept it (or never chose); the tutorial always shows everything.
-  const featureShown = (id) => tutorialActive || visibleFeatures === null || visibleFeatures.includes(id);
+  // A feature is shown when the student kept it (or never chose); the first-goal question lists everything.
+  const featureShown = (id) => goalPickActive || visibleFeatures === null || visibleFeatures.includes(id);
   const tabShown = (id) => id === "resources" ? RESOURCE_FEATURES.some(featureShown) : (OPTIONAL_FEATURES.includes(id) ? featureShown(id) : true);
   // Intensive mode: until today's quota is met only the schedule and practice (resources) tabs open.
   // Feedback and the Mode button always stay available as an escape hatch.
   const lockHome = tabShown("schedule") ? "schedule" : (tabShown("resources") ? "resources" : null);
-  const quotaLocked = isIntensive && !tutorialActive && !!lockHome && countEventsOnDay(loadLearningLog(), 0) < INTENSIVE_DAILY_GOAL;
+  const quotaLocked = isIntensive && !goalPickActive && !!lockHome && countEventsOnDay(loadLearningLog(), 0) < INTENSIVE_DAILY_GOAL;
   const LOCKABLE_TABS = ["milestones", "jlpt"]; // Vocabulary stays open: its use counts toward the quota
   // Coach (Intensive modes): only judges features the student keeps visible; the button jumps to the practice.
   const coachAllow = (a) => a === "vocab" || featureShown(a);
@@ -21098,7 +21983,7 @@ function Dashboard({ form, onEdit, onLevelUp, onSetWeek, onLogout, onDeleteAccou
       const f = RESOURCE_FEATURES.find(featureShown);
       if (f) setResourceSubTab(f);
     }
-  }, [visibleFeatures, tutorialActive, tab, resourceSubTab]);
+  }, [visibleFeatures, goalPickActive, tab, resourceSubTab]);
   const TABS = [
     { id:"schedule",   label: T.tabSchedule },
     { id:"vocabulary", label: T.tabVocabulary },
@@ -21108,7 +21993,7 @@ function Dashboard({ form, onEdit, onLevelUp, onSetWeek, onLogout, onDeleteAccou
     { id:"feedback",   label: T.tabFeedback || "💬 Feedback" },
   ];
   const RESOURCE_SUBTABS = [
-    { id:"links",    label: "🔗 " + (T.tabResources || "Resources") },
+    { id:"links",    label: "🔗 " + (T.tabResources || "Resources").replace(/^🔗\s*/, "") },
     { id:"reading",  label: "📖 " + (T.readTitle || "Reading") },
     { id:"content",  label: T.tabPractice || "✨ From Content" },
     { id:"conversation", label: "🎙️ " + (T.convTitle || "Listening & Conversation") },
@@ -21154,26 +22039,13 @@ function Dashboard({ form, onEdit, onLevelUp, onSetWeek, onLogout, onDeleteAccou
         </div>
       ); })()}
       {showFeaturePicker && <FeaturePicker key={featurePickerInitial.join(",")} T={T} initial={featurePickerInitial} onApply={applyFeatureChoice} />}
-      {!modeGuideSeen && !showIntensiveGuide && !showModePicker && !showFeaturePicker && !tutorialActive && (() => { try { return localStorage.getItem(scopedKey("gaku_tutorial_done")) === "1"; } catch { return false; } })() && !T._loading && T.modeGuideTitle && <ModeGuide T={T} onClose={closeModeGuide} />}
-      {(showIntensiveGuide || (isIntensive && !ivSeen && modeGuideSeen && !showModePicker && !showFeaturePicker && !tutorialActive && (() => { try { return localStorage.getItem(scopedKey("gaku_tutorial_done")) === "1"; } catch { return false; } })())) && !T._loading && <IntensiveGuide T={T} onClose={closeIntensiveGuide} />}
-      {showModePicker && !showFeaturePicker && !tutorialActive && <ModePicker T={T} trialEnded={effMode === "trial_ended"} onPick={pickStudyMode} />}
-      {coachGuide && !tutorialActive && <GuideCoach key={coachGuide} guide={coachGuide} lang={form?.preferredLang} tab={tab} sub={resourceSubTab} onClose={() => setCoachGuide(null)} />}
-      {tutorialActive && (
-        <TutorialOverlay
-          T={T}
-          step={tutorialStep}
-          tab={tab}
-          resourceSubTab={resourceSubTab}
-          tabsMeta={TABS}
-          resourceSubTabsMeta={RESOURCE_SUBTABS}
-          onStart={() => setTutorialStep(1)}
-          onSkip={handleTutorialSkip}
-          onAdvance={handleTutorialAdvance}
-          onFinish={handleTutorialFinish}
-        />
-      )}
+      {!modeGuideSeen && !showIntensiveGuide && !showModePicker && !showFeaturePicker && !goalPickActive && (() => { try { return localStorage.getItem(scopedKey("gaku_tutorial_done")) === "1"; } catch { return false; } })() && !T._loading && T.modeGuideTitle && <ModeGuide T={T} onClose={closeModeGuide} />}
+      {(showIntensiveGuide || (isIntensive && !ivSeen && modeGuideSeen && !showModePicker && !showFeaturePicker && !goalPickActive && (() => { try { return localStorage.getItem(scopedKey("gaku_tutorial_done")) === "1"; } catch { return false; } })())) && !T._loading && <IntensiveGuide T={T} onClose={closeIntensiveGuide} />}
+      {showModePicker && !showFeaturePicker && !goalPickActive && <ModePicker T={T} trialEnded={effMode === "trial_ended"} onPick={pickStudyMode} />}
+      {coachGuide && !goalPickActive && <GuideCoach key={coachGuide} guide={coachGuide} lang={form?.preferredLang} tab={tab} sub={resourceSubTab} onClose={() => setCoachGuide(null)} />}
+      {goalPickActive && <FirstGoalPicker T={T} onPick={handleFirstGoalPick} onLater={handleFirstGoalLater} />}
 
-      <div style={{ background:"rgba(10,15,30,0.95)", borderBottom:`1px solid ${C.border}`, padding:"calc(14px + env(safe-area-inset-top, 0px)) calc(20px + env(safe-area-inset-right, 0px)) 14px calc(20px + env(safe-area-inset-left, 0px))", position:"var(--gaku-header-pos, sticky)", top:0, zIndex:100 }}>
+      <div style={{ background:"rgba(10,15,30,0.95)", borderBottom:`1px solid ${C.border}`, padding:"calc(14px + env(safe-area-inset-top, 0px)) calc(20px + env(safe-area-inset-right, 0px)) 14px calc(20px + env(safe-area-inset-left, 0px))", position:(IS_STORE_APP && menuOpen) ? "relative" : "var(--gaku-header-pos, sticky)", top:0, zIndex:100 }}>
         <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", gap:12 }}>
         <div style={{ minWidth:0 }}>
           <p style={{ color:C.purpleLight, fontSize:fz(10), fontWeight:700, letterSpacing:2, margin:0 }}>{T.gakuSelfStudy}</p>
@@ -21190,6 +22062,7 @@ function Dashboard({ form, onEdit, onLevelUp, onSetWeek, onLogout, onDeleteAccou
         </div>
         {menuOpen && (
         <div id="gaku-top-menu" style={{ display:"flex", gap:8, flexWrap:"wrap", marginTop:12 }}>
+          <MyLessonMenu userId={userId} lang={form?.preferredLang} />
           <TextSizeButtons />
           <button onClick={()=>{ const next = themeMode === "light" ? "dark" : "light"; applyTheme(next); setThemeMode(next); }} aria-label={themeMode === "light" ? "Dark mode" : "Light mode"} title={themeMode === "light" ? "Dark mode" : "Light mode"} style={{ ...S.btn, padding:"8px 14px", background:C.card, color:"#94a3b8", border:`1px solid ${C.border}`, fontSize:fz(12) }}>{themeMode === "light" ? "\u{1F319}" : "\u2600\uFE0F"}</button>
           <button onClick={()=>setShowFounder(true)} style={{ ...S.btn, padding:"8px 14px", background:C.card, color:"#94a3b8", border:`1px solid ${C.border}`, fontSize:fz(12) }}>{"\u{1F464}"} {(FOUNDER_TEXT[form?.preferredLang] || FOUNDER_TEXT["English"])[0]}</button>
@@ -21216,6 +22089,11 @@ function Dashboard({ form, onEdit, onLevelUp, onSetWeek, onLogout, onDeleteAccou
           )}
           {isAiGateActive() && (
             <button onClick={openAiSettings} style={{ ...S.btn, padding:"8px 14px", background:C.card, color:"#94a3b8", border:`1px solid ${C.border}`, fontSize:fz(12) }}>{"\uD83D\uDD12"} {(AI_CONSENT_TEXT[form?.preferredLang] || AI_CONSENT_TEXT.English).button}</button>
+          )}
+          {!onLogout && onLogin && (
+            <button onClick={onLogin} style={{ ...S.btn, padding:"8px 14px", background:C.card, color:"#94a3b8", border:`1px solid ${C.border}`, fontSize:fz(12) }}>
+              {T.loginButton || "Log In"}
+            </button>
           )}
           {onDeleteAccount && (
             <button onClick={onDeleteAccount} disabled={deleteAccountBusy} style={{ ...S.btn, padding:"8px 14px", background:"rgba(248,113,113,0.08)", color:"#f87171", border:"1px solid rgba(248,113,113,0.3)", fontSize:fz(12), opacity:deleteAccountBusy?0.6:1 }}>
@@ -21354,23 +22232,21 @@ function Dashboard({ form, onEdit, onLevelUp, onSetWeek, onLogout, onDeleteAccou
           </div>
         )}
 
-        <div style={{ display:"flex", gap:6, marginBottom:16, overflowX:"auto", paddingBottom:4 }}>
+        <div style={{ display:"flex", flexWrap:"wrap", gap:6, marginBottom:16 }}>
           {TABS.filter(t => tabShown(t.id)).map(t => {
-            const tutorialTarget = (tutorialActive && tutorialStep>=1 && tutorialStep<=TUTORIAL_STEPS.length) ? TUTORIAL_STEPS[tutorialStep-1] : null;
-            const isTutorialTarget = tutorialTarget?.tab === t.id;
             return (
-              <button key={t.id} data-guide={"tab-"+t.id} onClick={()=>{ if (quotaLocked && LOCKABLE_TABS.includes(t.id)) { setTab(lockHome); return; } setTab(t.id); logFunnel(userId, "tab_" + t.id); }} style={{ padding:"8px 14px", borderRadius:20, border:`1.5px solid ${isTutorialTarget?C.purpleLight:(tab===t.id?C.purpleLight:C.border)}`, background:tab===t.id?"rgba(168,85,247,0.15)":C.card, color:tab===t.id?C.purpleLight:"#64748b", fontSize:fz(12), fontWeight:700, cursor:"pointer", whiteSpace:"nowrap", boxShadow:isTutorialTarget?"0 0 0 3px rgba(168,85,247,0.35)":"none", opacity:(quotaLocked && LOCKABLE_TABS.includes(t.id)) ? 0.45 : 1 }}>
+              <button key={t.id} data-guide={"tab-"+t.id} onClick={()=>{ if (quotaLocked && LOCKABLE_TABS.includes(t.id)) { setTab(lockHome); return; } setTab(t.id); logFunnel(userId, "tab_" + t.id); }} style={{ padding:"8px 14px", borderRadius:20, border:`1.5px solid ${tab===t.id?C.purpleLight:C.border}`, background:tab===t.id?"rgba(168,85,247,0.15)":C.card, color:tab===t.id?C.purpleLight:"#64748b", fontSize:fz(12), fontWeight:700, cursor:"pointer", whiteSpace:"nowrap", opacity:(quotaLocked && LOCKABLE_TABS.includes(t.id)) ? 0.45 : 1 }}>
                 {(quotaLocked && LOCKABLE_TABS.includes(t.id)) ? "🔒 " : ""}{t.label}
               </button>
             );
           })}
         </div>
 
-        {isIntensive && tab !== "schedule" && !tutorialActive && <CoachPanel compact T={T} allow={coachAllow} onGo={coachGo} />}
+        {isIntensive && tab !== "schedule" && !goalPickActive && <CoachPanel compact T={T} allow={coachAllow} onGo={coachGo} />}
 
         {tab==="schedule" && (
           <div>
-            {!tutorialActive && (
+            {!goalPickActive && (
               <FirstStepsChecklist
                 lang={form?.preferredLang}
                 userId={userId}
@@ -21382,11 +22258,11 @@ function Dashboard({ form, onEdit, onLevelUp, onSetWeek, onLogout, onDeleteAccou
                 onGoVocab={() => { setTab("vocabulary"); logFunnel(userId, "tab_vocabulary"); }}
               />
             )}
-            {isAndroidApp() && remindersPref === null && !tutorialActive && (
+            {isAndroidApp() && remindersPref === null && !goalPickActive && (
               <ReminderPromptCard lang={form?.preferredLang} onTurnOn={toggleReminders}
                 onNotNow={() => { lsSetScoped(DAILY_REMINDER_PREF, "off"); setRemindersPref("off"); }} />
             )}
-            <SectionHelp id="schedule" lang={form?.preferredLang} autoOpen={!tutorialActive}
+            <SectionHelp id="schedule" lang={form?.preferredLang} autoOpen={!goalPickActive}
               onAction={() => { try { window.dispatchEvent(new CustomEvent("gaku_open_mode_picker")); } catch {} }} />
             {(() => {
               const log = loadLearningLog();
@@ -21429,7 +22305,7 @@ function Dashboard({ form, onEdit, onLevelUp, onSetWeek, onLogout, onDeleteAccou
                 </div>
               );
             })()}
-            {!tutorialActive && !(quotaLocked && LOCKABLE_TABS.includes("milestones")) && <ProgressNudge T={T} onGo={() => setTab("milestones")} />}
+            {!goalPickActive && !(quotaLocked && LOCKABLE_TABS.includes("milestones")) && <ProgressNudge T={T} onGo={() => setTab("milestones")} />}
             {scheduleCheck.eligible &&<LevelUpOffer T={T} currentLevel={form.jlpt} onConfirm={onLevelUp} onDismiss={scheduleCheck.dismiss} />}
             {/* Week progress banner */}
             <div style={{ ...S.card, marginBottom:12, background:"linear-gradient(135deg,rgba(139,92,246,0.12),rgba(6,182,212,0.08))", border:`1px solid rgba(139,92,246,0.25)` }}>
@@ -21519,6 +22395,25 @@ function Dashboard({ form, onEdit, onLevelUp, onSetWeek, onLogout, onDeleteAccou
                           </div>
                         </div>
                       ))}
+                      {jobWeekVideos[day] && (() => {
+                        const v = jobWeekVideos[day];
+                        const done = !!jobChecks[currentWeek]?.[v.url];
+                        return (
+                          <div onClick={()=>toggleJobVideo(v.url)} style={{ display:"flex", gap:10, padding:"10px 12px", borderRadius:10, background:done?"rgba(34,197,94,0.06)":C.card, border:`1px solid ${done?"rgba(34,197,94,0.2)":"rgba(245,158,11,0.35)"}`, marginBottom:6, cursor:"pointer", alignItems:"flex-start" }}>
+                            <div style={{ width:20, height:20, borderRadius:6, border:`2px solid ${done?C.green:C.border}`, background:done?C.green:"transparent", display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0, marginTop:1 }}>
+                              {done && <span style={{ color:"#fff", fontSize:fz(11), fontWeight:900 }}>✓</span>}
+                            </div>
+                            <div style={{ flex:1, minWidth:0 }}>
+                              <p style={{ color:done?"#64748b":"#cbd5e1", fontSize:fz(13), margin:0, lineHeight:1.6, textDecoration:done?"line-through":"none" }}>💼 {T.jobSchedLabel}: {v.title}</p>
+                              <JobTitleTranslation lang={form.preferredLang} n={v.n} />
+                              <a href={v.url} target="_blank" rel="noopener noreferrer" onClick={e=>e.stopPropagation()}
+                                 style={{ display:"inline-block", marginTop:8, fontSize:fz(11), color:C.teal, textDecoration:"none", border:"1px solid rgba(6,182,212,0.3)", borderRadius:8, padding:"3px 8px", background:"rgba(6,182,212,0.06)" }}>
+                                🔗 YouTube
+                              </a>
+                            </div>
+                          </div>
+                        );
+                      })()}
                     </div>
                   );
                 })
@@ -21527,25 +22422,23 @@ function Dashboard({ form, onEdit, onLevelUp, onSetWeek, onLogout, onDeleteAccou
           </div>
         )}
 
-        {tab==="vocabulary" && <VocabBuilder form={form} helpAuto={!tutorialActive} />}
+        {tab==="vocabulary" && <VocabBuilder form={form} helpAuto={!goalPickActive} />}
 
 
         {tab==="resources" && (
           <div>
             <p style={{ color:"#64748b", fontSize:fz(10.5), lineHeight:1.6, margin:"0 0 10px" }}>{T?.resExternalNote || "Links in Resources lead to independent outside websites and official channels. GAKU is not affiliated with them and does not host or copy their content."}</p>
-            <div style={{ display:"flex", gap:6, marginBottom:16, overflowX:"auto", paddingBottom:4 }}>
+            <div style={{ display:"flex", flexWrap:"wrap", gap:6, marginBottom:16 }}>
               {RESOURCE_SUBTABS.filter(st => featureShown(st.id)).map(st => {
-                const tutorialTarget = (tutorialActive && tutorialStep>=1 && tutorialStep<=TUTORIAL_STEPS.length) ? TUTORIAL_STEPS[tutorialStep-1] : null;
-                const isTutorialTarget = tutorialTarget?.tab === "resources" && tutorialTarget?.subTab === st.id;
                 return (
-                  <button key={st.id} data-guide={"sub-"+st.id} onClick={()=>setResourceSubTab(st.id)} style={{ padding:"7px 12px", borderRadius:20, border:`1.5px solid ${isTutorialTarget?C.purpleLight:(resourceSubTab===st.id?C.teal:C.border)}`, background:resourceSubTab===st.id?"rgba(6,182,212,0.12)":C.card, color:resourceSubTab===st.id?C.teal:"#64748b", fontSize:fz(11), fontWeight:700, cursor:"pointer", whiteSpace:"nowrap", boxShadow:isTutorialTarget?"0 0 0 3px rgba(168,85,247,0.35)":"none" }}>
+                  <button key={st.id} data-guide={"sub-"+st.id} onClick={()=>setResourceSubTab(st.id)} style={{ padding:"7px 12px", borderRadius:20, border:`1.5px solid ${resourceSubTab===st.id?C.teal:C.border}`, background:resourceSubTab===st.id?"rgba(6,182,212,0.12)":C.card, color:resourceSubTab===st.id?C.teal:"#64748b", fontSize:fz(11), fontWeight:700, cursor:"pointer", whiteSpace:"nowrap" }}>
                     {st.label}
                   </button>
                 );
               })}
             </div>
 
-            {resourceSubTab !== "writing" && <SectionHelp id={"res_" + resourceSubTab} lang={form?.preferredLang} autoOpen={!tutorialActive}
+            {resourceSubTab !== "writing" && <SectionHelp id={"res_" + resourceSubTab} lang={form?.preferredLang} autoOpen={!goalPickActive}
               onAction={(resourceSubTab === "conversation" || resourceSubTab === "pronunciation") ? (() => { try { window.dispatchEvent(new CustomEvent("gaku_open_mode_picker")); } catch {} }) : undefined} />}
 
             {resourceSubTab==="reading" && <ReadingSection form={form} />}
@@ -21556,7 +22449,7 @@ function Dashboard({ form, onEdit, onLevelUp, onSetWeek, onLogout, onDeleteAccou
 
             {resourceSubTab==="pronunciation" && <PronunciationListenAlong form={form} onLevelUp={onLevelUp} />}
 
-            {resourceSubTab==="writing" && <WritingPractice form={form} helpAuto={!tutorialActive} />}
+            {resourceSubTab==="writing" && <WritingPractice form={form} helpAuto={!goalPickActive} />}
 
             {resourceSubTab==="links" && (() => {
             // When the student's goal is understanding anime/manga, surface the
@@ -21570,6 +22463,27 @@ function Dashboard({ form, onEdit, onLevelUp, onSetWeek, onLogout, onDeleteAccou
             const showTravelResources = isTravelGoal(form.goal, form.displayGoal);
             return (
             <div>
+            {jobGoal && (
+              <div style={{ ...S.card, marginBottom:16, borderLeft:`3px solid ${C.amber}` }}>
+                <p style={{ color:C.amber, fontSize:fz(12), fontWeight:700, letterSpacing:1, marginBottom:4 }}>{T.jobVideosTitle}</p>
+                <p style={{ color:"#ffffff", fontSize:fz(12), marginBottom:4 }}>{T.jobVideosDesc}</p>
+                <JobNote text={T.jobN2Note} />
+                {needsJobSpeakingSkill(form.goal, form.skills) && <JobNote text={T.jobSkillsWarning} />}
+                {JOB_INTERVIEW_CATEGORIES.map(cat => (
+                  <div key={cat.titleKey} style={{ marginTop:16 }}>
+                    <p style={{ color:"#f1f5f9", fontSize:fz(13), fontWeight:700, margin:"0 0 8px" }}>{T[cat.titleKey]}</p>
+                    <div style={{ display:"flex", flexDirection:"column", gap:8 }}>
+                      {cat.videos.map(v => (
+                        <a key={v.n} href={v.url} target="_blank" rel="noopener noreferrer" style={{ display:"block", background:"rgba(6,182,212,0.04)", borderRadius:10, border:`1px solid rgba(6,182,212,0.15)`, padding:"11px 14px", color:C.teal, fontSize:fz(12), fontWeight:600, lineHeight:1.6, textDecoration:"none" }}>
+                          {v.n}. {v.title} →
+                          <JobTitleTranslation lang={form.preferredLang} n={v.n} />
+                        </a>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
             {showTravelResources && (
               <div style={{ ...S.card, marginBottom:16, borderLeft:`3px solid ${C.teal}` }}>
                 <p style={{ color:C.teal, fontSize:fz(12), fontWeight:700, letterSpacing:1, marginBottom:4 }}>{T.travelResourcesTitle}</p>
@@ -21616,7 +22530,7 @@ function Dashboard({ form, onEdit, onLevelUp, onSetWeek, onLogout, onDeleteAccou
                         <span style={{ color:C.teal, fontSize:fz(10), fontWeight:700, background:"rgba(6,182,212,0.1)", padding:"2px 8px", borderRadius:99, whiteSpace:"nowrap", marginLeft:8 }}>{T[r.levelKey]}</span>
                       </div>
                       <p style={{ color:"#94a3b8", fontSize:fz(12), margin:"0 0 10px", lineHeight:1.6 }}>{(r.descKey && T[r.descKey]) || r.desc}</p>
-                      <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:"3px 12px", marginBottom:10 }}>
+                      <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fit, minmax(128px, 1fr))", gap:"3px 12px", marginBottom:10 }}>
                         {[[T.vocab,r.skills.vocab],[T.grammar,r.skills.grammar],[T.reading,r.skills.reading],[T.speaking,r.skills.speaking],[T.listening,r.skills.listening]].map(([label,val])=>(
                           <div key={label} style={{ display:"flex", alignItems:"center", gap:4 }}>
                             <span style={{ color:"#ffffff", fontSize:fz(10), minWidth:60 }}>{label}</span>
@@ -21661,7 +22575,7 @@ function Dashboard({ form, onEdit, onLevelUp, onSetWeek, onLogout, onDeleteAccou
 
         {tab==="milestones" && (
           <>
-          <SectionHelp id="milestones" lang={form?.preferredLang} autoOpen={!tutorialActive} />
+          <SectionHelp id="milestones" lang={form?.preferredLang} autoOpen={!goalPickActive} />
           <div style={{ margin:"0 0 12px", display:"flex", alignItems:"center", gap:10, flexWrap:"wrap" }}>
             <button type="button" onClick={hideMilestonesTab} style={{ padding:"7px 14px", borderRadius:8, background:C.card, border:`1px solid ${C.border}`, color:"#94a3b8", fontSize:fz(12), cursor:"pointer" }}>🙈 {T.msHideTab || "Hide this tab"}</button>
             <span style={{ color:"#64748b", fontSize:fz(11) }}>{(T.msHideNote || "You can show it again anytime in {c}.").replace("{c}", "\u2699\uFE0F " + (T.featureCustomizeBtn || "Customize"))}</span>
@@ -21692,11 +22606,11 @@ function Dashboard({ form, onEdit, onLevelUp, onSetWeek, onLogout, onDeleteAccou
           </>
         )}
 
-        {tab==="jlpt" && <><SectionHelp id="jlpt" lang={form?.preferredLang} autoOpen={!tutorialActive} /><JlptResultsPanel userId={userId} T={T} /></>}
+        {tab==="jlpt" && <><SectionHelp id="jlpt" lang={form?.preferredLang} autoOpen={!goalPickActive} /><JlptResultsPanel userId={userId} T={T} /></>}
 
         {tab==="feedback" && (
           <div>
-          <SectionHelp id="feedback" lang={form?.preferredLang} autoOpen={!tutorialActive} />
+          <SectionHelp id="feedback" lang={form?.preferredLang} autoOpen={!goalPickActive} />
           <div style={{ ...S.card }}>
             <p style={{ color:C.purpleLight, fontSize:fz(13), fontWeight:700, marginBottom:6 }}>
               {T.feedbackTitle || "💬 Feedback & Opinion"}
@@ -21901,7 +22815,7 @@ function PolicyGate({ T, name, email, plan, userId, onAgreed, onCancel }) {
 // Shown when a student opens a Supabase password-recovery link (sent from the Supabase
 // dashboard "Send password recovery"). Lets them set a new password, then continues to GAKU Master.
 const RECOVERY_FROM_URL = (() => { try { return /type=recovery/.test(window.location.hash); } catch { return false; } })();
-function SetNewPasswordScreen({ hasSession, onDone }) {
+function SetNewPasswordScreen({ hasSession, onDone, T }) {
   const [pw, setPw] = useState("");
   const [pw2, setPw2] = useState("");
   const [err, setErr] = useState("");
@@ -21909,8 +22823,8 @@ function SetNewPasswordScreen({ hasSession, onDone }) {
   const submit = async (e) => {
     e.preventDefault();
     setErr("");
-    if (pw.length < 6) { setErr("Password must be at least 6 characters."); return; }
-    if (pw !== pw2) { setErr("The two passwords do not match."); return; }
+    if (pw.length < 6) { setErr(T?.pwTooShort || "Password must be at least 6 characters."); return; }
+    if (pw !== pw2) { setErr(T?.pwMismatch || "The two passwords do not match."); return; }
     setBusy(true);
     try {
       const { error } = await supabase.auth.updateUser({ password: pw });
@@ -21925,19 +22839,19 @@ function SetNewPasswordScreen({ hasSession, onDone }) {
   return (
     <div style={{ minHeight:"100vh", background:"linear-gradient(160deg,#0a0f1e 0%,#0f172a 60%,#0a0f1e 100%)", display:"flex", alignItems:"center", justifyContent:"center", padding:24 }}>
       <form onSubmit={submit} style={{ width:"100%", maxWidth:380, background:"rgba(255,255,255,0.03)", border:"1.5px solid rgba(255,255,255,0.1)", borderRadius:20, padding:28 }}>
-        <h2 style={{ color:"#f1f5f9", fontSize:fz(20), fontWeight:900, margin:"0 0 18px", textAlign:"center" }}>Set a new password</h2>
+        <h2 style={{ color:"#f1f5f9", fontSize:fz(20), fontWeight:900, margin:"0 0 18px", textAlign:"center" }}>{T?.setPwTitle || "Set a new password"}</h2>
         {hasSession ? (
           <>
-            <input type="password" required minLength={6} placeholder="New password" value={pw} onChange={e=>setPw(e.target.value)} style={box} />
-            <input type="password" required minLength={6} placeholder="Confirm new password" value={pw2} onChange={e=>setPw2(e.target.value)} style={box} />
+            <input type="password" required minLength={6} placeholder={T?.newPwPlaceholder || "New password"} value={pw} onChange={e=>setPw(e.target.value)} style={box} />
+            <input type="password" required minLength={6} placeholder={T?.confirmPwPlaceholder || "Confirm new password"} value={pw2} onChange={e=>setPw2(e.target.value)} style={box} />
             {err && <p style={{ color:"#f87171", fontSize:fz(12), margin:"0 0 10px" }}>{err}</p>}
             <button type="submit" disabled={busy} style={{ width:"100%", padding:"12px", background:"linear-gradient(135deg,#7c3aed,#a855f7)", border:"none", borderRadius:10, color:"#fff", fontSize:fz(14), fontWeight:800, cursor:"pointer", opacity:busy?0.6:1 }}>
-              {busy ? "…" : "Save new password"}
+              {busy ? "…" : (T?.savePw || "Save new password")}
             </button>
           </>
         ) : (
           <>
-            <p style={{ color:"#f87171", fontSize:fz(13), margin:"0 0 14px", textAlign:"center" }}>This reset link has expired or was already used. Please ask your teacher to send a new one.</p>
+            <p style={{ color:"#f87171", fontSize:fz(13), margin:"0 0 14px", textAlign:"center" }}>{T?.resetLinkExpired || "This reset link has expired or was already used. Go to the Log In screen and tap “Forgot password?” to get a code."}</p>
             <button type="button" onClick={onDone} style={{ width:"100%", padding:"12px", background:"linear-gradient(135deg,#7c3aed,#a855f7)", border:"none", borderRadius:10, color:"#fff", fontSize:fz(14), fontWeight:800, cursor:"pointer" }}>Go to GAKU Master</button>
           </>
         )}
@@ -21947,16 +22861,18 @@ function SetNewPasswordScreen({ hasSession, onDone }) {
 }
 
 function AuthScreen({ onAuthed, T, prefillEmail, initialMode, quickStartStep, linkError, pendingForm }) {
-  const [mode, setMode] = useState(initialMode || "login"); // login | signup
+  const [mode, setMode] = useState(initialMode || "login"); // login | signup | forgot | code
   const [rawEmail, setRawEmail] = useState(prefillEmail || "");
   const [password, setPassword] = useState("");
   const [inviteCode, setInviteCode] = useState("");
+  const [signupName, setSignupName] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   // Email not confirmed yet: set to the address once signup succeeds (or a login is refused for
   // being unconfirmed), which swaps the form for a "check your email" panel with a resend button.
   const [confirmEmail, setConfirmEmail] = useState("");
   const [confirmNote, setConfirmNote] = useState("");
+  const [resetCode, setResetCode] = useState("");
   const fillEmail = (str, email) => String(str).split("{email}").join(email);
 
   if (!supabase) {
@@ -22017,6 +22933,8 @@ function AuthScreen({ onAuthed, T, prefillEmail, initialMode, quickStartStep, li
         // the server instead — sData.needsConfirmation — and continues below.)
         if (!sRes.ok) throw new Error(sData.error || "Could not create account.");
         const userId = sData?.userId;
+        // Remember the name typed here so the next step ("Confirm your name and email") can show it.
+        try { if (signupName.trim()) localStorage.setItem("gaku_signup_name", signupName.trim()); } catch {}
         if (userId && inviteCode.trim()) {
           await fetch("/api/invite", {
             method: "POST", headers: { "Content-Type":"application/json" },
@@ -22055,6 +22973,61 @@ function AuthScreen({ onAuthed, T, prefillEmail, initialMode, quickStartStep, li
       setBusy(false);
     }
   };
+
+  // Forgot password: step 1 emails a one-time code, step 2 redeems it. A correct code signs the
+  // student in and fires PASSWORD_RECOVERY, which opens SetNewPasswordScreen.
+  const sendResetCode = async (e) => {
+    if (e) e.preventDefault();
+    const email = rawEmail.trim().toLowerCase();
+    if (!email) return;
+    setErr(""); setBusy(true);
+    try {
+      const r = await fetch("/api/signup", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ action:"forgot_password", email }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || !d.ok) throw new Error(d.error || "Could not send the email. Please try again.");
+      setResetCode(""); setMode("code");
+    } catch (e2) { setErr(e2.message || "Something went wrong."); }
+    setBusy(false);
+  };
+  const submitResetCode = async (e) => {
+    e.preventDefault();
+    setErr(""); setBusy(true);
+    try {
+      const { error } = await supabase.auth.verifyOtp({ email: rawEmail.trim().toLowerCase(), token: resetCode.replace(/\s/g, ""), type: "recovery" });
+      if (error) { setErr(T?.resetCodeInvalid || "That code is wrong or has expired. Check the newest email, or send a new code."); setBusy(false); }
+    } catch (e2) { setErr(e2.message || "Something went wrong."); setBusy(false); }
+  };
+
+  if (mode === "forgot" || mode === "code") {
+    const input = { width:"100%", boxSizing:"border-box", padding:"11px 14px", marginBottom:10, background:"#0f172a", border:"1.5px solid rgba(255,255,255,0.1)", borderRadius:10, color:"#f1f5f9", fontSize:fz(14) };
+    const link = { display:"block", width:"100%", marginTop:14, background:"none", border:"none", color:"#94a3b8", fontSize:fz(12), cursor:"pointer" };
+    return (
+      <div style={{ minHeight:"100vh", background:"linear-gradient(160deg,#0a0f1e 0%,#0f172a 60%,#0a0f1e 100%)", display:"flex", alignItems:"center", justifyContent:"center", padding:24 }}>
+        <form onSubmit={mode === "forgot" ? sendResetCode : submitResetCode} style={{ width:"100%", maxWidth:380, background:"rgba(255,255,255,0.03)", border:"1.5px solid rgba(255,255,255,0.1)", borderRadius:20, padding:28 }}>
+          <h2 style={{ color:"#f1f5f9", fontSize:fz(20), fontWeight:900, margin:"0 0 12px", textAlign:"center" }}>{T?.forgotTitle || "Reset your password"}</h2>
+          <p style={{ color:"#cbd5e1", fontSize:fz(13), lineHeight:1.7, margin:"0 0 14px", textAlign:"center", wordBreak:"break-word" }}>
+            {mode === "forgot"
+              ? (T?.forgotDesc || "Enter your email. We will send you a code.")
+              : fillEmail(T?.resetCodeSent || "If an account exists for {email}, we sent a code to it. Check your spam folder too.", rawEmail.trim().toLowerCase())}
+          </p>
+          {mode === "forgot" ? (
+            <input key="email" type="email" required autoComplete="email" placeholder={T?.emailPlaceholder || "Email"} value={rawEmail} onChange={e=>setRawEmail(e.target.value)} style={input} />
+          ) : (
+            <input key="code" type="text" required inputMode="numeric" autoComplete="one-time-code" maxLength={12} placeholder={T?.resetCodePlaceholder || "Code from the email"} value={resetCode} onChange={e=>setResetCode(e.target.value)} style={{ ...input, textAlign:"center", letterSpacing:3 }} />
+          )}
+          {err && <p style={{ color:"#f87171", fontSize:fz(12), margin:"0 0 10px" }}>{err}</p>}
+          <button type="submit" disabled={busy} style={{ width:"100%", padding:"12px", background:"linear-gradient(135deg,#7c3aed,#a855f7)", border:"none", borderRadius:10, color:"#fff", fontSize:fz(14), fontWeight:800, cursor:"pointer", opacity:busy?0.6:1 }}>
+            {busy ? "…" : mode === "forgot" ? (T?.sendResetCode || "Send code") : (T?.verifyResetCode || "Continue")}
+          </button>
+          {mode === "code" && (
+            <button type="button" onClick={()=>{ setErr(""); setMode("forgot"); }} style={link}>{T?.resendResetCode || "Send a new code (wait 1 minute)"}</button>
+          )}
+          <button type="button" onClick={()=>{ setErr(""); setMode("login"); }} style={link}>{T?.confirmEmailBack || "← Back to log in"}</button>
+          <SupportEmailLine T={T} />
+        </form>
+      </div>
+    );
+  }
 
   if (confirmEmail) {
     return (
@@ -22114,6 +23087,10 @@ function AuthScreen({ onAuthed, T, prefillEmail, initialMode, quickStartStep, li
         <h2 style={{ color:"#f1f5f9", fontSize:fz(20), fontWeight:900, margin:"0 0 18px", textAlign:"center" }}>
           {mode === "login" ? (T?.loginTitle || "Log In") : (quickStartStep ? "Create a password to save your plan" : (T?.signupTitle || "Create Your Account"))}
         </h2>
+        {mode === "signup" && !quickStartStep && (
+          <input type="text" required autoComplete="name" placeholder={T?.namePlaceholder || "Name"} value={signupName} onChange={e=>setSignupName(e.target.value)}
+            style={{ width:"100%", boxSizing:"border-box", padding:"11px 14px", marginBottom:10, background:"#0f172a", border:"1.5px solid rgba(255,255,255,0.1)", borderRadius:10, color:"#f1f5f9", fontSize:fz(14) }} />
+        )}
         <input type="email" required placeholder={T?.emailPlaceholder || "Email"} value={rawEmail} onChange={e=>setRawEmail(e.target.value)}
           style={{ width:"100%", boxSizing:"border-box", padding:"11px 14px", marginBottom:10, background:"#0f172a", border:"1.5px solid rgba(255,255,255,0.1)", borderRadius:10, color:"#f1f5f9", fontSize:fz(14) }} />
         <input type="password" required minLength={6} placeholder={T?.passwordPlaceholder || "Password"} value={password} onChange={e=>setPassword(e.target.value)}
@@ -22126,6 +23103,11 @@ function AuthScreen({ onAuthed, T, prefillEmail, initialMode, quickStartStep, li
         <button type="submit" disabled={busy} style={{ width:"100%", padding:"12px", background:"linear-gradient(135deg,#7c3aed,#a855f7)", border:"none", borderRadius:10, color:"#fff", fontSize:fz(14), fontWeight:800, cursor:"pointer", opacity:busy?0.6:1 }}>
           {busy ? "…" : (mode === "login" ? (T?.loginButton || "Log In") : (T?.signupButton || "Sign Up"))}
         </button>
+        {mode === "login" && (
+          <button type="button" onClick={()=>{ setMode("forgot"); setErr(""); }} style={{ display:"block", width:"100%", marginTop:14, background:"none", border:"none", color:"#a78bfa", fontSize:fz(13), fontWeight:700, textDecoration:"underline", cursor:"pointer" }}>
+            {T?.forgotPassword || "Forgot password?"}
+          </button>
+        )}
         <button type="button" onClick={()=>{setMode(m=>m==="login"?"signup":"login"); setErr("");}} style={{ display:"block", width:"100%", marginTop:14, background:"none", border:"none", color:"#94a3b8", fontSize:fz(12), cursor:"pointer" }}>
           {mode === "login" ? (T?.needAccount || "Need an account? Sign up") : (T?.haveAccount || "Already have an account? Log in")}
         </button>
@@ -22244,7 +23226,7 @@ function SupportEmailLine({ T }) {
   return (
     <p style={{ color:"#94a3b8", fontSize:fz(12), lineHeight:1.6, margin:"14px 0 0", textAlign:"center" }}>
       {T?.supportEmailNote || "Can't log in or having trouble with the app? Email us:"}{" "}
-      <a href={"mailto:" + SUPPORT_EMAIL} style={{ color:"#a78bfa", fontWeight:700, wordBreak:"break-all" }}>{SUPPORT_EMAIL}</a>
+      <a href={"mailto:" + SUPPORT_EMAIL} style={{ color:"#a78bfa", fontWeight:700, display:"inline-block", maxWidth:"100%", overflowWrap:"anywhere" }}>{SUPPORT_EMAIL}</a>
     </p>
   );
 }
@@ -22367,8 +23349,7 @@ export default function GakuApp({ onBack, initialJlpt, initialName, initialEmail
   // activity, then (if applicable) an install-to-home-screen prompt, before
   // ever showing the full dashboard. See completeProfileSave below, which
   // sets this to "firstwin" only when `form` was null before the save.
-  const [onboardingStep, setOnboardingStep] = useState(null); // null | "firstwin" | "readerstep" | "remind" | "install" | "completeProfile"
-  const [firstWinRevealed, setFirstWinRevealed] = useState(false);
+  const [onboardingStep, setOnboardingStep] = useState(null); // null | "readerstep" | "remind" | "install" | "completeProfile"
   // Daily-review reminder step (shown right after First Win): downloads a
   // calendar event so a phone notification — not an email — brings them back.
   const addReviewToCalendar = (hour, minute) => {
@@ -22952,7 +23933,14 @@ export default function GakuApp({ onBack, initialJlpt, initialName, initialEmail
     // give them one quick win before the full dashboard. Most trial
     // students who ever bounce do so after their very first session, so
     // this is the highest-leverage moment to hook them.
-    if (isBrandNewProfile) { setFirstWinRevealed(false); setOnboardingStep("firstwin"); }
+    // (The "first win" word card was retired 2026-12-07.) On desktop Chrome/Edge, for anyone who hasn't
+    // used GAKU Reader yet, show its one optional card first; everyone else goes to the reminder step.
+    if (isBrandNewProfile) {
+      const ua = typeof navigator !== "undefined" ? navigator.userAgent : "";
+      const canUseReaderExtNow = /Chrome\/|Edg\//.test(ua) && !/Mobile|Android|iPhone|iPad|OPR\//.test(ua);
+      // The iOS app skips the calendar reminder step (its .ics download isn't usable inside the app).
+      setOnboardingStep(IS_IOS_APP ? (saved.profileComplete === false ? "completeProfile" : null) : canUseReaderExtNow && readerInstalled !== true ? "readerstep" : "remind");
+    }
   };
   const handleEdit = () => setEditing(true);
   const handleCancelEdit = () => { setEditing(false); setForceForm(false); };
@@ -23063,7 +24051,24 @@ export default function GakuApp({ onBack, initialJlpt, initialName, initialEmail
   // answers with the freshly-diagnosed name/email/JLPT level (URL values take priority).
   const formForEdit = form
     ? { ...form, name: initialName || form.name, email: initialEmail || form.email, jlpt: toEstimationLevel(initialJlpt) || form.jlpt }
-    : prefilledForm;
+    : (() => {
+        // Brand-new profile: carry over what was already entered when the account was created
+        // (email of the logged-in account, name typed on the sign-up screen) so the
+        // "Confirm your name and email" step shows them instead of asking again.
+        let savedName = "";
+        try { savedName = localStorage.getItem("gaku_signup_name") || ""; } catch {}
+        const acctEmail = authUser?.email || "";
+        if (!prefilledForm && !acctEmail && !savedName) return undefined;
+        return {
+          country: '', goal: [], customGoal: '', timeline: '',
+          jlpt: toEstimationLevel(initialJlpt) || '',
+          hoursPerDay: '', daysPerWeek: '', skills: [],
+          ...(prefilledForm || {}),
+          name: (prefilledForm?.name) || savedName,
+          email: (prefilledForm?.email) || acctEmail,
+          ...(prefilledForm ? {} : { preferredLang: undefined }),
+        };
+      })();
   const T = useUITranslations(form?.preferredLang || "English");
   // First-session funnel: log each onboarding screen the moment it's shown, and
   // the first time the dashboard is reached (see logFunnel / trial_funnel_events).
@@ -23085,7 +24090,7 @@ export default function GakuApp({ onBack, initialJlpt, initialName, initialEmail
     );
   }
   if (recoveryMode) {
-    return <SetNewPasswordScreen hasSession={!!authUser} onDone={() => setRecoveryMode(false)} />;
+    return <SetNewPasswordScreen T={T} hasSession={!!authUser} onDone={() => setRecoveryMode(false)} />;
   }
   // Set synchronously (not only via the effect below) so that any child
   // component reading scoped storage during THIS render pass — e.g. a vocab
@@ -23356,59 +24361,12 @@ export default function GakuApp({ onBack, initialJlpt, initialName, initialEmail
       />
     </ScreenErrorBoundary>
   );
-  // Where to go once First Win (and the install prompt, if shown) are done:
+  // Where to go once the reminder / install steps are done:
   // straight to the dashboard for a fully-filled-out profile, or to
   // CompleteProfileScreen first for an account that came through
   // QuickStartForm and hasn't filled in country/language/study-time/skills
   // yet (profileComplete === false).
   const nextStepAfterOnboarding = form?.profileComplete === false ? "completeProfile" : null;
-  if (onboardingStep === "firstwin") {
-    const item = FIRST_WIN_ITEMS[form.jlpt] || FIRST_WIN_ITEMS.Elementary;
-    return (
-      <div style={{ minHeight:"100vh", background:C.bg, display:"flex", alignItems:"center", justifyContent:"center", padding:24 }}>
-        <div style={{ background:"linear-gradient(135deg,#1e1b4b,#0f172a)", border:"1.5px solid rgba(139,92,246,0.4)", borderRadius:20, padding:"36px 32px", maxWidth:420, width:"90%", textAlign:"center", boxShadow:"0 8px 40px rgba(139,92,246,0.25)" }}>
-          <p style={{ color:C.purpleLight, fontSize:fz(11), fontWeight:800, letterSpacing:1, margin:"0 0 8px" }}>{T.firstWinKicker}</p>
-          <h2 style={{ color:"#f1f5f9", fontSize:fz(20), fontWeight:900, margin:"0 0 20px" }}>{T.firstWinTitle}</h2>
-          <div onClick={()=>{ setFirstWinRevealed(true); logFunnel(authUser?.id, "first_win_revealed"); }} style={{ background:"rgba(255,255,255,0.04)", border:`1.5px solid ${C.border}`, borderRadius:14, padding:"30px 16px", marginBottom:20, cursor:"pointer" }}>
-            <p style={{ color:"#f1f5f9", fontSize:fz(34), fontWeight:900, margin:"0 0 10px" }}>{item.word}</p>
-            {firstWinRevealed ? (
-              <>
-                <p style={{ color:C.purpleLight, fontSize:fz(15), margin:"0 0 4px" }}>{item.reading}</p>
-                <p style={{ color:"#94a3b8", fontSize:fz(13), margin:0 }}>{item.meaning}</p>
-              </>
-            ) : (
-              <p style={{ color:"#64748b", fontSize:fz(12), margin:0 }}>{T.firstWinTapToReveal}</p>
-            )}
-          </div>
-          {firstWinRevealed ? (
-            <button onClick={()=>{
-              const alreadyStandalone = (typeof window !== "undefined") && (
-                window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true
-              );
-              const isIOSNow = typeof navigator !== "undefined" && /iphone|ipad|ipod/i.test(navigator.userAgent);
-              // Only show the install screen when there's something actionable to
-              // do there: Chrome/Android fired beforeinstallprompt, or iOS (which
-              // never fires it, but has its own manual "Share > Add to Home
-              // Screen" steps worth showing). Otherwise skip straight to the dashboard.
-              const canShowInstallStep = !IS_STORE_APP && !alreadyStandalone && (canInstallPwa || isIOSNow); // never inside the store apps
-              logFunnel(authUser?.id, "first_win_done");
-              // (The old "Make your own quiz" step was retired.) On desktop Chrome/Edge,
-              // for anyone who hasn't used GAKU Reader yet, show its one optional card
-              // before the reminder step. Mobile / already-installed accounts skip it.
-              const ua = typeof navigator !== "undefined" ? navigator.userAgent : "";
-              const canUseReaderExtNow = /Chrome\/|Edg\//.test(ua) && !/Mobile|Android|iPhone|iPad|OPR\//.test(ua);
-              // The iOS app also skips the calendar reminder step (its .ics download isn't usable inside the app).
-              setOnboardingStep(IS_IOS_APP ? nextStepAfterOnboarding : canUseReaderExtNow && readerInstalled !== true ? "readerstep" : "remind");
-            }} style={{ ...S.btn, width:"100%", background:`linear-gradient(135deg,${C.purple},#9333ea)`, color:"#fff" }}>
-              🎉 {T.firstWinDoneBtn}
-            </button>
-          ) : (
-            <p style={{ color:"#64748b", fontSize:fz(11), margin:0 }}>{T.firstWinHint}</p>
-          )}
-        </div>
-      </div>
-    );
-  }
   if (onboardingStep === "readerstep") {
     const hideCard = () => { const now = Date.now(); try { localStorage.setItem(scopedKey("gaku_reader_card_hidden_at"), String(now)); } catch {} };
     return (
@@ -23518,7 +24476,7 @@ export default function GakuApp({ onBack, initialJlpt, initialName, initialEmail
   }
   return (
     <div style={{ position:"relative" }} onClickCapture={handleDashboardInteraction}>
-      <Dashboard form={form} onEdit={handleEdit} onLevelUp={(lvl)=>handleSubmit({ ...form, jlpt: lvl })} onSetWeek={handleSetWeek} onLogout={authUser && !isGuestUser ? handleLogout : undefined} isGuest={isGuestUser} onUpgrade={isGuestUser ? () => { setUpgradeInviteCode(""); setShowGuestUpgrade(true); } : undefined} onShowPlans={IS_STORE_APP && authUser && !isPaid && (!isGakuStudent || isReviewAccount) ? () => setShowStorePlans(true) : undefined} onDeleteAccount={authUser ? handleDeleteAccount : undefined} deleteAccountBusy={deleteAccountBusy} userId={authUser?.id} streakDays={streakDays} readerInstalled={readerInstalled} daysUntilTrialEnds={daysUntilTrialEnds} tutorialGraceDaysLeft={tutorialGraceDaysLeft} isTrialAccount={!isGakuStudent && !isPaid} isGakuStudent={isGakuStudent} onCompleteProfile={form?.profileComplete === false ? () => setOnboardingStep("completeProfile") : undefined} />
+      <Dashboard form={form} onEdit={handleEdit} onLevelUp={(lvl)=>handleSubmit({ ...form, jlpt: lvl })} onSetWeek={handleSetWeek} onLogout={authUser && !isGuestUser ? handleLogout : undefined} onLogin={!authUser ? () => { setAuthInitialMode("login"); setShowAuthScreen(true); } : undefined} isGuest={isGuestUser} onUpgrade={isGuestUser ? () => { setUpgradeInviteCode(""); setShowGuestUpgrade(true); } : undefined} onShowPlans={IS_STORE_APP && authUser && !isPaid && (!isGakuStudent || isReviewAccount) ? () => setShowStorePlans(true) : undefined} onDeleteAccount={authUser ? handleDeleteAccount : undefined} deleteAccountBusy={deleteAccountBusy} userId={authUser?.id} streakDays={streakDays} readerInstalled={readerInstalled} daysUntilTrialEnds={daysUntilTrialEnds} tutorialGraceDaysLeft={tutorialGraceDaysLeft} isTrialAccount={!isGakuStudent && !isPaid} isGakuStudent={isGakuStudent} onCompleteProfile={form?.profileComplete === false ? () => setOnboardingStep("completeProfile") : undefined} />
       {showPaywall && !IS_STORE_APP && !(authUser && (isGakuStudent || isPaid)) && (
         <div style={{ position:"fixed", inset:0, zIndex:9999, display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"flex-start", overflowY:"auto", WebkitOverflowScrolling:"touch", padding:"16px 0", boxSizing:"border-box", background:"rgba(10,15,30,0.85)", backdropFilter:"blur(12px)" }}>
           <div style={{ background:"linear-gradient(135deg,#1e1b4b,#0f172a)", border:"1.5px solid rgba(139,92,246,0.4)", borderRadius:20, padding:"36px 32px", maxWidth:420, width:"90%", margin:"auto", textAlign:"center", boxShadow:"0 8px 40px rgba(139,92,246,0.25)" }}>

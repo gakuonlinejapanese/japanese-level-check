@@ -103,6 +103,10 @@
 <script>
 let reqType = null;
 
+// GAKU Masterから開いた場合はメールアドレスを入力済みにする(# 以降はサーバーに送られない)
+const presetEmail = new URLSearchParams(location.hash.slice(1)).get('email');
+if (presetEmail) document.getElementById('f-email').value = presetEmail;
+
 function selectType(t) {
   reqType = t;
   document.getElementById('btn-go-details').disabled = false;

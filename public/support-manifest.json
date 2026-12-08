@@ -1,0 +1,32 @@
+{
+  "id": "/admin-support.html",
+  "name": "GAKU サポート受信箱",
+  "short_name": "サポート",
+  "description": "GAKU 先生用サポート受信箱",
+  "lang": "ja",
+  "start_url": "/admin-support.html",
+  "scope": "/admin-support.html",
+  "display": "standalone",
+  "theme_color": "#0a0f1e",
+  "background_color": "#0a0f1e",
+  "icons": [
+    {
+      "src": "/support-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/support-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/support-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

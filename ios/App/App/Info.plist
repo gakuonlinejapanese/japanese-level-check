@@ -22,6 +22,8 @@
 	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>NSCameraUsageDescription</key>
+	<string>GAKU Master uses the camera when you take a photo of Japanese text so the app can read it for your practice.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>GAKU Master uses the microphone so you can practice speaking and pronunciation in Japanese.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
