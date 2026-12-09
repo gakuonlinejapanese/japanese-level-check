@@ -79,6 +79,14 @@
   <button class="btn" style="margin-left:6px;padding:5px 10px;font-size:12px;" onclick="forgetSavedSecret()">保存を消してログアウト</button>
 </div>
 <header><h1>GAKU 先生用スケジュール管理</h1></header>
+<div style="text-align:right;padding:8px 12px 0;font-size:13px;color:#334155;">
+  🌎 表示・入力する時間：
+  <select id="display-tz-select" onchange="changeDisplayTz(this.value)">
+    <option value="America/Los_Angeles">カリフォルニア時間（太平洋時間）</option>
+    <option value="Asia/Tokyo">日本時間</option>
+  </select>
+  <div style="font-size:11px;color:#64748b;margin-top:2px;">予約データは日本時間のまま保存されます。画面の表示と入力だけが切り替わります。</div>
+</div>
 <div class="wrap">
 
   <section>
@@ -113,7 +121,7 @@
   </section>
 
   <section>
-    <h2>📅 空き状況カレンダー（今後14日・JST）</h2>
+    <h2>📅 空き状況カレンダー（今後14日・<span class="tz-name"></span>）</h2>
     <div class="row">
       <input type="date" id="block-date" />
       <input type="time" id="block-time" step="1800" />
@@ -133,14 +141,14 @@
       <button class="btn reject" onclick="bulkBlockRange()">まとめてブロック</button>
     </div>
     <p style="font-size:12px;color:#64748b;margin:4px 0 0;">
-      すでに予約が入っている枠はスキップされます（ブロックされません）。
+      すでに予約が入っている枠はスキップされます（ブロックされません）。日付・時間は上で選んだ「<span class="tz-name"></span>」で入力します。
     </p>
     <div class="cal-grid" id="cal-grid" style="margin-top:14px;"></div>
   </section>
 
   <section id="reschedule-section">
     <h2>🔁 予約の日時変更（Free Trial・Official Student共通）</h2>
-    <p style="font-size:12px;color:#64748b;margin:0 0 8px;">今後の確定済み予約すべてが対象です。「検索」か「全て表示」を押すと予約が表示されます。検索は名前・メールアドレスのほか、日付（日本時間。12月1日、12/1、12•1、December 1st など）でもできます。新しい日付・時間を選んで「変更」を押してください。Zoomリンクはそのまま引き継がれます。予約を取り消すときは「キャンセル」を押してください（「生徒にメール通知」のチェックを外すとメールは送りません）。</p>
+    <p style="font-size:12px;color:#64748b;margin:0 0 8px;">今後の確定済み予約すべてが対象です。「検索」か「全て表示」を押すと予約が表示されます。検索は名前・メールアドレスのほか、日付（画面で選んだ時間。12月1日、12/1、12•1、December 1st など）でもできます。新しい日付・時間を選んで「変更」を押してください。Zoomリンクはそのまま引き継がれます。予約を取り消すときは「キャンセル」を押してください（「生徒にメール通知」のチェックを外すとメールは送りません）。</p>
     <div class="row" style="margin:0 0 10px;">
       <input type="text" id="rs-search" placeholder="名前・メール・日付（例: 12/1）" style="flex:1;min-width:220px;"
         onkeydown="if (event.key === 'Enter' && !event.isComposing) searchRescheduleList()" />
@@ -152,7 +160,7 @@
   </section>
 
   <section>
-    <h2>🔗 Zoomリンク一括登録（レッスン30分前リマインドメール用）</h2>
+    <h2>🔗 Zoomリンク一括登録（レッスン30分前リマインドメール用）<span style="font-size:12px;font-weight:normal;color:#64748b;"> 日付は<span class="tz-name"></span>で選択</span></h2>
     <div class="row">
       <input type="date" id="zoom-date" />
       <button class="btn confirm" onclick="loadZoomDaySlots()">この日の予約を読み込む</button>
@@ -194,7 +202,7 @@
   </section>
 
   <section>
-    <h2>📌 生徒との予約を作成（確定済み予約として登録）</h2>
+    <h2>📌 生徒との予約を作成（確定済み予約として登録）<span style="font-size:12px;font-weight:normal;color:#64748b;"> 日時は<span class="tz-name"></span>で入力</span></h2>
     <div class="row">
       <select id="booking-student"></select>
       <input type="date" id="booking-date" />
@@ -217,6 +225,86 @@
 <script>
 let SECRET = "";
 
+// ---------- 表示タイムゾーン ----------
+// 予約データ(lesson_date / start_time)は常に日本時間(JST)で保存・処理される。
+// この画面の「表示」と「入力」だけを、選んだタイムゾーン(既定: カリフォルニア)に変換する。
+const JST_TZ = "Asia/Tokyo";
+const DISPLAY_TZ_KEY = "gaku_admin_display_tz";
+const TZ_CHOICES = { "America/Los_Angeles": "カリフォルニア時間", "Asia/Tokyo": "日本時間" };
+function readDisplayTz() {
+  try { const v = localStorage.getItem(DISPLAY_TZ_KEY); if (v && TZ_CHOICES[v]) return v; } catch (e) {}
+  return "America/Los_Angeles";
+}
+let DISPLAY_TZ = readDisplayTz();
+const _dtfCache = {};
+function tzParts(ms, tz) {
+  const f = _dtfCache[tz] || (_dtfCache[tz] = new Intl.DateTimeFormat("en-CA", {
+    timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", second: "2-digit" }));
+  const o = {};
+  f.formatToParts(new Date(ms)).forEach(p => { o[p.type] = p.value; });
+  return o;
+}
+function tzOffsetMs(ms, tz) {
+  const p = tzParts(ms, tz);
+  return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute, +p.second) - Math.floor(ms / 1000) * 1000;
+}
+function wallToMs(dateStr, timeStr, tz) {
+  const [y, m, d] = dateStr.split("-").map(Number);
+  const [hh, mm] = timeStr.slice(0, 5).split(":").map(Number);
+  const asUtc = Date.UTC(y, m - 1, d, hh, mm);
+  let ms = asUtc - tzOffsetMs(asUtc, tz);
+  ms = asUtc - tzOffsetMs(ms, tz); // 夏時間の境目の補正
+  return ms;
+}
+function msToWall(ms, tz) {
+  const p = tzParts(ms, tz);
+  return { date: `${p.year}-${p.month}-${p.day}`, time: `${p.hour}:${p.minute}` };
+}
+function convertWall(dateStr, timeStr, fromTz, toTz) {
+  if (fromTz === toTz) return { date: dateStr, time: timeStr.slice(0, 5) };
+  return msToWall(wallToMs(dateStr, timeStr, fromTz), toTz);
+}
+const jstToDisp = (d, t) => convertWall(d, t, JST_TZ, DISPLAY_TZ);
+const dispToJst = (d, t) => convertWall(d, t, DISPLAY_TZ, JST_TZ);
+function addDays(dateStr, n) {
+  const [y, m, d] = dateStr.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
+}
+function tzAbbr(tz, ms) {
+  if (tz === JST_TZ) return "JST";
+  const p = new Intl.DateTimeFormat("en-US", { timeZone: tz, timeZoneName: "short" }).formatToParts(new Date(ms)).find(x => x.type === "timeZoneName");
+  return p ? p.value : tz;
+}
+// 画面に出す日時。日本時間で保存された (date, time) を、表示タイムゾーンに直して見せる
+function fmtSlot(dateStr, timeStr, withJst = true) {
+  const t = timeStr.slice(0, 5);
+  const d = jstToDisp(dateStr, t);
+  const abbr = tzAbbr(DISPLAY_TZ, wallToMs(dateStr, t, JST_TZ));
+  const main = `${d.date} ${d.time} (${abbr})`;
+  return (DISPLAY_TZ !== JST_TZ && withJst) ? `${main} ／ 日本時間 ${dateStr} ${t}` : main;
+}
+function dispTzName() { return TZ_CHOICES[DISPLAY_TZ]; }
+function updateTzLabels() {
+  document.querySelectorAll(".tz-name").forEach(el => { el.textContent = dispTzName(); });
+  const sel = document.getElementById("display-tz-select");
+  if (sel) sel.value = DISPLAY_TZ;
+}
+function changeDisplayTz(tz) {
+  if (!TZ_CHOICES[tz]) return;
+  DISPLAY_TZ = tz;
+  try { localStorage.setItem(DISPLAY_TZ_KEY, tz); } catch (e) {}
+  ["block-date", "block-time", "bulk-block-from-date", "bulk-block-to-date", "zoom-date", "booking-date", "booking-time"]
+    .forEach(id => { const el = document.getElementById(id); if (el) el.value = ""; });
+  document.getElementById("zoom-slot-list").innerHTML = "";
+  populateBulkBlockTimeSelects();
+  updateTzLabels();
+  loadWaitlist();
+  loadAvailabilityGrid();
+  loadTrialLessonList();
+  loadRescheduleList();
+}
+
 // ---------- この端末へのパスワード保存 ----------
 const SECRET_STORAGE_KEY = "gaku_admin_secret";
 let rememberRequested = false; // サーバーで正しいと確認できてから保存する
@@ -232,14 +320,19 @@ function forgetSavedSecret() {
 }
 const HOURS = ["08:00","09:00","10:00","11:00","12:00","13:00","14:00","15:00","16:00","17:00","18:00","19:00","20:00","21:00","22:00"];
 let availabilityMap = {};
-(function populateBulkBlockTimeSelects() {
+// 日本時間表示のときは授業枠の時間(08〜22時)、それ以外は0〜23時から選ぶ
+function populateBulkBlockTimeSelects() {
   const startSel = document.getElementById("bulk-block-start-time");
   const endSel = document.getElementById("bulk-block-end-time");
-  const opts = HOURS.map(t => `<option value="${t}">${t}</option>`).join("");
+  const hours = DISPLAY_TZ === JST_TZ ? HOURS : Array.from({ length: 24 }, (_, i) => String(i).padStart(2, "0") + ":00");
+  const opts = hours.map(t => `<option value="${t}">${t}</option>`).join("");
   startSel.innerHTML = opts;
   endSel.innerHTML = opts;
-  endSel.value = HOURS[HOURS.length - 1];
-})();
+  startSel.value = hours[0];
+  endSel.value = hours[hours.length - 1];
+}
+populateBulkBlockTimeSelects();
+updateTzLabels();
 // 国 → タイムゾーン。複数タイムゾーンを持つ国は states で「州・地域 → タイムゾーン」を持つ
 const COUNTRY_TZ = {
   "日本": { tz: "Asia/Tokyo" },
@@ -421,7 +514,7 @@ async function downloadBackup(id) {
 }
 
 function fmtDT(dateStr, timeStr) {
-  return `${dateStr} ${timeStr.slice(0,5)} (JST)`;
+  return fmtSlot(dateStr, timeStr);
 }
 
 async function loadWaitlist() {
@@ -501,7 +594,7 @@ async function loadCancellationRequests() {
   el.innerHTML = pending.map(r => {
     const isCancel = r.request_type === "cancel";
     const statusBadge = r.auto_opened
-      ? `<span class="badge auto">✅ 枠を自動解放済み${r.matched_start_time ? "（" + r.matched_start_time.slice(0,5) + "）" : ""}</span>`
+      ? `<span class="badge auto">✅ 枠を自動解放済み${r.matched_start_time ? "（日本時間 " + r.matched_start_time.slice(0,5) + "）" : ""}</span>`
       : `<span class="badge manual">⚠️ 要手動確認（自動一致せず）</span>`;
     const la = r.longAbsence;
     let absenceBlock = "";
@@ -587,21 +680,23 @@ async function loadAvailabilityGrid() {
   (data.slots || []).forEach(s => { map[`${s.lesson_date}_${s.start_time.slice(0,5)}`] = s; });
   availabilityMap = map;
 
-  let html = "";
+  // 授業枠は日本時間の 08:00〜22:00。保存・クリック処理は日本時間のまま、表示だけ変換する
+  const todayJst = msToWall(Date.now(), JST_TZ).date;
+  const cells = [];
   for (let i = 0; i < 14; i++) {
-    const d = new Date(Date.now() + i * 86400000);
-    const dateStr = d.toISOString().slice(0,10);
-    HOURS.forEach(time => {
-      const key = `${dateStr}_${time}`;
-      const slot = map[key];
-      const status = slot ? slot.status : "open";
-      const isTrial = slot && slot.source === "trial_lesson";
-      const labelExtra = slot && slot.label ? ` — ${isTrial ? "🆓 " : ""}${slot.label}` : "";
-      html += `<div class="slot ${status}${isTrial ? " trial" : ""}" title="クリックでブロック解除/ブロック"
-        onclick="toggleSlot('${dateStr}','${time}','${status}')">${dateStr.slice(5)} ${time}${labelExtra}</div>`;
-    });
+    const dateStr = addDays(todayJst, i);
+    HOURS.forEach(time => cells.push({ dateStr, time, disp: jstToDisp(dateStr, time) }));
   }
-  grid.innerHTML = html;
+  cells.sort((a, b) => (a.disp.date + a.disp.time).localeCompare(b.disp.date + b.disp.time));
+
+  grid.innerHTML = cells.map(({ dateStr, time, disp }) => {
+    const slot = map[`${dateStr}_${time}`];
+    const status = slot ? slot.status : "open";
+    const isTrial = slot && slot.source === "trial_lesson";
+    const labelExtra = slot && slot.label ? ` — ${isTrial ? "🆓 " : ""}${slot.label}` : "";
+    return `<div class="slot ${status}${isTrial ? " trial" : ""}" title="クリックでブロック解除/ブロック（日本時間 ${dateStr} ${time}）"
+      onclick="toggleSlot('${dateStr}','${time}','${status}')">${disp.date.slice(5)} ${disp.time}${labelExtra}</div>`;
+  }).join("");
 }
 
 async function toggleSlot(date, time, status) {
@@ -629,7 +724,8 @@ async function blockSlot() {
   const time = document.getElementById("block-time").value;
   const label = document.getElementById("block-label").value;
   if (!date || !time) return alert("日付と時間を入力してください");
-  await api("block-slot", { date, time: time + ":00", durationMinutes: 60, label });
+  const j = dispToJst(date, time);
+  await api("block-slot", { date: j.date, time: j.time + ":00", durationMinutes: 60, label });
   loadAvailabilityGrid();
 }
 
@@ -643,18 +739,21 @@ async function bulkBlockRange() {
   if (toDate < fromDate) return alert("終了日は開始日より後にしてください");
   if (endTime < startTime) return alert("終了時刻は開始時刻より後にしてください");
 
+  // 入力は表示中の時間。日本時間の授業枠に直して、範囲に入るものを対象にする
   const targets = [];
-  for (let d = new Date(fromDate + "T00:00:00"); d <= new Date(toDate + "T00:00:00"); d.setDate(d.getDate() + 1)) {
-    const dateStr = d.toISOString().slice(0, 10);
+  const lastJst = addDays(toDate, 1);
+  for (let dateStr = addDays(fromDate, -1); dateStr <= lastJst; dateStr = addDays(dateStr, 1)) {
     HOURS.forEach(time => {
-      if (time < startTime || time > endTime) return;
+      const disp = jstToDisp(dateStr, time);
+      if (disp.date < fromDate || disp.date > toDate) return;
+      if (disp.time < startTime || disp.time > endTime) return;
       const existing = availabilityMap[`${dateStr}_${time}`];
       if (existing && existing.status === "booked") return; // 予約済みはスキップ
       targets.push({ dateStr, time });
     });
   }
   if (targets.length === 0) return alert("対象の枠がありません。");
-  if (!confirm(`${fromDate}〜${toDate}の${startTime}〜${endTime}の間で、${targets.length}件の枠をブロックします。よろしいですか？`)) return;
+  if (!confirm(`${fromDate}〜${toDate}の${startTime}〜${endTime}（${dispTzName()}）の間で、${targets.length}件の枠をブロックします。よろしいですか？`)) return;
 
   let done = 0;
   for (let i = 0; i < targets.length; i += 8) {
@@ -673,8 +772,11 @@ async function loadZoomDaySlots() {
   const el = document.getElementById("zoom-slot-list");
   if (!date) { alert("日付を選択してください"); return; }
 
-  const data = await api("list-availability", { fromDate: date, toDate: date });
-  zoomDaySlots = (data.slots || []).filter(s => s.status === "booked");
+  // 選んだ日は表示中の時間の日付。日本時間の前後1日を取得して、その日に当たる予約だけ残す
+  const data = await api("list-availability", { fromDate: addDays(date, -1), toDate: addDays(date, 1) });
+  zoomDaySlots = (data.slots || []).filter(s => s.status === "booked")
+    .filter(s => jstToDisp(s.lesson_date, s.start_time).date === date)
+    .sort((a, b) => (a.lesson_date + a.start_time).localeCompare(b.lesson_date + b.start_time));
 
   if (zoomDaySlots.length === 0) {
     el.innerHTML = "<p>この日に確定済みの予約はありません。</p>";
@@ -695,7 +797,7 @@ async function loadZoomDaySlots() {
     return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 0;">
       <label style="display:flex;align-items:center;gap:8px;font-size:13px;">
         <input type="checkbox" class="zoom-slot-cb" value="${s.id}" />
-        <span>${s.start_time.slice(0,5)}${nameTag}${s.label ? " — " + s.label : ""}${trialTag}${already}</span>
+        <span>${jstToDisp(s.lesson_date, s.start_time).time}${DISPLAY_TZ !== JST_TZ ? ` <span style="color:#64748b;font-size:11px;">(日本時間 ${s.lesson_date.slice(5)} ${s.start_time.slice(0,5)})</span>` : ""}${nameTag}${s.label ? " — " + s.label : ""}${trialTag}${already}</span>
       </label>
       ${sendBtns}
     </div>`;
@@ -706,7 +808,7 @@ async function loadZoomDaySlots() {
 async function sendNoticeNow(i) {
   const s = zoomDaySlots[i];
   if (!s) return;
-  if (!confirm(`${s.student_name || s.label || "この予約"} (${s.start_time.slice(0,5)} JST) に、Zoomリンク入りのメールを今すぐ送ります。よろしいですか？`)) return;
+  if (!confirm(`${s.student_name || s.label || "この予約"} (${fmtSlot(s.lesson_date, s.start_time)}) に、Zoomリンク入りのメールを今すぐ送ります。よろしいですか？`)) return;
   const r = await api("send-notice-now", { id: s.id });
   if (r.error) return alert("メール送信に失敗しました:\n" + r.error + (r.to ? "\n送信先: " + r.to : ""));
   alert(`メールを送信しました(送信先: ${r.to})。\n\nBrevoは受け付けましたが、相手の受信箱に入ったかどうかはBrevoの「Transactional → Logs」で上記アドレスを検索して確認できます。${r.emailMessageId ? "\nメッセージID: " + r.emailMessageId : ""}`);
@@ -872,7 +974,7 @@ async function loadRescheduleList() {
   const date = q ? rsParseDate(q) : null;
   const booked = (data.slots || []).filter(s => s.status === "booked")
     .filter(s => !q || (date
-      ? rsMatchesDate(s.lesson_date, date)
+      ? rsMatchesDate(jstToDisp(s.lesson_date, s.start_time).date, date)
       : [s.student_name, s.student_email, s.label].some(v => rsNormalize(v).includes(q))))
     .sort((a, b) => (a.lesson_date + a.start_time).localeCompare(b.lesson_date + b.start_time));
 
@@ -887,11 +989,12 @@ async function loadRescheduleList() {
   el.innerHTML = countLine + booked.map(s => {
     const src = RS_SOURCE_LABEL[s.source] || "";
     const name = s.student_name || s.label || "(名前なし)";
+    const dp = jstToDisp(s.lesson_date, s.start_time);
     return `<div class="req-card" id="rs-row-${s.id}" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
       <span style="min-width:200px;"><strong>${name}</strong> ${src ? `<span style="font-size:11px;color:#2563eb;">${src}</span>` : ""}<br/>
-        <span style="font-size:12px;color:#64748b;">現在: ${s.lesson_date} ${s.start_time.slice(0,5)} (JST)</span></span>
-      <input type="date" id="rs-date-${s.id}" value="${s.lesson_date}" />
-      <input type="time" id="rs-time-${s.id}" step="1800" value="${s.start_time.slice(0,5)}" />
+        <span style="font-size:12px;color:#64748b;">現在: ${fmtSlot(s.lesson_date, s.start_time)}</span></span>
+      <input type="date" id="rs-date-${s.id}" value="${dp.date}" />
+      <input type="time" id="rs-time-${s.id}" step="1800" value="${dp.time}" />
       <label style="font-size:12px;display:flex;align-items:center;gap:4px;"><input type="checkbox" id="rs-notify-${s.id}" checked /> 生徒にメール通知</label>
       <button class="btn confirm" onclick="rescheduleBooking('${s.id}')">変更</button>
       <button class="btn reject" id="rs-cancel-${s.id}" onclick="cancelBooking('${s.id}')">キャンセル</button>
@@ -904,8 +1007,9 @@ async function rescheduleBooking(id) {
   const newTime = document.getElementById("rs-time-" + id).value;
   const notifyStudent = document.getElementById("rs-notify-" + id).checked;
   if (!newDate || !newTime) return alert("新しい日付と時間を入力してください");
-  if (!confirm(`この予約を ${newDate} ${newTime} (JST) に変更しますか？${notifyStudent ? "\n生徒に変更通知メールが送られます。" : ""}`)) return;
-  const r = await api("reschedule-booking", { id, newDate, newTime, notifyStudent });
+  const j = dispToJst(newDate, newTime); // サーバーには日本時間で渡す
+  if (!confirm(`この予約を ${newDate} ${newTime} (${dispTzName()}) に変更しますか？${DISPLAY_TZ !== JST_TZ ? `\n（日本時間 ${j.date} ${j.time}）` : ""}${notifyStudent ? "\n生徒に変更通知メールが送られます。" : ""}`)) return;
+  const r = await api("reschedule-booking", { id, newDate: j.date, newTime: j.time, notifyStudent });
   if (r.error) return alert(r.error);
   alert("日時を変更しました。" + (r.emailed ? "\n生徒に通知メールを送りました。" : "") + (r.emailNote ? "\n" + r.emailNote : ""));
   loadRescheduleList();
@@ -919,7 +1023,7 @@ async function cancelBooking(id) {
   const notifyStudent = document.getElementById("rs-notify-" + id).checked;
   const name = s.student_name || s.label || "(名前なし)";
   // 日付欄を書き換えていても、キャンセルするのは「現在」の日時
-  if (!confirm(`${name} さんの予約 ${s.lesson_date} ${s.start_time.slice(0,5)} (JST) をキャンセルしますか？\n${notifyStudent ? "生徒にキャンセル通知メールが送られます。" : "生徒へのメールは送りません。"}`)) return;
+  if (!confirm(`${name} さんの予約 ${fmtSlot(s.lesson_date, s.start_time)} をキャンセルしますか？\n${notifyStudent ? "生徒にキャンセル通知メールが送られます。" : "生徒へのメールは送りません。"}`)) return;
   const btn = document.getElementById("rs-cancel-" + id);
   btn.disabled = true;
   const r = await api("cancel-booking", { id, notifyStudent });
@@ -946,7 +1050,7 @@ async function loadTrialLessonList() {
       ? `<span style="color:var(--green);font-size:12px;">✓ Zoom登録済み</span>`
       : `<span style="color:var(--amber);font-size:12px;">Zoom未登録</span>`;
     return `<div class="req-card" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-      <span>${s.lesson_date} ${s.start_time.slice(0,5)} (JST) — ${s.label || ""}</span>
+      <span>${fmtSlot(s.lesson_date, s.start_time)} — ${s.label || ""}</span>
       ${zoomTag}
     </div>`;
   }).join("");
@@ -960,7 +1064,8 @@ async function createOfficialBooking() {
   const label = document.getElementById("booking-label").value.trim();
   if (!officialStudentId) return alert("生徒を選択してください（Official Studentsに未登録なら先に登録してください）");
   if (!date || !time) return alert("日付と時間を入力してください");
-  const r = await api("add-official-booking", { date, time: time + ":00", durationMinutes, officialStudentId, label });
+  const j = dispToJst(date, time); // サーバーには日本時間で渡す
+  const r = await api("add-official-booking", { date: j.date, time: j.time + ":00", durationMinutes, officialStudentId, label });
   if (r.error) return alert("予約の作成に失敗しました:\n" + r.error);
   const mailNote = r.emailed
     ? "確認メールを送信しました(Brevoが受け付けました)。"
