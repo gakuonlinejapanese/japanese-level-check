@@ -1,0 +1,64 @@
+name: iPad simulator check
+# 確認専用(ipad-sim-check ブランチだけ)。署名・アップロードはせず、秘密キーも使いません。
+on:
+  push:
+    branches: [ipad-sim-check]
+    paths: ['.github/workflows/ipad-sim-check.yml', 'scripts/ipad-probe.js', 'ipad-check-run.txt']
+permissions:
+  contents: write
+jobs:
+  shot:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --legacy-peer-deps
+      - name: Build web app and add the measuring script
+        env:
+          REACT_APP_SUPABASE_URL: https://hsulsdgrnaxueiwcflyk.supabase.co
+          REACT_APP_SUPABASE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhzdWxzZGdybmF4dWVpd2NmbHlrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA3NTYxMzQsImV4cCI6MjA5NjMzMjEzNH0.dYhEtkkB1STVqYL7edihqt0o3-avpmeWC8qGFpZbZyA
+        run: |
+          CI=false DISABLE_ESLINT_PLUGIN=true npm run build
+          cp scripts/ipad-probe.js build/ipad-probe.js
+          sed -i.bak 's#</body>#<script src="/ipad-probe.js"></script></body>#' build/index.html && rm build/index.html.bak
+          grep -c ipad-probe build/index.html
+      - run: |
+          npx cap sync ios
+          sh scripts/vendor-ios-plugins.sh
+      - name: Build, run on iPad simulator, take screenshots
+        run: |
+          mkdir -p out
+          exec > >(tee out/log.txt) 2>&1
+          set -ex
+          latest=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
+          sudo xcode-select -s "$latest/Contents/Developer"
+          xcodebuild -version
+          xcrun simctl list runtimes
+          RUNTIME=$(xcrun simctl list runtimes -j | python3 -c 'import json,sys; r=[x for x in json.load(sys.stdin)["runtimes"] if x["isAvailable"] and x["name"].startswith("iOS")]; r.sort(key=lambda x:[int(n) for n in x["version"].split(".")]); print(r[-1]["identifier"])')
+          UDID=$(xcrun simctl create check com.apple.CoreSimulator.SimDeviceType.iPad-Air-11-inch-M3 "$RUNTIME")
+          echo "runtime=$RUNTIME"
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          xcodebuild build -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -sdk iphonesimulator -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd" \
+            CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/build.log" || { grep -E "error:|FAILED" "$RUNNER_TEMP/build.log" | head -40; exit 1; }
+          APP=$(find "$RUNNER_TEMP/dd/Build/Products" -maxdepth 2 -name '*.app' | head -1)
+          xcrun simctl install "$UDID" "$APP"
+          xcrun simctl launch "$UDID" online.seitojapanese.gakumaster
+          sleep 30
+          xcrun simctl io "$UDID" screenshot out/1-first-screen.png
+          sleep 40
+          xcrun simctl io "$UDID" screenshot out/2-consent-screen.png
+      - name: Save results to this branch
+        if: always()
+        run: |
+          rm -rf ipad-check-results && mkdir ipad-check-results && cp out/* ipad-check-results/ || true
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add ipad-check-results
+          git commit -m "iPad simulator check results (run ${{ github.run_number }})" || exit 0
+          git push origin HEAD:ipad-sim-check
