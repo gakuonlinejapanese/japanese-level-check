@@ -10,6 +10,10 @@ jobs:
   shot:
     runs-on: macos-latest
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [before, after]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -17,6 +21,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci --legacy-peer-deps
+      - if: matrix.variant == 'after'
+        run: python3 scripts/ipad-fix-trial.py
       - name: Build web app and add the measuring script
         env:
           REACT_APP_SUPABASE_URL: https://hsulsdgrnaxueiwcflyk.supabase.co
@@ -50,15 +56,17 @@ jobs:
           xcrun simctl install "$UDID" "$APP"
           xcrun simctl launch "$UDID" online.seitojapanese.gakumaster
           sleep 30
-          xcrun simctl io "$UDID" screenshot out/1-first-screen.png
+          xcrun simctl io "$UDID" screenshot out/1-input-focused.png
           sleep 40
-          xcrun simctl io "$UDID" screenshot out/2-consent-screen.png
+          xcrun simctl io "$UDID" screenshot out/2-after-input.png
       - name: Save results to this branch
         if: always()
         run: |
-          rm -rf ipad-check-results && mkdir ipad-check-results && cp out/* ipad-check-results/ || true
+          dir=ipad-check-results/${{ matrix.variant }}
+          mkdir -p $dir && cp out/* $dir/ || true
           git config user.name github-actions
           git config user.email github-actions@users.noreply.github.com
-          git add ipad-check-results
-          git commit -m "iPad simulator check results (run ${{ github.run_number }})" || exit 0
-          git push origin HEAD:ipad-sim-check
+          git add $dir
+          git commit -m "iPad simulator check results (${{ matrix.variant }})" || exit 0
+          for i in 1 2 3 4 5; do git pull --rebase origin ipad-sim-check && git push origin HEAD:ipad-sim-check && exit 0; sleep 10; done
+          exit 1
