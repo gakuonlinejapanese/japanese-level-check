@@ -13634,13 +13634,36 @@ function publishFoldersForReader(folders) {
 }
 
 // ─── VOCAB STORAGE (localStorage) ─────────────────────────────────────────────
+// Every card needs its own id: deleting removes by id, so cards without one (words added
+// from GAKU Reader used to arrive that way) were all deleted together.
+let _cardIdSeq = 0;
+function newCardId() {
+  _cardIdSeq += 1;
+  return Date.now() + (_cardIdSeq % 1000) / 1000;
+}
+function ensureCardIds(cards) {
+  const used = new Set();
+  let changed = false;
+  (cards || []).forEach(c => {
+    if (!c) return;
+    if (!c.id || used.has(String(c.id))) { c.id = newCardId(); changed = true; }
+    used.add(String(c.id));
+  });
+  return changed;
+}
 function loadVocabData() {
-  try { return JSON.parse(localStorage.getItem(scopedKey("gaku_vocab")) || "null") || { folders:[], cards:[] }; } catch { return { folders:[], cards:[] }; }
+  try {
+    const data = JSON.parse(localStorage.getItem(scopedKey("gaku_vocab")) || "null") || { folders:[], cards:[] };
+    if (ensureCardIds(data.cards)) {
+      try { localStorage.setItem(scopedKey("gaku_vocab"), JSON.stringify(data)); } catch {}
+    }
+    return data;
+  } catch { return { folders:[], cards:[] }; }
 }
 // Trim card to essential fields only before saving (reduces localStorage size)
 function trimCard(card) {
   return {
-    id: card.id, word: card.word, reading: card.reading || "",
+    id: card.id || newCardId(), word: card.word, reading: card.reading || "",
     jlpt: card.jlpt || "", partOfSpeech: card.partOfSpeech || "",
     meaning: card.meaning || "", example: card.example || "",
     folder: card.folder || "Your Vocabulary", savedAt: card.savedAt || new Date().toISOString(),
@@ -13735,9 +13758,18 @@ async function syncAssignedVocab(userId) {
       .is("delivered_at", null);
     if (error || !rows || !rows.length) return;
 
+    // Remembered per device (not copied by the migration bridge), so every device still
+    // receives each word once.
+    const seenKey = `gaku_assigned_seen:${userId}`;
+    let seen = [];
+    try { seen = JSON.parse(localStorage.getItem(seenKey) || "[]"); } catch {}
+    const seenIds = new Set(seen);
+    const fresh = rows.filter(r => !seenIds.has(r.id));
+    if (!fresh.length) return;
+
     const vocabData = loadVocabData();
     let changed = false;
-    for (const row of rows) {
+    for (const row of fresh) {
       const folder = row.folder || "Your Vocabulary";
       if (folder !== "Your Vocabulary" && !vocabData.folders.find(f => (typeof f === "string" ? f : f.name) === folder)) {
         vocabData.folders.push({ name: folder, createdAt: new Date().toISOString() });
@@ -13756,6 +13788,10 @@ async function syncAssignedVocab(userId) {
       saveVocabData(vocabData);
       try { window.dispatchEvent(new Event("gaku_vocab_updated")); } catch {}
     }
+    // Only remember words that really are in storage now (a full storage can drop cards).
+    const have = new Set(loadVocabData().cards.map(c => `${c.folder || "Your Vocabulary"}\u0000${c.word}`));
+    fresh.forEach(r => { if (have.has(`${r.folder || "Your Vocabulary"}\u0000${r.word}`)) seenIds.add(r.id); });
+    try { localStorage.setItem(seenKey, JSON.stringify([...seenIds])); } catch {}
     // Mark these rows delivered instead of deleting, so admin-assign-word's
     // GET (duplicate check) can still see them going forward.
     await supabase.from("assigned_vocab").update({ delivered_at: new Date().toISOString() }).eq("student_id", userId).is("delivered_at", null);
@@ -21751,7 +21787,7 @@ function Dashboard({ form, onEdit, onLevelUp, onSetWeek, onLogout, onLogin, onDe
       const data = loadVocabData();
       const folder = e.data.payload.folder || "GAKU Extension";
       const newCard = {
-        word, reading: reading || "", jlpt: jlpt || "",
+        id: newCardId(), word, reading: reading || "", jlpt: jlpt || "",
         partOfSpeech: partOfSpeech || "", meaning: meaning || "",
         meaningNative: "", example: example || "", example_translated: example_translated || "",
         tip: tip || "", imageQuery: word, imageDesc: "",
