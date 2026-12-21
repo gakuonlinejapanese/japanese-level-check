@@ -21704,7 +21704,9 @@ function Dashboard({ form, onEdit, onLevelUp, onSetWeek, onLogout, onLogin, onDe
   // Welcome-back question (see WelcomeBackPrompt): decided once at launch from the last time this account was
   // active (read BEFORE the heartbeat below refreshes it), and again when the app comes back to the
   // foreground after an hour or more. Back within an hour -> nothing is shown.
-  const [welcomeBackPending, setWelcomeBackPending] = useState(shouldShowWelcomeBack);
+  // TEMPORARY (experiment branch only, remove before merging to main): the teacher's own account is always
+  // treated as "away for an hour" so the welcome-back question can be checked without waiting.
+  const [welcomeBackPending, setWelcomeBackPending] = useState(() => shouldShowWelcomeBack() || String(form?.email || "").toLowerCase() === "seitojapanese.online@gmail.com");
   useEffect(() => {
     touchLastActive();
     const onVis = () => {
