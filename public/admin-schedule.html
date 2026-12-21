@@ -82,8 +82,8 @@
 <div style="text-align:right;padding:8px 12px 0;font-size:13px;color:#334155;">
   🌎 表示・入力する時間：
   <select id="display-tz-select" onchange="changeDisplayTz(this.value)">
-    <option value="America/Los_Angeles">カリフォルニア時間（太平洋時間）</option>
     <option value="Asia/Tokyo">日本時間</option>
+    <option value="America/Los_Angeles">カリフォルニア時間（太平洋時間）</option>
   </select>
   <div style="font-size:11px;color:#64748b;margin-top:2px;">予約データは日本時間のまま保存されます。画面の表示と入力だけが切り替わります。</div>
 </div>
@@ -227,13 +227,13 @@ let SECRET = "";
 
 // ---------- 表示タイムゾーン ----------
 // 予約データ(lesson_date / start_time)は常に日本時間(JST)で保存・処理される。
-// この画面の「表示」と「入力」だけを、選んだタイムゾーン(既定: カリフォルニア)に変換する。
+// この画面の「表示」と「入力」だけを、選んだタイムゾーン(既定: 日本時間。2026-12-21 日本に帰国したため)に変換する。
 const JST_TZ = "Asia/Tokyo";
-const DISPLAY_TZ_KEY = "gaku_admin_display_tz";
+const DISPLAY_TZ_KEY = "gaku_admin_display_tz_v2"; // v2: 帰国に伴い、旧(カリフォルニア)の保存設定は引き継がない
 const TZ_CHOICES = { "America/Los_Angeles": "カリフォルニア時間", "Asia/Tokyo": "日本時間" };
 function readDisplayTz() {
   try { const v = localStorage.getItem(DISPLAY_TZ_KEY); if (v && TZ_CHOICES[v]) return v; } catch (e) {}
-  return "America/Los_Angeles";
+  return "Asia/Tokyo";
 }
 let DISPLAY_TZ = readDisplayTz();
 const _dtfCache = {};
