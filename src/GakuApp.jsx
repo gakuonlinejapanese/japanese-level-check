@@ -20955,15 +20955,16 @@ function saveLastPlace(tab, sub) {
 // True when this account was last active an hour or more ago. A brand-new account (never active) is not "coming back".
 function shouldShowWelcomeBack() { const last = loadLastActive(); return last > 0 && Date.now() - last >= WELCOME_BACK_GAP_MS; }
 
-function WelcomeBackPrompt({ T, name, subTabs, coachAllow, onContinue, onGo, onVocab, onSub }) {
+function WelcomeBackPrompt({ T, name, subTabs, coachAllow, onContinue, onGo, onVocab, onSub, onClose }) {
   const [step, setStep] = useState("main"); // "main" | "weak" | "choose"
   const big = { padding:"14px 14px", borderRadius:12, cursor:"pointer", textAlign:"left", border:`1.5px solid ${C.border}`, background:C.card, color:"#e2e8f0", fontSize:fz(14), fontWeight:700, width:"100%" };
   const backBtn = <button onClick={() => setStep("main")} style={{ ...S.btn, width:"100%", background:"none", border:"none", color:"#64748b", marginTop:6 }}>{T.back || "← Back"}</button>;
   return (
     <div style={{ position:"fixed", inset:0, background:"rgba(0,0,0,0.75)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1000, padding:16 }}>
-      <div style={{ ...S.card, background:"#0f172a", width:"100%", maxWidth:420, maxHeight:"92vh", overflowY:"auto" }}>
+      <div style={{ ...S.card, background:"#0f172a", width:"100%", maxWidth:420, maxHeight:"92vh", overflowY:"auto", position:"relative" }}>
+        <button onClick={onClose} aria-label="Close" style={{ position:"absolute", top:8, right:10, background:"transparent", border:"none", color:"#ef4444", fontSize:fz(26), fontWeight:800, lineHeight:1, cursor:"pointer", padding:"2px 6px", zIndex:1 }}>{"\u00D7"}</button>
         {step === "main" && (<>
-          <p style={{ color:"#f1f5f9", fontSize:fz(17), fontWeight:800, margin:"0 0 16px", textAlign:"center", lineHeight:1.5 }}>{progressFill(T.wbTitle || "Welcome back, {name}! What would you like to do?", { name })}</p>
+          <p style={{ color:"#f1f5f9", fontSize:fz(17), fontWeight:800, margin:"0 24px 16px", textAlign:"center", lineHeight:1.5 }}>{progressFill(T.wbTitle || "Welcome back, {name}! What would you like to do?", { name })}</p>
           <div style={{ display:"flex", flexDirection:"column", gap:8 }}>
             <button onClick={onContinue} style={big}>▶️ {T.wbContinue || "Continue where I left off"}</button>
             <button onClick={() => setStep("weak")} style={big}>🎯 {T.wbWeak || "My weak areas"}</button>
@@ -22228,7 +22229,7 @@ function Dashboard({ authEmail, form, onEdit, onLevelUp, onSetWeek, onLogout, on
       {showModePicker && !showFeaturePicker && !goalPickActive && <ModePicker T={T} trialEnded={effMode === "trial_ended"} onPick={pickStudyMode} />}
       {coachGuide && !goalPickActive && <GuideCoach key={coachGuide} guide={coachGuide} lang={form?.preferredLang} tab={tab} sub={resourceSubTab} onClose={() => setCoachGuide(null)} />}
       {goalPickActive && <FirstGoalPicker T={T} onPick={handleFirstGoalPick} onLater={handleFirstGoalLater} />}
-      {welcomeBackVisible && <WelcomeBackPrompt T={T} name={form?.name || ""} subTabs={RESOURCE_SUBTABS.filter(t => featureShown(t.id))} coachAllow={coachAllow} onContinue={wbContinue} onGo={wbGoCoach} onVocab={wbGoVocab} onSub={wbGoSub} />}
+      {welcomeBackVisible && <WelcomeBackPrompt T={T} name={form?.name || ""} subTabs={RESOURCE_SUBTABS.filter(t => featureShown(t.id))} coachAllow={coachAllow} onContinue={wbContinue} onGo={wbGoCoach} onVocab={wbGoVocab} onSub={wbGoSub} onClose={() => setWelcomeBackPending(false)} />}
 
       <div style={{ background:"rgba(10,15,30,0.95)", borderBottom:`1px solid ${C.border}`, padding:"calc(14px + env(safe-area-inset-top, 0px)) calc(20px + env(safe-area-inset-right, 0px)) 14px calc(20px + env(safe-area-inset-left, 0px))", position:"var(--gaku-header-pos, sticky)", top:0, zIndex:100 }}>
         <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", gap:12 }}>
