@@ -21629,7 +21629,7 @@ function MyLessonMenu({ userId, lang }) {
   );
 }
 
-function Dashboard({ form, onEdit, onLevelUp, onSetWeek, onLogout, onLogin, onDeleteAccount, deleteAccountBusy, userId, streakDays, daysUntilTrialEnds, tutorialGraceDaysLeft, isTrialAccount, isGakuStudent, onCompleteProfile, readerInstalled }) {
+function Dashboard({ authEmail, form, onEdit, onLevelUp, onSetWeek, onLogout, onLogin, onDeleteAccount, deleteAccountBusy, userId, streakDays, daysUntilTrialEnds, tutorialGraceDaysLeft, isTrialAccount, isGakuStudent, onCompleteProfile, readerInstalled }) {
   const [themeMode, setThemeMode] = useState(getSavedTheme);
   const T = useUITranslations(form?.preferredLang || "English");
   // GAKU Reader promo card: shown on desktop Chrome/Edge to accounts that have
@@ -21706,7 +21706,7 @@ function Dashboard({ form, onEdit, onLevelUp, onSetWeek, onLogout, onLogin, onDe
   // foreground after an hour or more. Back within an hour -> nothing is shown.
   // TEMPORARY (experiment branch only, remove before merging to main): the teacher's own account is always
   // treated as "away for an hour" so the welcome-back question can be checked without waiting.
-  const [welcomeBackPending, setWelcomeBackPending] = useState(() => shouldShowWelcomeBack() || String(form?.email || "").toLowerCase() === "seitojapanese.online@gmail.com");
+  const [welcomeBackPending, setWelcomeBackPending] = useState(() => shouldShowWelcomeBack() || [authEmail, form?.email].some(e => String(e || "").toLowerCase() === "seitojapanese.online@gmail.com"));
   useEffect(() => {
     touchLastActive();
     const onVis = () => {
@@ -24474,7 +24474,7 @@ export default function GakuApp({ onBack, initialJlpt, initialName, initialEmail
   }
   return (
     <div style={{ position:"relative" }} onClickCapture={handleDashboardInteraction}>
-      <Dashboard form={form} onEdit={handleEdit} onLevelUp={(lvl)=>handleSubmit({ ...form, jlpt: lvl })} onSetWeek={handleSetWeek} onLogout={authUser ? handleLogout : undefined} onLogin={!authUser ? () => { setAuthInitialMode("login"); setShowAuthScreen(true); } : undefined} onDeleteAccount={authUser ? handleDeleteAccount : undefined} deleteAccountBusy={deleteAccountBusy} userId={authUser?.id} streakDays={streakDays} readerInstalled={readerInstalled} daysUntilTrialEnds={daysUntilTrialEnds} tutorialGraceDaysLeft={tutorialGraceDaysLeft} isTrialAccount={!isGakuStudent && !isPaid} isGakuStudent={isGakuStudent} onCompleteProfile={form?.profileComplete === false ? () => setOnboardingStep("completeProfile") : undefined} />
+      <Dashboard authEmail={authUser?.email} form={form} onEdit={handleEdit} onLevelUp={(lvl)=>handleSubmit({ ...form, jlpt: lvl })} onSetWeek={handleSetWeek} onLogout={authUser ? handleLogout : undefined} onLogin={!authUser ? () => { setAuthInitialMode("login"); setShowAuthScreen(true); } : undefined} onDeleteAccount={authUser ? handleDeleteAccount : undefined} deleteAccountBusy={deleteAccountBusy} userId={authUser?.id} streakDays={streakDays} readerInstalled={readerInstalled} daysUntilTrialEnds={daysUntilTrialEnds} tutorialGraceDaysLeft={tutorialGraceDaysLeft} isTrialAccount={!isGakuStudent && !isPaid} isGakuStudent={isGakuStudent} onCompleteProfile={form?.profileComplete === false ? () => setOnboardingStep("completeProfile") : undefined} />
       {showPaywall && !IS_STORE_APP && !(authUser && (isGakuStudent || isPaid)) && (
         <div style={{ position:"fixed", inset:0, zIndex:9999, display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"flex-start", overflowY:"auto", WebkitOverflowScrolling:"touch", padding:"16px 0", boxSizing:"border-box", background:"rgba(10,15,30,0.85)", backdropFilter:"blur(12px)" }}>
           <div style={{ background:"linear-gradient(135deg,#1e1b4b,#0f172a)", border:"1.5px solid rgba(139,92,246,0.4)", borderRadius:20, padding:"36px 32px", maxWidth:420, width:"90%", margin:"auto", textAlign:"center", boxShadow:"0 8px 40px rgba(139,92,246,0.25)" }}>
