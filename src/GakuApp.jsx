@@ -20995,10 +20995,10 @@ function saveLastPlace(tab, sub) {
 // True when this account was last active an hour or more ago. A brand-new account (never active) is not "coming back".
 function shouldShowWelcomeBack() { const last = loadLastActive(); return last > 0 && Date.now() - last >= WELCOME_BACK_GAP_MS; }
 
-function WelcomeBackPrompt({ T, title, subTabs, coachAllow, onContinue, onGo, onVocab, onSub, onClose }) {
-  const [step, setStep] = useState("main"); // "main" | "weak" | "choose"
+function WelcomeBackPrompt({ T, title, startStep, scheduleShown, subTabs, coachAllow, onContinue, onGo, onVocab, onSchedule, onSub, onClose }) {
+  const [step, setStep] = useState(startStep || "main"); // "main" | "weak" | "choose"
   const big = { padding:"14px 14px", borderRadius:12, cursor:"pointer", textAlign:"left", border:`1.5px solid ${C.border}`, background:C.card, color:"#e2e8f0", fontSize:fz(14), fontWeight:700, width:"100%" };
-  const backBtn = <button onClick={() => setStep("main")} style={{ ...S.btn, width:"100%", background:"none", border:"none", color:"#64748b", marginTop:6 }}>{T.back || "← Back"}</button>;
+  const backBtn = startStep === "choose" ? null : <button onClick={() => setStep("main")} style={{ ...S.btn, width:"100%", background:"none", border:"none", color:"#64748b", marginTop:6 }}>{T.back || "← Back"}</button>;
   return (
     <div style={{ position:"fixed", inset:0, background:"rgba(0,0,0,0.75)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1000, padding:16 }}>
       <div style={{ ...S.card, background:"#0f172a", width:"100%", maxWidth:420, maxHeight:"92vh", overflowY:"auto", position:"relative" }}>
@@ -21018,7 +21018,8 @@ function WelcomeBackPrompt({ T, title, subTabs, coachAllow, onContinue, onGo, on
         {step === "choose" && (<>
           <p style={{ color:"#f1f5f9", fontSize:fz(17), fontWeight:800, margin:"0 0 16px", textAlign:"center" }}>{T.wbChooseTitle || "Where would you like to go?"}</p>
           <div style={{ display:"flex", flexDirection:"column", gap:8 }}>
-            {subTabs.map(t => <button key={t.id} onClick={() => onSub(t.id)} style={big}>{t.label}</button>)}
+            {scheduleShown && <button onClick={onSchedule} style={big}>{T.tabSchedule || "📅 Schedule"}</button>}
+            {subTabs.map(t => <button key={t.id} onClick={() => onSub(t.id)} style={big}>{t.label.replace(/^(\S+)\s+\1\s+/, "$1 ")}</button>)}
             <button onClick={onVocab} style={big}>{T.tabVocabulary || "📚 Vocabulary"}</button>
           </div>
           {backBtn}
@@ -22207,6 +22208,7 @@ function Dashboard({ authEmail, form, onEdit, onLevelUp, onSetWeek, onLogout, on
     closeWb();
   };
   const wbGoCoach = (a) => { coachGo(a); closeWb(); };
+  const wbGoSchedule = () => { setTab("schedule"); closeWb(); };
   const wbGoVocab = () => { setTab("vocabulary"); closeWb(); };
   const wbGoSub = (id) => { setTab("resources"); setResourceSubTab(id); closeWb(); };
   useEffect(() => { if (quotaLocked && LOCKABLE_TABS.includes(tab)) setTab(lockHome); }, [quotaLocked, tab, lockHome]);
@@ -22277,7 +22279,7 @@ function Dashboard({ authEmail, form, onEdit, onLevelUp, onSetWeek, onLogout, on
       {showModePicker && !showFeaturePicker && !goalPickActive && <ModePicker T={T} trialEnded={effMode === "trial_ended"} onPick={pickStudyMode} />}
       {coachGuide && !goalPickActive && <GuideCoach key={coachGuide} guide={coachGuide} lang={form?.preferredLang} tab={tab} sub={resourceSubTab} onClose={() => setCoachGuide(null)} />}
       {goalPickActive && <FirstGoalPicker T={T} onPick={handleFirstGoalPick} onLater={handleFirstGoalLater} />}
-      {(welcomeBackVisible || (helpChooser && !T._loading && !goalPickActive)) && <WelcomeBackPrompt T={T} title={welcomeBackVisible ? progressFill(T.wbTitle || "Welcome back, {name}! What would you like to do?", { name: form?.name || "" }) : (T.wbHelpTitle || "What would you like to do?")} subTabs={RESOURCE_SUBTABS.filter(t => featureShown(t.id))} coachAllow={coachAllow} onContinue={wbContinue} onGo={wbGoCoach} onVocab={wbGoVocab} onSub={wbGoSub} onClose={() => closeWb()} />}
+      {(welcomeBackVisible || (helpChooser && !T._loading && !goalPickActive)) && <WelcomeBackPrompt key={welcomeBackVisible ? "wb" : "help"} startStep={welcomeBackVisible ? "main" : "choose"} scheduleShown={tabShown("schedule")} onSchedule={wbGoSchedule} T={T} title={welcomeBackVisible ? progressFill(T.wbTitle || "Welcome back, {name}! What would you like to do?", { name: form?.name || "" }) : (T.wbHelpTitle || "What would you like to do?")} subTabs={RESOURCE_SUBTABS.filter(t => featureShown(t.id))} coachAllow={coachAllow} onContinue={wbContinue} onGo={wbGoCoach} onVocab={wbGoVocab} onSub={wbGoSub} onClose={() => closeWb()} />}
 
       <div style={{ background:"rgba(10,15,30,0.95)", borderBottom:`1px solid ${C.border}`, padding:"calc(14px + env(safe-area-inset-top, 0px)) calc(20px + env(safe-area-inset-right, 0px)) 14px calc(20px + env(safe-area-inset-left, 0px))", position:"var(--gaku-header-pos, sticky)", top:0, zIndex:100 }}>
         <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", gap:12 }}>
