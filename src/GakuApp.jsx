@@ -20955,7 +20955,7 @@ function saveLastPlace(tab, sub) {
 // True when this account was last active an hour or more ago. A brand-new account (never active) is not "coming back".
 function shouldShowWelcomeBack() { const last = loadLastActive(); return last > 0 && Date.now() - last >= WELCOME_BACK_GAP_MS; }
 
-function WelcomeBackPrompt({ T, name, activityShown, coachAllow, onContinue, onGo, onVocab, onActivity }) {
+function WelcomeBackPrompt({ T, name, subTabs, coachAllow, onContinue, onGo, onVocab, onSub }) {
   const [step, setStep] = useState("main"); // "main" | "weak" | "choose"
   const big = { padding:"14px 14px", borderRadius:12, cursor:"pointer", textAlign:"left", border:`1.5px solid ${C.border}`, background:C.card, color:"#e2e8f0", fontSize:fz(14), fontWeight:700, width:"100%" };
   const backBtn = <button onClick={() => setStep("main")} style={{ ...S.btn, width:"100%", background:"none", border:"none", color:"#64748b", marginTop:6 }}>{T.back || "← Back"}</button>;
@@ -20977,7 +20977,7 @@ function WelcomeBackPrompt({ T, name, activityShown, coachAllow, onContinue, onG
         {step === "choose" && (<>
           <p style={{ color:"#f1f5f9", fontSize:fz(17), fontWeight:800, margin:"0 0 16px", textAlign:"center" }}>{T.wbChooseTitle || "Where would you like to go?"}</p>
           <div style={{ display:"flex", flexDirection:"column", gap:8 }}>
-            {activityShown && <button onClick={onActivity} style={big}>{T.tabActivities || T.tabResources || "🎯 Activities"}</button>}
+            {subTabs.map(t => <button key={t.id} onClick={() => onSub(t.id)} style={big}>{t.label}</button>)}
             <button onClick={onVocab} style={big}>{T.tabVocabulary || "📚 Vocabulary"}</button>
           </div>
           {backBtn}
@@ -22159,7 +22159,7 @@ function Dashboard({ authEmail, form, onEdit, onLevelUp, onSetWeek, onLogout, on
   };
   const wbGoCoach = (a) => { coachGo(a); setWelcomeBackPending(false); };
   const wbGoVocab = () => { setTab("vocabulary"); setWelcomeBackPending(false); };
-  const wbGoActivity = () => { setTab("resources"); setWelcomeBackPending(false); };
+  const wbGoSub = (id) => { setTab("resources"); setResourceSubTab(id); setWelcomeBackPending(false); };
   useEffect(() => { if (quotaLocked && LOCKABLE_TABS.includes(tab)) setTab(lockHome); }, [quotaLocked, tab, lockHome]);
   useEffect(() => {
     if (!tabShown(tab)) { setTab("vocabulary"); return; }
@@ -22228,7 +22228,7 @@ function Dashboard({ authEmail, form, onEdit, onLevelUp, onSetWeek, onLogout, on
       {showModePicker && !showFeaturePicker && !goalPickActive && <ModePicker T={T} trialEnded={effMode === "trial_ended"} onPick={pickStudyMode} />}
       {coachGuide && !goalPickActive && <GuideCoach key={coachGuide} guide={coachGuide} lang={form?.preferredLang} tab={tab} sub={resourceSubTab} onClose={() => setCoachGuide(null)} />}
       {goalPickActive && <FirstGoalPicker T={T} onPick={handleFirstGoalPick} onLater={handleFirstGoalLater} />}
-      {welcomeBackVisible && <WelcomeBackPrompt T={T} name={form?.name || ""} activityShown={tabShown("resources")} coachAllow={coachAllow} onContinue={wbContinue} onGo={wbGoCoach} onVocab={wbGoVocab} onActivity={wbGoActivity} />}
+      {welcomeBackVisible && <WelcomeBackPrompt T={T} name={form?.name || ""} subTabs={RESOURCE_SUBTABS.filter(t => featureShown(t.id))} coachAllow={coachAllow} onContinue={wbContinue} onGo={wbGoCoach} onVocab={wbGoVocab} onSub={wbGoSub} />}
 
       <div style={{ background:"rgba(10,15,30,0.95)", borderBottom:`1px solid ${C.border}`, padding:"calc(14px + env(safe-area-inset-top, 0px)) calc(20px + env(safe-area-inset-right, 0px)) 14px calc(20px + env(safe-area-inset-left, 0px))", position:"var(--gaku-header-pos, sticky)", top:0, zIndex:100 }}>
         <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", gap:12 }}>
