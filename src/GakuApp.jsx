@@ -20728,6 +20728,9 @@ function ReadingSection({ form }) {
 // Stored per account in localStorage: JSON array of kept feature ids, or absent = show everything.
 const OPTIONAL_FEATURES = ["schedule","links","reading","content","conversation","pronunciation","writing","milestones","jlpt"];
 const RESOURCE_FEATURES = ["links","reading","content","conversation","pronunciation","writing"];
+// Milestones (tab, progress check and its banner) is shown only to these accounts.
+const MILESTONE_EMAILS = ["clements.linda.81@gmail.com"];
+const canSeeMilestones = (email) => MILESTONE_EMAILS.includes(String(email || "").trim().toLowerCase());
 function readVisibleFeatures() {
   try {
     const v = JSON.parse(localStorage.getItem(scopedKey("gaku_visible_features")) || "null");
@@ -21327,7 +21330,7 @@ function ModeGuide({ T, onClose }) {
   );
 }
 
-function FeaturePicker({ T, initial, onApply }) {
+function FeaturePicker({ T, initial, onApply, showMilestones }) {
   const [checked, setChecked] = useState(initial || []);
   const labels = {
     schedule: T.tabSchedule, links: T.tabResources,
@@ -21341,7 +21344,7 @@ function FeaturePicker({ T, initial, onApply }) {
         <p style={{ color:"#f1f5f9", fontSize:fz(16), fontWeight:800, margin:"0 0 8px", textAlign:"center" }}>{T.featurePickerTitle || "Choose the features you want"}</p>
         <p style={{ color:"#94a3b8", fontSize:fz(13), lineHeight:1.6, margin:"0 0 14px", textAlign:"center" }}>{T.featurePickerDesc || "Pick only the features you'll use. The rest will be hidden so your screen stays simple. You can change this anytime."}</p>
         <div style={{ display:"flex", flexDirection:"column", gap:8, marginBottom:12 }}>
-          {OPTIONAL_FEATURES.map(id => {
+          {OPTIONAL_FEATURES.filter(id => id !== "milestones" || showMilestones).map(id => {
             const on = checked.includes(id);
             return (
               <button key={id} onClick={() => toggle(id)} style={{ display:"flex", alignItems:"center", gap:10, padding:"10px 12px", borderRadius:10, cursor:"pointer", textAlign:"left", border:`1.5px solid ${on ? C.purpleLight : C.border}`, background:on ? "rgba(168,85,247,0.15)" : C.card, color:"#e2e8f0", fontSize:fz(13), fontWeight:700 }}>
@@ -22184,7 +22187,8 @@ function Dashboard({ authEmail, form, onEdit, onLevelUp, onSetWeek, onLogout, on
 
   // A feature is shown when the student kept it (or never chose); the first-goal question lists everything.
   const featureShown = (id) => goalPickActive || visibleFeatures === null || visibleFeatures.includes(id);
-  const tabShown = (id) => id === "resources" ? RESOURCE_FEATURES.some(featureShown) : (OPTIONAL_FEATURES.includes(id) ? featureShown(id) : true);
+  const milestonesAllowed = canSeeMilestones(authEmail);
+  const tabShown = (id) => id === "milestones" && !milestonesAllowed ? false : id === "resources" ? RESOURCE_FEATURES.some(featureShown) : (OPTIONAL_FEATURES.includes(id) ? featureShown(id) : true);
   // Intensive mode: until today's quota is met only the schedule and practice (resources) tabs open.
   // Feedback and the Mode button always stay available as an escape hatch.
   const lockHome = tabShown("schedule") ? "schedule" : (tabShown("resources") ? "resources" : null);
@@ -22273,7 +22277,7 @@ function Dashboard({ authEmail, form, onEdit, onLevelUp, onSetWeek, onLogout, on
           </div>
         </div>
       ); })()}
-      {showFeaturePicker && <FeaturePicker key={featurePickerInitial.join(",")} T={T} initial={featurePickerInitial} onApply={applyFeatureChoice} />}
+      {showFeaturePicker && <FeaturePicker showMilestones={milestonesAllowed} key={featurePickerInitial.join(",")} T={T} initial={featurePickerInitial} onApply={applyFeatureChoice} />}
       {!modeGuideSeen && !showIntensiveGuide && !showModePicker && !showFeaturePicker && !goalPickActive && (() => { try { return localStorage.getItem(scopedKey("gaku_tutorial_done")) === "1"; } catch { return false; } })() && !T._loading && T.modeGuideTitle && <ModeGuide T={T} onClose={closeModeGuide} />}
       {(showIntensiveGuide || (isIntensive && !ivSeen && modeGuideSeen && !showModePicker && !showFeaturePicker && !goalPickActive && (() => { try { return localStorage.getItem(scopedKey("gaku_tutorial_done")) === "1"; } catch { return false; } })())) && !T._loading && <IntensiveGuide T={T} onClose={closeIntensiveGuide} />}
       {showModePicker && !showFeaturePicker && !goalPickActive && <ModePicker T={T} trialEnded={effMode === "trial_ended"} onPick={pickStudyMode} />}
@@ -22522,7 +22526,7 @@ function Dashboard({ authEmail, form, onEdit, onLevelUp, onSetWeek, onLogout, on
                 </div>
               );
             })()}
-            {!goalPickActive && !(quotaLocked && LOCKABLE_TABS.includes("milestones")) && <ProgressNudge T={T} onGo={() => setTab("milestones")} />}
+            {milestonesAllowed && !goalPickActive && !quotaLocked && <ProgressNudge T={T} onGo={() => setTab("milestones")} />}
             {scheduleCheck.eligible &&<LevelUpOffer T={T} currentLevel={form.jlpt} onConfirm={onLevelUp} onDismiss={scheduleCheck.dismiss} />}
             {/* Week progress banner */}
             <div style={{ ...S.card, marginBottom:12, background:"linear-gradient(135deg,rgba(139,92,246,0.12),rgba(6,182,212,0.08))", border:`1px solid rgba(139,92,246,0.25)` }}>
@@ -22790,7 +22794,7 @@ function Dashboard({ authEmail, form, onEdit, onLevelUp, onSetWeek, onLogout, on
           </div>
         )}
 
-        {tab==="milestones" && (
+        {tab==="milestones" && milestonesAllowed && (
           <>
           <SectionHelp id="milestones" lang={form?.preferredLang} autoOpen={!goalPickActive} />
           <div style={{ margin:"0 0 12px", display:"flex", alignItems:"center", gap:10, flexWrap:"wrap" }}>
