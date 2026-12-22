@@ -1227,6 +1227,13 @@ const UI_TRANSLATIONS = {
     coachBoth: "You usually do well in {strong}, and {weak} seems a little hard. How about {weak} today?",
     coachWeakOnly: "{weak} seems a little hard for you. How about practicing it today?",
     coachAdviceTitle: "🎯 Your study coach",
+    wbTitle: "Welcome back, {name}! What would you like to do?",
+    wbContinue: "Continue where I left off",
+    wbWeak: "My weak areas",
+    wbChoose: "I'll choose myself",
+    wbChooseTitle: "Where would you like to go?",
+    wbHelpTitle: "What would you like to do?",
+    wbHelpBtn: "Help",
     coachNoData: "Practice a little more and I'll start giving you specific advice.",
     coachAllGood: "No weak spots right now. Keep up this pace!",
     coachAccWeak: "{area} accuracy is {pct}%. Make {area} your focus today.",
@@ -1928,6 +1935,13 @@ const UI_TRANSLATIONS = {
     coachBoth: "Vous réussissez généralement bien en {strong}, et {weak} semble un peu difficile. Et si on travaillait {weak} aujourd'hui ?",
     coachWeakOnly: "{weak} semble un peu difficile pour vous. Et si vous le travailliez aujourd'hui ?",
     coachAdviceTitle: "🎯 Votre coach d'étude",
+    wbTitle: "Bon retour, {name} ! Que voulez-vous faire ?",
+    wbContinue: "Reprendre où j'en étais",
+    wbWeak: "Mes points faibles",
+    wbChoose: "Je veux choisir",
+    wbChooseTitle: "Où voulez-vous aller ?",
+    wbHelpTitle: "Que voulez-vous faire ?",
+    wbHelpBtn: "Aide",
     coachNoData: "Entraînez-vous encore un peu et je vous donnerai des conseils précis.",
     coachAllGood: "Aucun point faible pour l'instant. Gardez ce rythme !",
     coachAccWeak: "Votre taux de réussite en {area} est de {pct} %. Faites de {area} votre priorité aujourd'hui.",
@@ -2614,6 +2628,13 @@ const UI_TRANSLATIONS = {
     coachBoth: "Normalmente te va bien en {strong}, y {weak} parece un poco difícil. ¿Qué tal {weak} hoy?",
     coachWeakOnly: "{weak} parece un poco difícil para ti. ¿Qué tal practicarlo hoy?",
     coachAdviceTitle: "🎯 Tu entrenador de estudio",
+    wbTitle: "¡Bienvenido de nuevo, {name}! ¿Qué quieres hacer?",
+    wbContinue: "Continuar donde lo dejé",
+    wbWeak: "Mis puntos débiles",
+    wbChoose: "Quiero elegir yo",
+    wbChooseTitle: "¿A dónde quieres ir?",
+    wbHelpTitle: "¿Qué quieres hacer?",
+    wbHelpBtn: "Ayuda",
     coachNoData: "Practica un poco más y empezaré a darte consejos concretos.",
     coachAllGood: "No hay puntos débiles ahora. ¡Mantén este ritmo!",
     coachAccWeak: "Tu precisión en {area} es del {pct} %. Haz de {area} tu prioridad hoy.",
@@ -3300,6 +3321,13 @@ const UI_TRANSLATIONS = {
     coachBoth: "Você costuma ir bem em {strong}, e {weak} parece um pouco difícil. Que tal {weak} hoje?",
     coachWeakOnly: "{weak} parece um pouco difícil para você. Que tal praticar hoje?",
     coachAdviceTitle: "🎯 Seu treinador de estudos",
+    wbTitle: "Bem-vindo de volta, {name}! O que você quer fazer?",
+    wbContinue: "Continuar de onde parei",
+    wbWeak: "Meus pontos fracos",
+    wbChoose: "Quero escolher",
+    wbChooseTitle: "Para onde você quer ir?",
+    wbHelpTitle: "O que você quer fazer?",
+    wbHelpBtn: "Ajuda",
     coachNoData: "Pratique um pouco mais e começarei a dar conselhos específicos.",
     coachAllGood: "Nenhum ponto fraco no momento. Mantenha esse ritmo!",
     coachAccWeak: "Sua taxa de acerto em {area} é {pct}%. Faça de {area} o foco de hoje.",
@@ -3986,6 +4014,13 @@ const UI_TRANSLATIONS = {
     coachBoth: "Sie sind meist gut in {strong}, und {weak} scheint etwas schwer. Wie wäre es heute mit {weak}?",
     coachWeakOnly: "{weak} scheint Ihnen etwas schwerzufallen. Wie wäre es, es heute zu üben?",
     coachAdviceTitle: "🎯 Dein Lerncoach",
+    wbTitle: "Willkommen zurück, {name}! Was möchtest du tun?",
+    wbContinue: "Dort weitermachen, wo ich aufgehört habe",
+    wbWeak: "Meine Schwächen",
+    wbChoose: "Ich möchte selbst wählen",
+    wbChooseTitle: "Wohin möchtest du?",
+    wbHelpTitle: "Was möchtest du tun?",
+    wbHelpBtn: "Hilfe",
     coachNoData: "Übe noch etwas mehr, dann gebe ich dir konkrete Tipps.",
     coachAllGood: "Im Moment keine Schwächen. Weiter so!",
     coachAccWeak: "Deine Trefferquote bei {area} liegt bei {pct} %. Mach {area} heute zu deinem Schwerpunkt.",
@@ -4672,6 +4707,13 @@ const UI_TRANSLATIONS = {
     coachBoth: "Di solito vai bene in {strong}, e {weak} sembra un po' difficile. Che ne dici di {weak} oggi?",
     coachWeakOnly: "{weak} sembra un po' difficile per te. Che ne dici di allenarlo oggi?",
     coachAdviceTitle: "🎯 Il tuo coach di studio",
+    wbTitle: "Bentornato, {name}! Cosa vuoi fare?",
+    wbContinue: "Continua da dove ero rimasto",
+    wbWeak: "I miei punti deboli",
+    wbChoose: "Voglio scegliere io",
+    wbChooseTitle: "Dove vuoi andare?",
+    wbHelpTitle: "Cosa vuoi fare?",
+    wbHelpBtn: "Aiuto",
     coachNoData: "Esercitati ancora un po' e inizierò a darti consigli specifici.",
     coachAllGood: "Nessun punto debole al momento. Continua così!",
     coachAccWeak: "La tua precisione in {area} è {pct}%. Fai di {area} la tua priorità oggi.",
@@ -5358,6 +5400,13 @@ const UI_TRANSLATIONS = {
     coachBoth: "你通常在{strong}方面表现不错，而{weak}似乎有点吃力。今天练习一下{weak}怎么样？",
     coachWeakOnly: "{weak}对你来说似乎有点难。今天练习一下怎么样？",
     coachAdviceTitle: "🎯 你的学习教练",
+    wbTitle: "欢迎回来，{name}！你想做什么？",
+    wbContinue: "继续刚才的内容",
+    wbWeak: "我的薄弱环节",
+    wbChoose: "我想自己选择",
+    wbChooseTitle: "你想去哪里？",
+    wbHelpTitle: "你想做什么？",
+    wbHelpBtn: "帮助",
     coachNoData: "再多练习一点，我就能给你具体的建议了。",
     coachAllGood: "目前没有薄弱项，保持这个节奏！",
     coachAccWeak: "{area}的正确率是 {pct}%。今天就把{area}作为重点吧。",
@@ -6044,6 +6093,13 @@ const UI_TRANSLATIONS = {
     coachBoth: "你通常在{strong}方面表現不錯，而{weak}似乎有點吃力。今天練習一下{weak}如何？",
     coachWeakOnly: "{weak}對你來說似乎有點難。今天練習一下如何？",
     coachAdviceTitle: "🎯 你的學習教練",
+    wbTitle: "歡迎回來，{name}！你想做什麼？",
+    wbContinue: "繼續剛才的內容",
+    wbWeak: "我的弱項",
+    wbChoose: "我想自己選擇",
+    wbChooseTitle: "你想去哪裡？",
+    wbHelpTitle: "你想做什麼？",
+    wbHelpBtn: "幫助",
     coachNoData: "再多練習一點，我就能給你具體的建議了。",
     coachAllGood: "目前沒有弱項，保持這個節奏！",
     coachAccWeak: "{area}的正確率是 {pct}%。今天就把{area}當作重點吧。",
@@ -6730,6 +6786,13 @@ const UI_TRANSLATIONS = {
     coachBoth: "{strong}은(는) 보통 잘하는데 {weak}은(는) 조금 어려워 보여요. 오늘은 {weak}은(는) 어떠세요?",
     coachWeakOnly: "{weak}은(는) 조금 어려워 보여요. 오늘 연습해 보는 건 어떨까요?",
     coachAdviceTitle: "🎯 나의 학습 코치",
+    wbTitle: "{name}님, 다시 오신 것을 환영해요! 무엇을 하고 싶으세요?",
+    wbContinue: "방금 하던 것 이어서 하기",
+    wbWeak: "내 약한 부분",
+    wbChoose: "직접 선택할게요",
+    wbChooseTitle: "어디로 갈까요?",
+    wbHelpTitle: "무엇을 하고 싶으세요?",
+    wbHelpBtn: "도움말",
     coachNoData: "조금만 더 연습하면 구체적인 조언을 드릴게요.",
     coachAllGood: "지금은 약점이 없어요. 이 페이스를 유지하세요!",
     coachAccWeak: "{area} 정답률은 {pct}%예요. 오늘은 {area}에 집중해 보세요.",
@@ -7416,6 +7479,13 @@ const UI_TRANSLATIONS = {
     coachBoth: "ปกติคุณทำ{strong}ได้ดี แต่{weak}ดูจะยากไปหน่อย วันนี้ลอง{weak}ไหม?",
     coachWeakOnly: "{weak}ดูจะยากไปหน่อยสำหรับคุณ วันนี้ลองฝึกดูไหม?",
     coachAdviceTitle: "🎯 โค้ชการเรียนของคุณ",
+    wbTitle: "ยินดีต้อนรับกลับมา คุณ{name}! อยากทำอะไรดี?",
+    wbContinue: "ทำต่อจากเมื่อกี้",
+    wbWeak: "จุดอ่อนของฉัน",
+    wbChoose: "ขอเลือกเอง",
+    wbChooseTitle: "อยากไปที่ไหน?",
+    wbHelpTitle: "อยากทำอะไรดี?",
+    wbHelpBtn: "ช่วยเหลือ",
     coachNoData: "ฝึกอีกนิด แล้วฉันจะเริ่มให้คำแนะนำเฉพาะตัวคุณ",
     coachAllGood: "ตอนนี้ยังไม่มีจุดอ่อน รักษาจังหวะนี้ไว้นะ!",
     coachAccWeak: "ความแม่นยำด้าน{area}อยู่ที่ {pct}% วันนี้ลองเน้น{area}ดู",
@@ -8102,6 +8172,13 @@ const UI_TRANSLATIONS = {
     coachBoth: "Anda biasanya baik dalam {strong}, dan {weak} nampaknya agak sukar. Bagaimana kalau {weak} hari ini?",
     coachWeakOnly: "{weak} nampaknya agak sukar untuk anda. Bagaimana kalau berlatih hari ini?",
     coachAdviceTitle: "🎯 Jurulatih belajar anda",
+    wbTitle: "Selamat kembali, {name}! Apa yang anda mahu lakukan?",
+    wbContinue: "Sambung dari tadi",
+    wbWeak: "Kawasan lemah saya",
+    wbChoose: "Saya mahu pilih sendiri",
+    wbChooseTitle: "Anda mahu ke mana?",
+    wbHelpTitle: "Apa yang anda mahu lakukan?",
+    wbHelpBtn: "Bantuan",
     coachNoData: "Berlatih sedikit lagi dan saya akan mula memberi nasihat khusus.",
     coachAllGood: "Tiada kelemahan buat masa ini. Teruskan rentak ini!",
     coachAccWeak: "Ketepatan {area} ialah {pct}%. Jadikan {area} fokus anda hari ini.",
@@ -8788,6 +8865,13 @@ const UI_TRANSLATIONS = {
     coachBoth: "Anda biasanya bagus di {strong}, dan {weak} tampaknya agak sulit. Bagaimana kalau {weak} hari ini?",
     coachWeakOnly: "{weak} tampaknya agak sulit bagi Anda. Bagaimana kalau berlatih hari ini?",
     coachAdviceTitle: "🎯 Pelatih belajar Anda",
+    wbTitle: "Selamat datang kembali, {name}! Apa yang ingin kamu lakukan?",
+    wbContinue: "Lanjutkan yang tadi",
+    wbWeak: "Bagian yang lemah bagi saya",
+    wbChoose: "Saya ingin memilih sendiri",
+    wbChooseTitle: "Kamu ingin ke mana?",
+    wbHelpTitle: "Apa yang ingin kamu lakukan?",
+    wbHelpBtn: "Bantuan",
     coachNoData: "Berlatihlah sedikit lagi dan saya akan mulai memberi saran yang spesifik.",
     coachAllGood: "Belum ada kelemahan saat ini. Pertahankan ritme ini!",
     coachAccWeak: "Akurasi {area} adalah {pct}%. Jadikan {area} fokus Anda hari ini.",
@@ -9474,6 +9558,13 @@ const UI_TRANSLATIONS = {
     coachBoth: "Bạn thường làm tốt phần {strong}, còn {weak} có vẻ hơi khó. Hôm nay thử {weak} nhé?",
     coachWeakOnly: "{weak} có vẻ hơi khó với bạn. Hôm nay luyện thử nhé?",
     coachAdviceTitle: "🎯 Huấn luyện viên học tập của bạn",
+    wbTitle: "Chào mừng {name} quay lại! Bạn muốn làm gì?",
+    wbContinue: "Tiếp tục phần vừa rồi",
+    wbWeak: "Phần tôi còn yếu",
+    wbChoose: "Tôi muốn tự chọn",
+    wbChooseTitle: "Bạn muốn đến đâu?",
+    wbHelpTitle: "Bạn muốn làm gì?",
+    wbHelpBtn: "Trợ giúp",
     coachNoData: "Hãy luyện thêm một chút, tôi sẽ bắt đầu đưa ra lời khuyên cụ thể.",
     coachAllGood: "Hiện chưa có điểm yếu nào. Hãy giữ nhịp độ này!",
     coachAccWeak: "Độ chính xác về {area} là {pct}%. Hôm nay hãy tập trung vào {area}.",
@@ -10160,6 +10251,13 @@ const UI_TRANSLATIONS = {
     coachBoth: "आप आमतौर पर {strong} में अच्छे हैं, और {weak} थोड़ा कठिन लगता है। आज {weak} कैसा रहेगा?",
     coachWeakOnly: "{weak} आपके लिए थोड़ा कठिन लगता है। आज इसका अभ्यास कैसा रहेगा?",
     coachAdviceTitle: "🎯 आपका स्टडी कोच",
+    wbTitle: "वापसी पर स्वागत है, {name}! आप क्या करना चाहते हैं?",
+    wbContinue: "जहाँ छोड़ा था वहीं से जारी रखें",
+    wbWeak: "मेरे कमज़ोर क्षेत्र",
+    wbChoose: "मैं खुद चुनना चाहता/चाहती हूँ",
+    wbChooseTitle: "आप कहाँ जाना चाहते हैं?",
+    wbHelpTitle: "आप क्या करना चाहते हैं?",
+    wbHelpBtn: "मदद",
     coachNoData: "थोड़ा और अभ्यास करें, फिर मैं आपको खास सुझाव देना शुरू करूँगा।",
     coachAllGood: "अभी कोई कमज़ोर हिस्सा नहीं है। यही रफ़्तार बनाए रखें!",
     coachAccWeak: "{area} में आपकी सटीकता {pct}% है। आज {area} पर ध्यान दें।",
@@ -10846,6 +10944,13 @@ const UI_TRANSLATIONS = {
     coachBoth: "普段は{strong}が得意ですが、{weak}は少し苦手そうですね。今日は{weak}はいかがですか？",
     coachWeakOnly: "{weak}が少し苦手そうですね。今日は練習してみませんか？",
     coachAdviceTitle: "🎯 あなたの学習コーチ",
+    wbTitle: "{name}さん、おかえりなさい。何をしたいですか？",
+    wbContinue: "さっきの続き",
+    wbWeak: "私の苦手分野",
+    wbChoose: "私が選択したい",
+    wbChooseTitle: "どこに行きますか？",
+    wbHelpTitle: "何をしたいですか？",
+    wbHelpBtn: "ヘルプ",
     coachNoData: "もう少し練習すると、具体的なアドバイスができるようになります。",
     coachAllGood: "今のところ苦手分野はありません。このペースで続けましょう!",
     coachAccWeak: "{area}の正答率は{pct}%です。今日は{area}を重点的に勉強しましょう。",
@@ -11532,6 +11637,13 @@ const UI_TRANSLATIONS = {
     coachBoth: "Genellikle {strong} konusunda iyisiniz, {weak} ise biraz zor görünüyor. Bugün {weak} nasıl olur?",
     coachWeakOnly: "{weak} sizin için biraz zor görünüyor. Bugün çalışmaya ne dersiniz?",
     coachAdviceTitle: "🎯 Çalışma koçunuz",
+    wbTitle: "Tekrar hoş geldin, {name}! Ne yapmak istersin?",
+    wbContinue: "Kaldığım yerden devam et",
+    wbWeak: "Zayıf alanlarım",
+    wbChoose: "Kendim seçmek istiyorum",
+    wbChooseTitle: "Nereye gitmek istersin?",
+    wbHelpTitle: "Ne yapmak istersin?",
+    wbHelpBtn: "Yardım",
     coachNoData: "Biraz daha pratik yapın, size özel tavsiyeler vermeye başlayayım.",
     coachAllGood: "Şu an zayıf nokta yok. Bu tempoyu koruyun!",
     coachAccWeak: "{area} doğruluğunuz %{pct}. Bugün {area} alanına odaklanın.",
@@ -12218,6 +12330,13 @@ const UI_TRANSLATIONS = {
     coachBoth: "तपाईं सामान्यतया {strong} मा राम्रो हुनुहुन्छ, र {weak} अलि गाह्रो देखिन्छ। आज {weak} कस्तो होला?",
     coachWeakOnly: "{weak} तपाईंलाई अलि गाह्रो देखिन्छ। आज अभ्यास गर्ने कसो?",
     coachAdviceTitle: "🎯 तपाईंको अध्ययन प्रशिक्षक",
+    wbTitle: "फेरि स्वागत छ, {name}! तपाईं के गर्न चाहनुहुन्छ?",
+    wbContinue: "छोडेको ठाउँबाटै जारी राख्नुहोस्",
+    wbWeak: "मेरा कमजोर क्षेत्रहरू",
+    wbChoose: "म आफैं छान्न चाहन्छु",
+    wbChooseTitle: "तपाईं कहाँ जान चाहनुहुन्छ?",
+    wbHelpTitle: "तपाईं के गर्न चाहनुहुन्छ?",
+    wbHelpBtn: "सहायता",
     coachNoData: "अलि बढी अभ्यास गर्नुहोस्, म तपाईंलाई विशेष सल्लाह दिन थाल्छु।",
     coachAllGood: "अहिले कमजोर क्षेत्र छैन। यही गति कायम राख्नुहोस्!",
     coachAccWeak: "{area} को शुद्धता {pct}% छ। आज {area} मा ध्यान दिनुहोस्।",
@@ -12904,6 +13023,13 @@ const UI_TRANSLATIONS = {
     coachBoth: "Karaniwan kang magaling sa {strong}, at mukhang medyo mahirap ang {weak}. Ano kung {weak} ngayon?",
     coachWeakOnly: "Mukhang medyo mahirap sa iyo ang {weak}. Subukan mo itong praktisin ngayon?",
     coachAdviceTitle: "🎯 Ang iyong study coach",
+    wbTitle: "Welcome back, {name}! Ano ang gusto mong gawin?",
+    wbContinue: "Ituloy kung saan ako huminto",
+    wbWeak: "Mga mahina kong bahagi",
+    wbChoose: "Gusto kong pumili ng sarili ko",
+    wbChooseTitle: "Saan mo gustong pumunta?",
+    wbHelpTitle: "Ano ang gusto mong gawin?",
+    wbHelpBtn: "Tulong",
     coachNoData: "Magsanay pa nang kaunti at magbibigay ako ng mas tiyak na payo.",
     coachAllGood: "Wala pang mahinang bahagi ngayon. Panatilihin ang bilis na ito!",
     coachAccWeak: "{pct}% ang katumpakan mo sa {area}. Gawing pokus ang {area} ngayon.",
@@ -19046,11 +19172,15 @@ function SectionHelp({ id, lang }) {
   const g = EASY_GUIDE_FOR[id] || "page_" + id;
   const label = T.howToSection; // says "this section" (not "this app") so students are not confused
   return (
-    <div data-guide="help-btn" style={{ marginBottom:12 }}>
+    <div data-guide="help-btn" style={{ marginBottom:12, display:"flex", flexWrap:"wrap", alignItems:"center", gap:8 }}>
       <button onClick={() => startGuide(EASY_GUIDES[g] ? g : "page_generic")}
         style={{ display:"inline-flex", alignItems:"center", gap:6, padding:"5px 12px 5px 6px", borderRadius:99, background:"rgba(168,85,247,0.12)", border:`1px solid ${C.purpleLight}`, color:C.purpleLight, fontSize:fz(12), fontWeight:700, cursor:"pointer" }}>
         <span style={{ width:20, height:20, borderRadius:"50%", background:C.purpleLight, color:"#1e1033", display:"inline-flex", alignItems:"center", justifyContent:"center", fontSize:fz(12), fontWeight:900 }}>?</span>
         {label}
+      </button>
+      <button onClick={() => { try { window.dispatchEvent(new CustomEvent("gaku_open_help_chooser")); } catch {} }}
+        style={{ padding:"5px 14px", borderRadius:99, background:"rgba(168,85,247,0.12)", border:`1px solid ${C.purpleLight}`, color:C.purpleLight, fontSize:fz(12), fontWeight:700, cursor:"pointer" }}>
+        {T.wbHelpBtn || "Help"}
       </button>
     </div>
   );
@@ -20850,6 +20980,58 @@ function CoachPanel({ T, allow, onGo, compact }) {
   );
 }
 
+// ─── WELCOME BACK (opened again after an hour or more away) ─────────────────────
+// Asks "what do you want to do?" with three buttons: continue where they left off / their weak areas
+// (the same on-device coach analysis as Intensive mode, but nothing is ever locked) / choose themselves
+// (Activities or Vocabulary). Not shown when the student comes back within an hour.
+const LAST_ACTIVE_KEY = "gaku_last_active_at";
+const LAST_PLACE_KEY = "gaku_last_place";
+const WELCOME_BACK_GAP_MS = 60 * 60 * 1000;
+function loadLastActive() { try { return Number(localStorage.getItem(scopedKey(LAST_ACTIVE_KEY)) || 0); } catch { return 0; } }
+function touchLastActive() { try { localStorage.setItem(scopedKey(LAST_ACTIVE_KEY), String(Date.now())); } catch {} }
+function loadLastPlace() {
+  try { const v = JSON.parse(localStorage.getItem(scopedKey(LAST_PLACE_KEY)) || "null"); return v && typeof v.tab === "string" ? v : null; } catch { return null; }
+}
+function saveLastPlace(tab, sub) {
+  try { localStorage.setItem(scopedKey(LAST_PLACE_KEY), JSON.stringify({ tab, sub: tab === "resources" ? sub : null, t: Date.now() })); } catch {}
+}
+// True when this account was last active an hour or more ago. A brand-new account (never active) is not "coming back".
+function shouldShowWelcomeBack() { const last = loadLastActive(); return last > 0 && Date.now() - last >= WELCOME_BACK_GAP_MS; }
+
+function WelcomeBackPrompt({ T, title, startStep, scheduleShown, subTabs, coachAllow, onContinue, onGo, onVocab, onSchedule, onSub, onClose }) {
+  const [step, setStep] = useState(startStep || "main"); // "main" | "weak" | "choose"
+  const big = { padding:"14px 14px", borderRadius:12, cursor:"pointer", textAlign:"left", border:`1.5px solid ${C.border}`, background:C.card, color:"#e2e8f0", fontSize:fz(14), fontWeight:700, width:"100%" };
+  const backBtn = startStep === "choose" ? null : <button onClick={() => setStep("main")} style={{ ...S.btn, width:"100%", background:"none", border:"none", color:"#64748b", marginTop:6 }}>{T.back || "← Back"}</button>;
+  return (
+    <div style={{ position:"fixed", inset:0, background:"rgba(0,0,0,0.75)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1000, padding:16 }}>
+      <div style={{ ...S.card, background:"#0f172a", width:"100%", maxWidth:420, maxHeight:"92vh", overflowY:"auto", position:"relative" }}>
+        <button onClick={onClose} aria-label="Close" style={{ position:"absolute", top:8, right:10, background:"transparent", border:"none", color:"#ef4444", fontSize:fz(26), fontWeight:800, lineHeight:1, cursor:"pointer", padding:"2px 6px", zIndex:1 }}>{"\u00D7"}</button>
+        {step === "main" && (<>
+          <p style={{ color:"#f1f5f9", fontSize:fz(17), fontWeight:800, margin:"0 24px 16px", textAlign:"center", lineHeight:1.5 }}>{title}</p>
+          <div style={{ display:"flex", flexDirection:"column", gap:8 }}>
+            <button onClick={onContinue} style={big}>▶️ {T.wbContinue || "Continue where I left off"}</button>
+            <button onClick={() => setStep("weak")} style={big}>🎯 {T.wbWeak || "My weak areas"}</button>
+            <button onClick={() => setStep("choose")} style={big}>👆 {T.wbChoose || "I'll choose myself"}</button>
+          </div>
+        </>)}
+        {step === "weak" && (<>
+          <CoachPanel T={T} allow={coachAllow} onGo={onGo} />
+          {backBtn}
+        </>)}
+        {step === "choose" && (<>
+          <p style={{ color:"#f1f5f9", fontSize:fz(17), fontWeight:800, margin:"0 0 16px", textAlign:"center" }}>{T.wbChooseTitle || "Where would you like to go?"}</p>
+          <div style={{ display:"flex", flexDirection:"column", gap:8 }}>
+            {scheduleShown && <button onClick={onSchedule} style={big}>{T.tabSchedule || "📅 Schedule"}</button>}
+            {subTabs.map(t => <button key={t.id} onClick={() => onSub(t.id)} style={big}>{t.label.replace(/^(\S+)\s+\1\s+/, "$1 ")}</button>)}
+            <button onClick={onVocab} style={big}>{T.tabVocabulary || "📚 Vocabulary"}</button>
+          </div>
+          {backBtn}
+        </>)}
+      </div>
+    </div>
+  );
+}
+
 // ---- Progress check: a fixed 12-question quick check taken at the start and again later ("then vs now") ----
 // Original questions (N5-N2, 3 each). Answers are never shown, only the score, so a retake stays fair.
 const PROGRESS_KEY = "gaku_progress_checks";
@@ -21492,7 +21674,7 @@ function MyLessonMenu({ userId, lang }) {
   );
 }
 
-function Dashboard({ accountEmail, form, onEdit, onLevelUp, onSetWeek, onLogout, onLogin, onDeleteAccount, deleteAccountBusy, userId, streakDays, daysUntilTrialEnds, tutorialGraceDaysLeft, isTrialAccount, isGakuStudent, onCompleteProfile, readerInstalled }) {
+function Dashboard({ authEmail, form, onEdit, onLevelUp, onSetWeek, onLogout, onLogin, onDeleteAccount, deleteAccountBusy, userId, streakDays, daysUntilTrialEnds, tutorialGraceDaysLeft, isTrialAccount, isGakuStudent, onCompleteProfile, readerInstalled }) {
   const [themeMode, setThemeMode] = useState(getSavedTheme);
   const T = useUITranslations(form?.preferredLang || "English");
   // GAKU Reader promo card: shown on desktop Chrome/Edge to accounts that have
@@ -21564,6 +21746,31 @@ function Dashboard({ accountEmail, form, onEdit, onLevelUp, onSetWeek, onLogout,
   // First-goal question (see FirstGoalPicker): shown once per account, unless the student already went
   // through (or skipped) it — or the old Tutorial, which it replaced.
   const [goalPickActive, setGoalPickActive] = useState(false);
+  // Welcome-back question (see WelcomeBackPrompt): decided once at launch from the last time this account was
+  // active (read BEFORE the heartbeat below refreshes it), and again when the app comes back to the
+  // foreground after an hour or more. Back within an hour -> nothing is shown.
+  // "Help" button next to "How to use this section": opens the same three-choice question, any time.
+  const [helpChooser, setHelpChooser] = useState(false);
+  useEffect(() => {
+    const h = () => setHelpChooser(true);
+    window.addEventListener("gaku_open_help_chooser", h);
+    return () => window.removeEventListener("gaku_open_help_chooser", h);
+  }, []);
+  const [welcomeBackPending, setWelcomeBackPending] = useState(() => shouldShowWelcomeBack());
+  useEffect(() => {
+    touchLastActive();
+    const onVis = () => {
+      if (document.visibilityState === "visible") { if (shouldShowWelcomeBack()) setWelcomeBackPending(true); }
+      touchLastActive();
+    };
+    const iv = setInterval(() => { if (document.visibilityState === "visible") touchLastActive(); }, 30000);
+    document.addEventListener("visibilitychange", onVis);
+    window.addEventListener("pagehide", touchLastActive);
+    return () => { clearInterval(iv); document.removeEventListener("visibilitychange", onVis); window.removeEventListener("pagehide", touchLastActive); };
+  }, []);
+  // Remember where the student is, so "Continue where I left off" can take them back. Paused while the
+  // welcome-back question is open, so the screen the app starts on never overwrites the real last place.
+  useEffect(() => { if (!welcomeBackPending) saveLastPlace(tab, resourceSubTab); }, [tab, resourceSubTab, welcomeBackPending]);
   // Guided pointer (see GuideCoach): started by startGuide() from the "?" help / first-steps card.
   const [coachGuide, setCoachGuide] = useState(null);
   // Help -> pick a section: jump straight to that page, then start its guide there.
@@ -21978,7 +22185,7 @@ function Dashboard({ accountEmail, form, onEdit, onLevelUp, onSetWeek, onLogout,
 
   // A feature is shown when the student kept it (or never chose); the first-goal question lists everything.
   const featureShown = (id) => goalPickActive || visibleFeatures === null || visibleFeatures.includes(id);
-  const milestonesAllowed = canSeeMilestones(accountEmail);
+  const milestonesAllowed = canSeeMilestones(authEmail);
   const tabShown = (id) => id === "milestones" && !milestonesAllowed ? false : id === "resources" ? RESOURCE_FEATURES.some(featureShown) : (OPTIONAL_FEATURES.includes(id) ? featureShown(id) : true);
   // Intensive mode: until today's quota is met only the schedule and practice (resources) tabs open.
   // Feedback and the Mode button always stay available as an escape hatch.
@@ -21988,6 +22195,24 @@ function Dashboard({ accountEmail, form, onEdit, onLevelUp, onSetWeek, onLogout,
   // Coach (Intensive modes): only judges features the student keeps visible; the button jumps to the practice.
   const coachAllow = (a) => a === "vocab" || featureShown(a);
   const coachGo = (a) => { if (a === "schedule" || a === "vocab") { setTab(a === "vocab" ? "vocabulary" : "schedule"); return; } setTab("resources"); setResourceSubTab(a); };
+  // Welcome-back question: shown only once no other start-up pop-up is in the way.
+  const tutorialDoneFlag = (() => { try { return localStorage.getItem(scopedKey("gaku_tutorial_done")) === "1"; } catch { return false; } })();
+  const modeGuideVisible = !modeGuideSeen && !showIntensiveGuide && !showModePicker && !showFeaturePicker && !goalPickActive && tutorialDoneFlag && !T._loading && !!T.modeGuideTitle;
+  const intensiveGuideVisible = showIntensiveGuide || (isIntensive && !ivSeen && modeGuideSeen && !showModePicker && !showFeaturePicker && !goalPickActive && tutorialDoneFlag);
+  const welcomeBackVisible = welcomeBackPending && !T._loading && !goalPickActive && !showModePicker && !showFeaturePicker && !modeGuideVisible && !intensiveGuideVisible && !showHelp && !showFounder && !coachGuide;
+  const closeWb = () => { setWelcomeBackPending(false); setHelpChooser(false); };
+  const wbContinue = () => {
+    const p = loadLastPlace();
+    if (p && ["schedule", "vocabulary", "resources", "milestones", "jlpt", "feedback"].includes(p.tab)) {
+      setTab(p.tab);
+      if (p.tab === "resources" && RESOURCE_FEATURES.includes(p.sub)) setResourceSubTab(p.sub);
+    }
+    closeWb();
+  };
+  const wbGoCoach = (a) => { coachGo(a); closeWb(); };
+  const wbGoSchedule = () => { setTab("schedule"); closeWb(); };
+  const wbGoVocab = () => { setTab("vocabulary"); closeWb(); };
+  const wbGoSub = (id) => { setTab("resources"); setResourceSubTab(id); closeWb(); };
   useEffect(() => { if (quotaLocked && LOCKABLE_TABS.includes(tab)) setTab(lockHome); }, [quotaLocked, tab, lockHome]);
   useEffect(() => {
     if (!tabShown(tab)) { setTab("vocabulary"); return; }
@@ -22056,6 +22281,7 @@ function Dashboard({ accountEmail, form, onEdit, onLevelUp, onSetWeek, onLogout,
       {showModePicker && !showFeaturePicker && !goalPickActive && <ModePicker T={T} trialEnded={effMode === "trial_ended"} onPick={pickStudyMode} />}
       {coachGuide && !goalPickActive && <GuideCoach key={coachGuide} guide={coachGuide} lang={form?.preferredLang} tab={tab} sub={resourceSubTab} onClose={() => setCoachGuide(null)} />}
       {goalPickActive && <FirstGoalPicker T={T} onPick={handleFirstGoalPick} onLater={handleFirstGoalLater} />}
+      {(welcomeBackVisible || (helpChooser && !T._loading && !goalPickActive)) && <WelcomeBackPrompt key={welcomeBackVisible ? "wb" : "help"} startStep={welcomeBackVisible ? "main" : "choose"} scheduleShown={tabShown("schedule")} onSchedule={wbGoSchedule} T={T} title={welcomeBackVisible ? progressFill(T.wbTitle || "Welcome back, {name}! What would you like to do?", { name: form?.name || "" }) : (T.wbHelpTitle || "What would you like to do?")} subTabs={RESOURCE_SUBTABS.filter(t => featureShown(t.id))} coachAllow={coachAllow} onContinue={wbContinue} onGo={wbGoCoach} onVocab={wbGoVocab} onSub={wbGoSub} onClose={() => closeWb()} />}
 
       <div style={{ background:"rgba(10,15,30,0.95)", borderBottom:`1px solid ${C.border}`, padding:"calc(14px + env(safe-area-inset-top, 0px)) calc(20px + env(safe-area-inset-right, 0px)) 14px calc(20px + env(safe-area-inset-left, 0px))", position:"var(--gaku-header-pos, sticky)", top:0, zIndex:100 }}>
         <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", gap:12 }}>
@@ -24267,7 +24493,7 @@ export default function GakuApp({ onBack, initialJlpt, initialName, initialEmail
   }
   return (
     <div style={{ position:"relative" }} onClickCapture={handleDashboardInteraction}>
-      <Dashboard accountEmail={authUser?.email} form={form} onEdit={handleEdit} onLevelUp={(lvl)=>handleSubmit({ ...form, jlpt: lvl })} onSetWeek={handleSetWeek} onLogout={authUser ? handleLogout : undefined} onLogin={!authUser ? () => { setAuthInitialMode("login"); setShowAuthScreen(true); } : undefined} onDeleteAccount={authUser ? handleDeleteAccount : undefined} deleteAccountBusy={deleteAccountBusy} userId={authUser?.id} streakDays={streakDays} readerInstalled={readerInstalled} daysUntilTrialEnds={daysUntilTrialEnds} tutorialGraceDaysLeft={tutorialGraceDaysLeft} isTrialAccount={!isGakuStudent && !isPaid} isGakuStudent={isGakuStudent} onCompleteProfile={form?.profileComplete === false ? () => setOnboardingStep("completeProfile") : undefined} />
+      <Dashboard authEmail={authUser?.email} form={form} onEdit={handleEdit} onLevelUp={(lvl)=>handleSubmit({ ...form, jlpt: lvl })} onSetWeek={handleSetWeek} onLogout={authUser ? handleLogout : undefined} onLogin={!authUser ? () => { setAuthInitialMode("login"); setShowAuthScreen(true); } : undefined} onDeleteAccount={authUser ? handleDeleteAccount : undefined} deleteAccountBusy={deleteAccountBusy} userId={authUser?.id} streakDays={streakDays} readerInstalled={readerInstalled} daysUntilTrialEnds={daysUntilTrialEnds} tutorialGraceDaysLeft={tutorialGraceDaysLeft} isTrialAccount={!isGakuStudent && !isPaid} isGakuStudent={isGakuStudent} onCompleteProfile={form?.profileComplete === false ? () => setOnboardingStep("completeProfile") : undefined} />
       {showPaywall && !IS_STORE_APP && !(authUser && (isGakuStudent || isPaid)) && (
         <div style={{ position:"fixed", inset:0, zIndex:9999, display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"flex-start", overflowY:"auto", WebkitOverflowScrolling:"touch", padding:"16px 0", boxSizing:"border-box", background:"rgba(10,15,30,0.85)", backdropFilter:"blur(12px)" }}>
           <div style={{ background:"linear-gradient(135deg,#1e1b4b,#0f172a)", border:"1.5px solid rgba(139,92,246,0.4)", borderRadius:20, padding:"36px 32px", maxWidth:420, width:"90%", margin:"auto", textAlign:"center", boxShadow:"0 8px 40px rgba(139,92,246,0.25)" }}>
