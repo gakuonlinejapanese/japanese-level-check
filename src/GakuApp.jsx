@@ -20215,7 +20215,7 @@ function CompleteProfileScreen({ initialForm, onFinish, onSkip }) {
             <button onClick={()=>goNext()} style={{ ...S.btn, flex:1, background:`linear-gradient(135deg,${C.purple},#9333ea)`, color:"#fff" }}>{current.key === "skills" ? T.doneArrow : T.next}</button>
           )}
         </div>
-        <button onClick={onSkip} style={{ display:"block", margin:"14px auto 0", background:"none", border:"none", color:"#64748b", fontSize:fz(12), cursor:"pointer", textDecoration:"underline" }}>
+        <button onClick={onSkip} style={{ display:"block", margin:"14px auto 0", background:"none", border:"none", color:"#cbd5e1", fontSize:fz(17), padding:"8px 4px", cursor:"pointer", textDecoration:"underline" }}>
           {T.skipForNow}
         </button>
       </div>
@@ -24443,7 +24443,7 @@ export default function GakuApp({ onBack, initialJlpt, initialName, initialEmail
       );
       const isIOSNow = typeof navigator !== "undefined" && /iphone|ipad|ipod/i.test(navigator.userAgent);
       const canShowInstallStep = !alreadyStandalone && (canInstallPwa || isIOSNow);
-      setOnboardingStep(canShowInstallStep ? "install" : nextStepAfterOnboarding);
+      setOnboardingStep(nextStepAfterOnboarding);
     };
     // Android app: instead of downloading a calendar file, turn on the 5 daily reminder notifications.
     if (isAndroidApp()) {
@@ -24473,40 +24473,6 @@ export default function GakuApp({ onBack, initialJlpt, initialName, initialEmail
             <button key={label} onClick={() => { logFunnel(authUser?.id, "remind_set"); addReviewToCalendar(h, m); afterRemind(); }} style={{ ...S.btn, width:"100%", marginBottom:10, background:`linear-gradient(135deg,${C.purple},#9333ea)`, color:"#fff" }}>{label}</button>
           ))}
           <button onClick={() => { logFunnel(authUser?.id, "remind_skipped"); afterRemind(); }} style={{ ...S.btn, width:"100%", background:"none", border:"none", color:"#64748b" }}>{T.remindSkip}</button>
-        </div>
-      </div>
-    );
-  }
-  if (onboardingStep === "install") {
-    const isIOS = typeof navigator !== "undefined" && /iphone|ipad|ipod/i.test(navigator.userAgent);
-    const handleInstallClick = async () => {
-      logFunnel(authUser?.id, "install_clicked");
-      const evt = deferredInstallPromptRef.current;
-      if (evt) {
-        evt.prompt();
-        try { await evt.userChoice; } catch {}
-        deferredInstallPromptRef.current = null;
-      }
-      setOnboardingStep(nextStepAfterOnboarding);
-    };
-    return (
-      <div style={{ minHeight:"100vh", background:C.bg, display:"flex", alignItems:"center", justifyContent:"center", padding:24 }}>
-        <div style={{ background:"linear-gradient(135deg,#1e1b4b,#0f172a)", border:"1.5px solid rgba(139,92,246,0.4)", borderRadius:20, padding:"36px 32px", maxWidth:420, width:"90%", textAlign:"center", boxShadow:"0 8px 40px rgba(139,92,246,0.25)" }}>
-          <p style={{ fontSize:fz(32), margin:"0 0 6px" }}>📲</p>
-          <h2 style={{ color:"#f1f5f9", fontSize:fz(19), fontWeight:900, margin:"0 0 8px" }}>{T.installPromptTitle}</h2>
-          <p style={{ color:"#94a3b8", fontSize:fz(13), margin:"0 0 22px", lineHeight:1.6 }}>{T.installPromptDesc}</p>
-          {isIOS ? (
-            <>
-              <p style={{ color:"#cbd5e1", fontSize:fz(12), margin:"0 0 18px", lineHeight:1.6 }}>{T.installPromptIosSteps}</p>
-              <button onClick={()=>{ logFunnel(authUser?.id, "install_skipped"); setOnboardingStep(nextStepAfterOnboarding); }} style={{ ...S.btn, width:"100%", background:C.card, color:"#94a3b8", border:`1px solid ${C.border}` }}>{T.installPromptSkip}</button>
-            </>
-          ) : (
-            <>
-              <button onClick={handleInstallClick} style={{ ...S.btn, width:"100%", marginBottom:10, background:`linear-gradient(135deg,${C.purple},#9333ea)`, color:"#fff" }}>{T.installPromptCta}</button>
-              <p style={{ color:"#94a3b8", fontSize:fz(11), margin:"0 0 12px", lineHeight:1.6 }}>{T.installPromptHaveApp}</p>
-              <button onClick={()=>{ logFunnel(authUser?.id, "install_skipped"); setOnboardingStep(nextStepAfterOnboarding); }} style={{ ...S.btn, width:"100%", background:"none", border:"none", color:"#64748b" }}>{T.installPromptSkip}</button>
-            </>
-          )}
         </div>
       </div>
     );
