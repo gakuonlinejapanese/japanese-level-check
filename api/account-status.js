@@ -14,27 +14,22 @@ import { getAdminClient } from "./_supabaseAdmin.js";
 //
 // Also enforces the 7-day free trial server-side: 7 days after
 // trial_started_at (set once, at signup — see api/create-profile.js), a
-// non-paid, non-GAKU-student account would normally be reported as
-// trialExpired... except we now grant every such account a one-time bonus
-// "Tutorial week" right at that point (tutorial_grace_started_at, stamped
-// once and never reset) during which trialExpired stays false and the
-// account keeps full access — this is deliberately when the Tutorial
-// feature (see GakuApp.jsx TutorialOverlay) auto-launches, so the student
-// actually learns the 5 main tabs before being asked to decide on a plan.
-// Once that bonus week elapses, trialExpired flips true for good and the
-// client hard-locks to the payment screen, no matter which device it opens
-// on or how many times the app was uninstalled/reinstalled. A further
-// 7-day grace period is given after THAT before we wipe the account's study
-// data (assigned_vocab + migration_bridge) — this is deliberately framed to
-// the student as "pay within 1 week of hitting the payment screen or your
-// data resets" (see trialEndedDesc / PolicyGate copy in GakuApp.jsx), so
-// GRACE_DAYS must stay in sync with that "1 week" wording.
+// non-paid, non-GAKU-student account is reported as trialExpired and the
+// client hard-locks to the payment screen, on any device, even after a
+// reinstall. The one-time "bonus week" was removed on 2026-12-23. It is only
+// still honored for accounts that were already inside it, or that had been
+// emailed a promise of one more week (tutorial_announcement_emails_sent).
+// The tutorial_grace_started_at column now records when an account first hit
+// the payment screen. A further 7-day grace period is given after that before
+// we wipe the account's study data (assigned_vocab + migration_bridge), so
+// GRACE_DAYS must stay in sync with the "1 week" wording in the app.
 // The wipe only ever runs once per account (guarded by data_reset_at).
 // Accounts given to Apple / Google reviewers (see /areas notes). Never expire, never trial-locked.
 const REVIEW_ACCOUNT_EMAILS = ["store.review@seitojapanese.online"];
 const TRIAL_DAYS = 7;
-const TUTORIAL_GRACE_DAYS = 7; // one-time bonus week granted right when the 7-day trial ends
-const GRACE_DAYS = 7; // additional 7 days after the tutorial-grace week ends before data is wiped
+const TUTORIAL_GRACE_DAYS = 7; // length of the old bonus week (only for the accounts described above)
+const BONUS_REMOVED_AT = new Date("2026-12-23T01:00:00Z"); // bonus weeks started before this run to the end
+const GRACE_DAYS = 7; // additional 7 days after the payment screen appears before data is wiped
 
 // First-session funnel logging (see logFunnel in GakuApp.jsx). Each step is
 // recorded at most once per account in trial_funnel_events (first_at = when
@@ -157,20 +152,36 @@ export default async function handler(req, res) {
     const daysSinceTrial = trialStartedAt ? (Date.now() - trialStartedAt.getTime()) / 86400000 : null;
     const pastTrial = daysSinceTrial !== null && daysSinceTrial >= TRIAL_DAYS;
 
-    // Grant the one-time bonus "Tutorial week" the first moment an unpaid,
-    // non-GAKU account crosses the 7-day mark. Stamped once and never
-    // touched again, so re-crossing this check on later polls is a no-op.
+    // Record the first moment an unpaid, non-GAKU account is past its 7 days.
+    // Stamped once and never touched again. The data-wipe countdown starts here,
+    // so someone returning after months still gets a week on the payment screen.
     let tutorialGraceStartedAt = data?.tutorial_grace_started_at ? new Date(data.tutorial_grace_started_at) : null;
-    if (!isPaid && !isGakuStudent && pastTrial && !tutorialGraceStartedAt) {
+    const unpaidPastTrial = !isPaid && !isGakuStudent && pastTrial;
+    let hasBonus = !!tutorialGraceStartedAt && tutorialGraceStartedAt < BONUS_REMOVED_AT;
+    if (unpaidPastTrial && !hasBonus) {
+      // Keep the promise made by email: these accounts still get their extra week.
+      try {
+        const { data: uData } = await supabase.auth.admin.getUserById(userId);
+        const uEmail = uData?.user?.email?.trim().toLowerCase();
+        if (uEmail) {
+          const { data: sentRows } = await supabase
+            .from("tutorial_announcement_emails_sent").select("email").eq("email", uEmail).limit(1);
+          hasBonus = !!(sentRows && sentRows.length > 0);
+        }
+      } catch (promiseErr) {
+        console.error("[account-status] bonus promise lookup failed:", promiseErr.message);
+      }
+    }
+    if (unpaidPastTrial && !tutorialGraceStartedAt) {
       tutorialGraceStartedAt = new Date();
       try {
         await supabase.from("profiles").update({ tutorial_grace_started_at: tutorialGraceStartedAt.toISOString() }).eq("id", userId);
-      } catch (grantErr) {
-        console.error("[account-status] failed to grant tutorial grace week:", grantErr.message);
+      } catch (stampErr) {
+        console.error("[account-status] failed to record payment screen start:", stampErr.message);
       }
     }
     const daysSinceTutorialGrace = tutorialGraceStartedAt ? (Date.now() - tutorialGraceStartedAt.getTime()) / 86400000 : null;
-    const inTutorialGraceWeek = daysSinceTutorialGrace !== null && daysSinceTutorialGrace < TUTORIAL_GRACE_DAYS;
+    const inTutorialGraceWeek = hasBonus && daysSinceTutorialGrace !== null && daysSinceTutorialGrace < TUTORIAL_GRACE_DAYS;
     // Seito-forced "trial ended" lock (table forced_trial_end, keyed by email, no expiry).
     // Stays locked until the row is deleted by hand (e.g. after the student asks for a code
     // or pays). A paid account is never locked. Also applies if they later redeem a code.
@@ -263,12 +274,9 @@ export default async function handler(req, res) {
 
     let dataWasReset = false;
     // Wipe once GRACE_DAYS have passed since the payment screen actually
-    // started showing (i.e. since the bonus Tutorial week ended) — not since
-    // the original trial_started_at, since that bonus week pushes the real
-    // lock point out by TUTORIAL_GRACE_DAYS. Falls back to the old trial-only
-    // math for the rare case tutorial_grace_started_at never got stamped.
+    // started showing (after the bonus week, for the accounts that had one).
     const effectiveLockAt = tutorialGraceStartedAt
-      ? new Date(tutorialGraceStartedAt.getTime() + TUTORIAL_GRACE_DAYS * 86400000)
+      ? new Date(tutorialGraceStartedAt.getTime() + (hasBonus ? TUTORIAL_GRACE_DAYS * 86400000 : 0))
       : (trialStartedAt ? new Date(trialStartedAt.getTime() + TRIAL_DAYS * 86400000) : null);
     const daysSinceLocked = effectiveLockAt ? (Date.now() - effectiveLockAt.getTime()) / 86400000 : null;
     if (!isPaid && !isGakuStudent && !data?.data_reset_at && daysSinceLocked !== null && daysSinceLocked >= GRACE_DAYS) {

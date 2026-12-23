@@ -88,7 +88,7 @@ export default function StorePlans({ T, userId, onPurchased }) {
     <div style={{ margin: '0 0 18px' }}>
       <p style={{ color: '#f1f5f9', fontSize: fz(14), fontWeight: 800, margin: '0 0 10px' }}>{T?.storePlansTitle || 'Choose a plan to keep learning'}</p>
       <p style={{ color: '#e2e8f0', fontSize: fz(12.5), lineHeight: 1.6, margin: '0 0 12px' }}>
-        {T?.storeFreeNote || 'New users get full access free for 7 days, plus a one-time 7-day bonus period. After that, a subscription is required to keep using GAKU Master.'}
+        {T?.storeFreeNote || 'New users get full access free for 7 days. After that, a subscription is required to keep using GAKU Master.'}
       </p>
       <div style={{ margin: '0 0 12px', textAlign: 'left', padding: '10px 12px', borderRadius: 10, background: 'rgba(148,163,184,0.12)' }}>
         <p style={{ color: '#e2e8f0', fontSize: fz(12.5), fontWeight: 800, margin: '0 0 6px' }}>{T?.storeIncludesTitle || 'Included with your subscription'}</p>
