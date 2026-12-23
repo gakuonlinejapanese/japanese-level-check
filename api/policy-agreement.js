@@ -185,6 +185,7 @@ export default async function handler(req, res) {
     if (action === "check_trial_lesson_repeat") return handleCheckTrialLessonRepeat(req, res);
     if (action === "unlock_paid_plans") return handleUnlockPaidPlans(req, res);
     if (action === "admin_list_trial_lessons") return handleAdminListTrialLessons(req, res);
+    if (action === "admin_funnel") return handleAdminFunnel(req, res);
     if (action === "admin_respond_trial_lesson") return handleAdminRespondTrialLesson(req, res);
     if (action === "request_jlpt_mock_test") return handleRequestJlptMockTest(req, res);
     if (action === "check_jlpt_mock_applied") return handleCheckJlptMockApplied(req, res);
@@ -966,6 +967,42 @@ async function handleSendTrialEndedNotice(req, res) {
 
 function checkAdminSecret(req) {
   return req.body?.secret && req.body.secret === process.env.ADMIN_SECRET;
+}
+
+// public/admin-funnel.html — who registered, when, and how far each account got.
+// Read-only. Requires ADMIN_SECRET.
+async function handleAdminFunnel(req, res) {
+  if (!checkAdminSecret(req)) return res.status(401).json({ error: "Invalid admin secret" });
+  try {
+    const supabase = getAdminClient();
+    // Supabase returns at most 1000 rows per request, so read page by page.
+    const readAll = async (table, columns, order) => {
+      const rows = [];
+      for (let from = 0; ; from += 1000) {
+        let q = supabase.from(table).select(columns);
+        for (const col of order) q = q.order(col, { ascending: true });
+        const { data, error } = await q.range(from, from + 999);
+        if (error) throw new Error(error.message);
+        rows.push(...data);
+        if (data.length < 1000) return rows;
+      }
+    };
+    const [profiles, events, days] = await Promise.all([
+      readAll("profiles", "id, email, name, country, jlpt_level, created_at, signup_platform, is_gaku_student, is_paid", ["id"]),
+      readAll("trial_funnel_events", "user_id, step, first_at", ["user_id", "step"]),
+      readAll("trial_engagement_days", "user_id, day", ["user_id", "day"]),
+    ]);
+    const users = new Map(profiles.map((p) => [p.id, {
+      email: p.email, name: p.name, country: p.country, level: p.jlpt_level, createdAt: p.created_at,
+      platform: p.signup_platform, gaku: !!p.is_gaku_student, paid: !!p.is_paid, steps: [], days: [],
+    }]));
+    for (const e of events) users.get(e.user_id)?.steps.push([e.step, e.first_at]);
+    for (const d of days) users.get(d.user_id)?.days.push(d.day);
+    res.setHeader("Cache-Control", "no-store");
+    return res.status(200).json({ users: [...users.values()] });
+  } catch (e) {
+    return res.status(500).json({ error: e.message });
+  }
 }
 
 async function handleAdminListTrialLessons(req, res) {

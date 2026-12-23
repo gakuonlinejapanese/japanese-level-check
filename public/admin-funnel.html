@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="robots" content="noindex, nofollow" />
+<title>GAKU — 登録者の進み具合</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:'Hiragino Sans','Noto Sans JP',sans-serif; background:#0a0f1e; color:#f1f5f9; padding:20px 16px; }
+  .wrap { max-width:640px; margin:0 auto; }
+  h1 { font-size:18px; margin:0 0 6px; }
+  .sub, .meta { color:#94a3b8; font-size:12px; line-height:1.7; }
+  input, select, button { width:100%; padding:11px 12px; margin-top:8px; border-radius:10px; font-size:14px; font-family:inherit; background:#0f172a; color:#f1f5f9; border:1.5px solid rgba(255,255,255,0.12); }
+  button { background:#7c3aed; border:none; font-weight:700; cursor:pointer; }
+  .card { background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08); border-radius:12px; padding:12px 14px; margin-top:10px; overflow-wrap:anywhere; }
+  .stop { font-size:13px; font-weight:700; color:#c4b5fd; margin-top:4px; }
+  table { width:100%; font-size:13px; border-collapse:collapse; }
+  td { padding:4px 0; } td:last-child { text-align:right; white-space:nowrap; }
+  summary { cursor:pointer; color:#94a3b8; font-size:12px; margin-top:6px; }
+  .err { color:#f87171; font-size:13px; margin-top:10px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>📊 登録者の進み具合</h1>
+  <p class="sub">「最後の記録」は、初めて使った操作のうち一番新しいものです(同じ操作の2回目以降は記録されないため、正確な離脱画面ではありません)。記録は2026年10月3日から。日付は日本時間です。</p>
+  <input id="secret" type="password" placeholder="管理者パスワード (ADMIN_SECRET)" />
+  <button id="load">読み込む</button>
+  <div id="msg"></div>
+  <div id="tools" hidden>
+    <input id="from" type="date" value="2026-10-08" aria-label="この日以降の登録" />
+    <select id="kind">
+      <option value="free">無料ユーザーのみ</option>
+      <option value="all">全員(GAKU生徒・有料を含む)</option>
+    </select>
+    <select id="filter">
+      <option value="all">すべて</option>
+      <option value="once">別の日に戻っていない</option>
+      <option value="unused">機能を使った記録がない</option>
+      <option value="back">別の日にも使った</option>
+    </select>
+    <input id="search" placeholder="名前・メールで検索" />
+    <div class="card" id="summary"></div>
+    <div id="list"></div>
+  </div>
+</div>
+<script>
+const OWN = ['seitojapanese.online@gmail.com', '0425starwars@gmail.com', 'store.review@seitojapanese.online'];
+const LABEL = {
+  firstwin_shown:'最初の単語カードを表示', first_win_revealed:'最初の単語の意味を表示', first_win_done:'最初の成功体験を完了',
+  firstquiz_shown:'初回クイズを表示', quiz_sample_clicked:'クイズのサンプルを使用', quiz_generated:'クイズを作成', quiz_answered:'クイズに回答', quiz_finished:'クイズを完了', quiz_skipped:'クイズをスキップ',
+  readerstep_shown:'Reader紹介を表示', reader_clicked:'Readerのリンクを押した', reader_later:'Readerは後で',
+  remind_shown:'リマインド設定を表示', remind_set:'リマインドを設定', remind_skipped:'リマインドをスキップ',
+  install_shown:'ホーム画面追加の案内を表示', install_clicked:'ホーム画面追加を押した', install_skipped:'ホーム画面追加をスキップ',
+  completeProfile_shown:'プロフィール入力を表示', profile_completed:'プロフィール入力を完了', profile_skipped:'プロフィール入力をスキップ',
+  dashboard_shown:'ダッシュボードを表示',
+  tutorial_shown:'チュートリアルを表示', tutorial_skipped:'チュートリアルをスキップ', tutorial_finished:'チュートリアルを完了',
+  firstgoal_shown:'「一番やりたいこと」を表示', firstgoal_later:'「一番やりたいこと」は後で', firstgoal_writing:'最初に「書く」を選択', firstgoal_reading:'最初に「読む」を選択', firstgoal_vocabulary:'最初に「単語」を選択', firstgoal_conversation:'最初に「会話」を選択', firstgoal_pronunciation:'最初に「発音」を選択', firstgoal_content:'最初に「コンテンツ作成」を選択', firstgoal_schedule:'最初に「スケジュール」を選択',
+  tab_schedule:'スケジュール画面を開いた', tab_vocabulary:'単語帳を開いた', tab_subtitles:'字幕タブを開いた', tab_resources:'Resourcesを開いた', tab_milestones:'Milestonesを開いた',
+  lesson_bridge_shown:'体験レッスン案内を表示', lesson_bridge_clicked:'体験レッスン案内を押した',
+  progress_check_started:'進歩チェックを開始', progress_check_done:'進歩チェックを完了', progress_retake_done:'進歩チェックを再受験', progress_nudge_clicked:'進歩チェックの案内を押した',
+  first_steps_shown:'最初のステップ一覧を表示', first_steps_done:'最初のステップを全部完了', first_content:'コンテンツを作成した', first_word:'単語を追加した'
+};
+const STAGES = [['ダッシュボードを表示','dashboard_shown'], ['プロフィール入力を完了','profile_completed'], ['最初の成功体験を完了','first_win_done']];
+const USED = s => s.startsWith('tab_') || ['first_content','first_word','progress_check_started'].includes(s);
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const jst = (v, time) => new Date(v).toLocaleString('ja-JP', Object.assign({ timeZone:'Asia/Tokyo', month:'numeric', day:'numeric' }, time ? { hour:'2-digit', minute:'2-digit' } : { year:'numeric' }));
+let users = [];
+
+function render() {
+  const from = $('from').value ? new Date($('from').value + 'T00:00:00+09:00') : null;
+  const q = $('search').value.trim().toLowerCase();
+  const base = users.filter(u => !OWN.includes((u.email || '').toLowerCase())
+    && (!from || new Date(u.createdAt) >= from)
+    && ($('kind').value === 'all' || (!u.gaku && !u.paid)));
+  const back = u => u.days.length >= 2;
+  const used = u => u.steps.some(s => USED(s[0]));
+  const rows = [['登録', base.length]]
+    .concat(STAGES.map(([name, key]) => [name, base.filter(u => u.steps.some(s => s[0] === key)).length]))
+    .concat([['別の日にも使った', base.filter(back).length]]);
+  $('summary').innerHTML = '<table>' + rows.map(([n, c]) => `<tr><td>${n}</td><td>${c}人 (${base.length ? Math.round(c / base.length * 100) : 0}%)</td></tr>`).join('') + '</table>';
+  const f = $('filter').value;
+  const shown = base.filter(u => (f === 'all' || (f === 'once' && !back(u)) || (f === 'unused' && !used(u)) || (f === 'back' && back(u)))
+    && (!q || `${u.name || ''} ${u.email || ''}`.toLowerCase().includes(q)))
+    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+  $('list').innerHTML = `<p class="meta">${shown.length}人</p>` + shown.map(u => {
+    const steps = u.steps.slice().sort((a, b) => new Date(a[1]) - new Date(b[1]));
+    const last = steps[steps.length - 1];
+    return `<div class="card">
+      <div><b>${esc(u.name || '(名前なし)')}</b>${u.gaku ? ' · GAKU生徒' : ''}${u.paid ? ' · 有料' : ''}</div>
+      <div class="meta">${esc(u.email)}<br>登録 ${jst(u.createdAt)} · ${esc(u.platform || '端末不明')} · ${esc(u.country || '国不明')} · ${esc(u.level || 'レベル不明')}<br>利用日数 ${u.days.length}日${u.days.length ? ' · 最後の利用 ' + esc(u.days.slice().sort().pop()) : ''}</div>
+      <div class="stop">最後の記録: ${last ? esc(LABEL[last[0]] || last[0]) : 'なし'}</div>
+      ${steps.length ? '<details><summary>進んだ順を見る</summary><table>' + steps.map(s => `<tr><td>${esc(LABEL[s[0]] || s[0])}</td><td class="meta">${jst(s[1], true)}</td></tr>`).join('') + '</table></details>' : ''}
+    </div>`;
+  }).join('');
+}
+
+async function load() {
+  const secret = $('secret').value.trim();
+  if (!secret) { $('msg').innerHTML = '<div class="err">管理者パスワードを入力してください。</div>'; return; }
+  $('load').disabled = true; $('load').textContent = '読み込み中...'; $('msg').innerHTML = '';
+  try {
+    const res = await fetch('/api/policy-agreement', { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify({ action:'admin_funnel', secret }) });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || '失敗しました。');
+    users = data.users; $('tools').hidden = false; render();
+  } catch (e) {
+    $('msg').innerHTML = `<div class="err">エラー: ${esc(e.message)}</div>`;
+  } finally {
+    $('load').disabled = false; $('load').textContent = '読み込む';
+  }
+}
+$('load').addEventListener('click', load);
+$('secret').addEventListener('keydown', e => { if (e.key === 'Enter') load(); });
+['from','kind','filter','search'].forEach(id => $(id).addEventListener('input', render));
+</script>
+</body>
+</html>
