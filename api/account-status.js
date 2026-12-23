@@ -16,19 +16,17 @@ import { getAdminClient } from "./_supabaseAdmin.js";
 // trial_started_at (set once, at signup — see api/create-profile.js), a
 // non-paid, non-GAKU-student account is reported as trialExpired and the
 // client hard-locks to the payment screen, on any device, even after a
-// reinstall. The one-time "bonus week" was removed on 2026-12-23. It is only
-// still honored for accounts that were already inside it, or that had been
-// emailed a promise of one more week (tutorial_announcement_emails_sent).
-// The tutorial_grace_started_at column now records when an account first hit
-// the payment screen. A further 7-day grace period is given after that before
-// we wipe the account's study data (assigned_vocab + migration_bridge), so
+// reinstall. There is no bonus week (removed completely on 2026-12-23).
+// The tutorial_grace_started_at column records when an account first hit the
+// payment screen. A further 7-day grace period is given after that before we
+// wipe the account's study data (assigned_vocab + migration_bridge), so
 // GRACE_DAYS must stay in sync with the "1 week" wording in the app.
 // The wipe only ever runs once per account (guarded by data_reset_at).
 // Accounts given to Apple / Google reviewers (see /areas notes). Never expire, never trial-locked.
 const REVIEW_ACCOUNT_EMAILS = ["store.review@seitojapanese.online"];
 const TRIAL_DAYS = 7;
-const TUTORIAL_GRACE_DAYS = 7; // length of the old bonus week (only for the accounts described above)
-const BONUS_REMOVED_AT = new Date("2026-12-23T01:00:00Z"); // bonus weeks started before this run to the end
+const OLD_BONUS_DAYS = 7; // length of the removed bonus week, only needed for the data-wipe date
+const BONUS_REMOVED_AT = new Date("2026-12-23T01:00:00Z");
 const GRACE_DAYS = 7; // additional 7 days after the payment screen appears before data is wiped
 
 // First-session funnel logging (see logFunnel in GakuApp.jsx). Each step is
@@ -157,22 +155,7 @@ export default async function handler(req, res) {
     // so someone returning after months still gets a week on the payment screen.
     let tutorialGraceStartedAt = data?.tutorial_grace_started_at ? new Date(data.tutorial_grace_started_at) : null;
     const unpaidPastTrial = !isPaid && !isGakuStudent && pastTrial;
-    let hasBonus = !!tutorialGraceStartedAt && tutorialGraceStartedAt < BONUS_REMOVED_AT;
-    if (unpaidPastTrial && !hasBonus) {
-      // Keep the promise made by email: these accounts still get their extra week.
-      try {
-        const { data: uData } = await supabase.auth.admin.getUserById(userId);
-        const uEmail = uData?.user?.email?.trim().toLowerCase();
-        if (uEmail) {
-          const { data: sentRows } = await supabase
-            .from("tutorial_announcement_emails_sent").select("email").eq("email", uEmail).limit(1);
-          hasBonus = !!(sentRows && sentRows.length > 0);
-        }
-      } catch (promiseErr) {
-        console.error("[account-status] bonus promise lookup failed:", promiseErr.message);
-      }
-    }
-    if (unpaidPastTrial && !tutorialGraceStartedAt) {
+    if (!isPaid && !isGakuStudent && pastTrial && !tutorialGraceStartedAt) {
       tutorialGraceStartedAt = new Date();
       try {
         await supabase.from("profiles").update({ tutorial_grace_started_at: tutorialGraceStartedAt.toISOString() }).eq("id", userId);
@@ -180,8 +163,6 @@ export default async function handler(req, res) {
         console.error("[account-status] failed to record payment screen start:", stampErr.message);
       }
     }
-    const daysSinceTutorialGrace = tutorialGraceStartedAt ? (Date.now() - tutorialGraceStartedAt.getTime()) / 86400000 : null;
-    const inTutorialGraceWeek = hasBonus && daysSinceTutorialGrace !== null && daysSinceTutorialGrace < TUTORIAL_GRACE_DAYS;
     // Seito-forced "trial ended" lock (table forced_trial_end, keyed by email, no expiry).
     // Stays locked until the row is deleted by hand (e.g. after the student asks for a code
     // or pays). A paid account is never locked. Also applies if they later redeem a code.
@@ -196,12 +177,8 @@ export default async function handler(req, res) {
     } catch (forcedErr) {
       console.error("[account-status] forced lock lookup failed:", forcedErr.message);
     }
-    const trialExpired = forcedTrialEnd || (!isPaid && !isGakuStudent && pastTrial && !inTutorialGraceWeek);
+    const trialExpired = forcedTrialEnd || (!isPaid && !isGakuStudent && pastTrial);
     const daysUntilTrialEnds = daysSinceTrial !== null && !pastTrial ? Math.max(0, Math.ceil(TRIAL_DAYS - daysSinceTrial)) : null;
-    // Days left in the bonus Tutorial week (null once it's over/not applicable) —
-    // lets the client show a "your bonus week is ending" banner, mirroring the
-    // existing daysUntilTrialEnds one for the original 7-day trial.
-    const tutorialGraceDaysLeft = inTutorialGraceWeek ? Math.max(0, Math.ceil(TUTORIAL_GRACE_DAYS - daysSinceTutorialGrace)) : null;
 
     // Daily engagement ping: this endpoint is already polled every ~4s while
     // the app is open, so it doubles as a free "was this account active
@@ -273,11 +250,14 @@ export default async function handler(req, res) {
     }
 
     let dataWasReset = false;
-    // Wipe once GRACE_DAYS have passed since the payment screen actually
-    // started showing (after the bonus week, for the accounts that had one).
-    const effectiveLockAt = tutorialGraceStartedAt
-      ? new Date(tutorialGraceStartedAt.getTime() + (hasBonus ? TUTORIAL_GRACE_DAYS * 86400000 : 0))
-      : (trialStartedAt ? new Date(trialStartedAt.getTime() + TRIAL_DAYS * 86400000) : null);
+    // Wipe once GRACE_DAYS have passed since the payment screen started showing.
+    // Stamps from before the bonus removal marked the start of a bonus week, so
+    // the screen appeared when that week ended, or at the removal if earlier.
+    let effectiveLockAt = tutorialGraceStartedAt
+      || (trialStartedAt ? new Date(trialStartedAt.getTime() + TRIAL_DAYS * 86400000) : null);
+    if (tutorialGraceStartedAt && tutorialGraceStartedAt < BONUS_REMOVED_AT) {
+      effectiveLockAt = new Date(Math.min(tutorialGraceStartedAt.getTime() + OLD_BONUS_DAYS * 86400000, BONUS_REMOVED_AT.getTime()));
+    }
     const daysSinceLocked = effectiveLockAt ? (Date.now() - effectiveLockAt.getTime()) / 86400000 : null;
     if (!isPaid && !isGakuStudent && !data?.data_reset_at && daysSinceLocked !== null && daysSinceLocked >= GRACE_DAYS) {
       try {
@@ -308,7 +288,6 @@ export default async function handler(req, res) {
       suspendedUntil,
       trialExpired,
       daysUntilTrialEnds,
-      tutorialGraceDaysLeft,
       dataWasReset,
       streakDays,
       readerInstalled,
