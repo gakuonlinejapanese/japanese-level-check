@@ -1,4 +1,5 @@
 import { getAdminClient } from "./_supabaseAdmin.js";
+import { isOwnerEmail } from "./_trialStatus.js";
 
 // Reports everything the client needs to decide whether to show/hide the
 // paywall, without the user having to refresh the page:
@@ -133,10 +134,13 @@ export default async function handler(req, res) {
     // App Review accounts keep full access, but the store app still shows them the subscription
     // plans (App Review must be able to reach and test the in-app purchases).
     let isReviewAccount = false;
+    let isOwner = false;
     try {
       const { data: uData } = await supabase.auth.admin.getUserById(userId);
       const uEmail = uData?.user?.email?.trim().toLowerCase();
       isReviewAccount = !!uEmail && REVIEW_ACCOUNT_EMAILS.includes(uEmail);
+      isOwner = isOwnerEmail(uEmail);
+      if (isOwner) isGakuStudent = true;
       if (uEmail) {
         const { data: unlockRows } = await supabase
           .from("paid_plans_unlock").select("email").eq("email", uEmail).limit(1);
@@ -172,7 +176,7 @@ export default async function handler(req, res) {
       const fEmail = fUser?.user?.email?.trim().toLowerCase();
       if (fEmail) {
         const { data: fRows } = await supabase.from("forced_trial_end").select("email").eq("email", fEmail).limit(1);
-        forcedTrialEnd = !!(fRows && fRows.length > 0) && !isPaid;
+        forcedTrialEnd = !!(fRows && fRows.length > 0) && !isPaid && !isOwner;
       }
     } catch (forcedErr) {
       console.error("[account-status] forced lock lookup failed:", forcedErr.message);
@@ -276,7 +280,7 @@ export default async function handler(req, res) {
     try {
       const { data: abs, error: absErr } = await supabase.from("profiles").select("absence_suspended_at").eq("id", userId).maybeSingle();
       // absence_suspended_at が未来の日時なら「その時刻から停止」の予約(まだ停止しない)。
-      if (!absErr && abs?.absence_suspended_at && new Date(abs.absence_suspended_at) <= new Date() && !isPaid) absenceSuspended = true;
+      if (!absErr && abs?.absence_suspended_at && new Date(abs.absence_suspended_at) <= new Date() && !isPaid && !isOwner) absenceSuspended = true;
     } catch {}
 
     return res.status(200).json({

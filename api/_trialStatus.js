@@ -5,6 +5,10 @@
 // two call sites if it ever changes.
 export const TRIAL_DAYS = 7;
 
+// Seito's own accounts: always full access. The 7-day trial and every lock are ignored.
+export const OWNER_ACCOUNT_EMAILS = ["0425starwars@gmail.com", "seitojapanese.online@gmail.com"];
+export const isOwnerEmail = (email) => OWNER_ACCOUNT_EMAILS.includes(String(email || "").trim().toLowerCase());
+
 export function computeTrialFields(profile) {
   const isGakuStudent = !!profile?.is_gaku_student;
   const isPaid = !!profile?.is_paid;

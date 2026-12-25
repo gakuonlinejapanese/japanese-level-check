@@ -11,7 +11,7 @@
 import crypto from "crypto";
 import { createClient } from "@supabase/supabase-js";
 import { getAdminClient } from "./_supabaseAdmin.js";
-import { computeTrialFields } from "./_trialStatus.js";
+import { computeTrialFields, isOwnerEmail } from "./_trialStatus.js";
 
 const TOKEN_TTL_MS = 30 * 24 * 3600 * 1000;
 // Public anon key (same value as src/supabase.js); env override if configured.
@@ -61,11 +61,12 @@ async function readerStatus(supabase, uid, email) {
     const { data: invites } = await supabase.from("invite_codes").select("id").eq("student_email", em).limit(1);
     if (invites && invites.length > 0) isGakuStudent = true;
   }
+  if (isOwnerEmail(em)) isGakuStudent = true;
   let status = { found: true, ...computeTrialFields({ ...profile, is_gaku_student: isGakuStudent }) };
   if (em) {
     try {
       const { data: f } = await supabase.from("forced_trial_end").select("email").eq("email", em).limit(1);
-      if (f && f.length > 0 && !status.isPaid) status = { ...status, trialExpired: true, isGakuStudent: false };
+      if (f && f.length > 0 && !status.isPaid && !isOwnerEmail(em)) status = { ...status, trialExpired: true, isGakuStudent: false };
     } catch {}
   }
   return status;

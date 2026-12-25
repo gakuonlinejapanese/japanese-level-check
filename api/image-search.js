@@ -1,5 +1,5 @@
 import { getAdminClient } from "./_supabaseAdmin.js";
-import { computeTrialFields } from "./_trialStatus.js";
+import { computeTrialFields, isOwnerEmail } from "./_trialStatus.js";
 
 // POST branch below (GAKU Reader install/check-in log, plus trial-status
 // lookup by email) is kept in this file rather than its own serverless
@@ -44,7 +44,7 @@ export default async function handler(req, res) {
           // main app normally (which has this same fallback) while GAKU Reader
           // kept showing "Free trial has ended" forever, since it only ever
           // read the raw (broken) flag.
-          let isGakuStudentResolved = !!profile.is_gaku_student;
+          let isGakuStudentResolved = !!profile.is_gaku_student || isOwnerEmail(normalizedEmail);
           if (!isGakuStudentResolved) {
             const { data: invites } = await supabase
               .from("invite_codes")
@@ -64,7 +64,7 @@ export default async function handler(req, res) {
           // Seito-forced lock (table forced_trial_end): same rule as api/account-status.js.
           try {
             const { data: fRows } = await supabase.from("forced_trial_end").select("email").eq("email", normalizedEmail).limit(1);
-            if (fRows && fRows.length > 0 && !trialStatus.isPaid) {
+            if (fRows && fRows.length > 0 && !trialStatus.isPaid && !isOwnerEmail(normalizedEmail)) {
               trialStatus = { ...trialStatus, trialExpired: true, isGakuStudent: false };
             }
           } catch {}
