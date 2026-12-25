@@ -1232,7 +1232,7 @@ const UI_TRANSLATIONS = {
     wbWeak: "My weak areas",
     wbChoose: "I'll choose myself",
     wbChooseTitle: "Where would you like to go?",
-    helpMultiHint: "Choose all that apply", helpRecTitle: "Recommended for you", helpRecBecause: "Because you chose", helpOptional: "if you like",
+    helpMultiHint: "Choose all that apply", helpRecTitle: "Recommended for you", helpRecBecause: "Because you chose", helpOptional: "if you like", introHow: "shows you how to use this screen, step by step.", introHelp: "not sure what to study? Answer 2 questions to get suggestions.",
     wbHelpTitle: "What would you like to do?",
     wbHelpBtn: "Help",
     coachNoData: "Practice a little more and I'll start giving you specific advice.",
@@ -1941,7 +1941,7 @@ const UI_TRANSLATIONS = {
     wbWeak: "Mes points faibles",
     wbChoose: "Je veux choisir",
     wbChooseTitle: "Où voulez-vous aller ?",
-    helpMultiHint: "Plusieurs choix possibles", helpRecTitle: "Recommandé pour vous", helpRecBecause: "Parce que vous avez choisi", helpOptional: "si vous voulez",
+    helpMultiHint: "Plusieurs choix possibles", helpRecTitle: "Recommandé pour vous", helpRecBecause: "Parce que vous avez choisi", helpOptional: "si vous voulez", introHow: "vous montre comment utiliser cet écran, étape par étape.", introHelp: "vous ne savez pas quoi étudier ? Répondez à 2 questions pour avoir des suggestions.",
     wbHelpTitle: "Que voulez-vous faire ?",
     wbHelpBtn: "Aide",
     coachNoData: "Entraînez-vous encore un peu et je vous donnerai des conseils précis.",
@@ -2635,7 +2635,7 @@ const UI_TRANSLATIONS = {
     wbWeak: "Mis puntos débiles",
     wbChoose: "Quiero elegir yo",
     wbChooseTitle: "¿A dónde quieres ir?",
-    helpMultiHint: "Puedes elegir varias", helpRecTitle: "Recomendado para ti", helpRecBecause: "Porque elegiste", helpOptional: "si quieres",
+    helpMultiHint: "Puedes elegir varias", helpRecTitle: "Recomendado para ti", helpRecBecause: "Porque elegiste", helpOptional: "si quieres", introHow: "te muestra cómo usar esta pantalla, paso a paso.", introHelp: "¿no sabes qué estudiar? Responde 2 preguntas y recibe sugerencias.",
     wbHelpTitle: "¿Qué quieres hacer?",
     wbHelpBtn: "Ayuda",
     coachNoData: "Practica un poco más y empezaré a darte consejos concretos.",
@@ -3329,7 +3329,7 @@ const UI_TRANSLATIONS = {
     wbWeak: "Meus pontos fracos",
     wbChoose: "Quero escolher",
     wbChooseTitle: "Para onde você quer ir?",
-    helpMultiHint: "Escolha quantas quiser", helpRecTitle: "Recomendado para você", helpRecBecause: "Porque você escolheu", helpOptional: "se quiser",
+    helpMultiHint: "Escolha quantas quiser", helpRecTitle: "Recomendado para você", helpRecBecause: "Porque você escolheu", helpOptional: "se quiser", introHow: "mostra como usar esta tela, passo a passo.", introHelp: "não sabe o que estudar? Responda 2 perguntas e receba sugestões.",
     wbHelpTitle: "O que você quer fazer?",
     wbHelpBtn: "Ajuda",
     coachNoData: "Pratique um pouco mais e começarei a dar conselhos específicos.",
@@ -4023,7 +4023,7 @@ const UI_TRANSLATIONS = {
     wbWeak: "Meine Schwächen",
     wbChoose: "Ich möchte selbst wählen",
     wbChooseTitle: "Wohin möchtest du?",
-    helpMultiHint: "Mehrfachauswahl möglich", helpRecTitle: "Unsere Empfehlung für dich", helpRecBecause: "Weil du gewählt hast", helpOptional: "wenn du möchtest",
+    helpMultiHint: "Mehrfachauswahl möglich", helpRecTitle: "Unsere Empfehlung für dich", helpRecBecause: "Weil du gewählt hast", helpOptional: "wenn du möchtest", introHow: "zeigt dir Schritt für Schritt, wie du diesen Bildschirm nutzt.", introHelp: "Du weißt nicht, was du lernen sollst? Beantworte 2 Fragen und erhalte Vorschläge.",
     wbHelpTitle: "Was möchtest du tun?",
     wbHelpBtn: "Hilfe",
     coachNoData: "Übe noch etwas mehr, dann gebe ich dir konkrete Tipps.",
@@ -4717,7 +4717,7 @@ const UI_TRANSLATIONS = {
     wbWeak: "I miei punti deboli",
     wbChoose: "Voglio scegliere io",
     wbChooseTitle: "Dove vuoi andare?",
-    helpMultiHint: "Puoi scegliere più opzioni", helpRecTitle: "Consigliato per te", helpRecBecause: "Perché hai scelto", helpOptional: "se vuoi",
+    helpMultiHint: "Puoi scegliere più opzioni", helpRecTitle: "Consigliato per te", helpRecBecause: "Perché hai scelto", helpOptional: "se vuoi", introHow: "ti mostra come usare questa schermata, passo dopo passo.", introHelp: "non sai cosa studiare? Rispondi a 2 domande e ricevi suggerimenti.",
     wbHelpTitle: "Cosa vuoi fare?",
     wbHelpBtn: "Aiuto",
     coachNoData: "Esercitati ancora un po' e inizierò a darti consigli specifici.",
@@ -5411,7 +5411,7 @@ const UI_TRANSLATIONS = {
     wbWeak: "我的薄弱环节",
     wbChoose: "我想自己选择",
     wbChooseTitle: "你想去哪里？",
-    helpMultiHint: "可多选", helpRecTitle: "为你推荐", helpRecBecause: "因为你选择了", helpOptional: "想练的话",
+    helpMultiHint: "可多选", helpRecTitle: "为你推荐", helpRecBecause: "因为你选择了", helpOptional: "想练的话", introHow: "一步一步告诉你如何使用这个页面。", introHelp: "不知道该学什么？回答2个问题，获得推荐。",
     wbHelpTitle: "你想做什么？",
     wbHelpBtn: "帮助",
     coachNoData: "再多练习一点，我就能给你具体的建议了。",
@@ -6105,7 +6105,7 @@ const UI_TRANSLATIONS = {
     wbWeak: "我的弱項",
     wbChoose: "我想自己選擇",
     wbChooseTitle: "你想去哪裡？",
-    helpMultiHint: "可複選", helpRecTitle: "為你推薦", helpRecBecause: "因為你選擇了", helpOptional: "想練的話",
+    helpMultiHint: "可複選", helpRecTitle: "為你推薦", helpRecBecause: "因為你選擇了", helpOptional: "想練的話", introHow: "一步一步告訴你如何使用這個頁面。", introHelp: "不知道該學什麼？回答2個問題，獲得推薦。",
     wbHelpTitle: "你想做什麼？",
     wbHelpBtn: "幫助",
     coachNoData: "再多練習一點，我就能給你具體的建議了。",
@@ -6799,7 +6799,7 @@ const UI_TRANSLATIONS = {
     wbWeak: "내 약한 부분",
     wbChoose: "직접 선택할게요",
     wbChooseTitle: "어디로 갈까요?",
-    helpMultiHint: "여러 개 선택할 수 있어요", helpRecTitle: "추천", helpRecBecause: "선택한 항목", helpOptional: "원하면",
+    helpMultiHint: "여러 개 선택할 수 있어요", helpRecTitle: "추천", helpRecBecause: "선택한 항목", helpOptional: "원하면", introHow: "이 화면 사용법을 단계별로 알려줘요.", introHelp: "뭘 공부할지 모르겠나요? 질문 2개에 답하면 추천해 드려요.",
     wbHelpTitle: "무엇을 하고 싶으세요?",
     wbHelpBtn: "도움말",
     coachNoData: "조금만 더 연습하면 구체적인 조언을 드릴게요.",
@@ -7493,7 +7493,7 @@ const UI_TRANSLATIONS = {
     wbWeak: "จุดอ่อนของฉัน",
     wbChoose: "ขอเลือกเอง",
     wbChooseTitle: "อยากไปที่ไหน?",
-    helpMultiHint: "เลือกได้หลายข้อ", helpRecTitle: "แนะนำสำหรับคุณ", helpRecBecause: "เพราะคุณเลือก", helpOptional: "ถ้าต้องการ",
+    helpMultiHint: "เลือกได้หลายข้อ", helpRecTitle: "แนะนำสำหรับคุณ", helpRecBecause: "เพราะคุณเลือก", helpOptional: "ถ้าต้องการ", introHow: "แสดงวิธีใช้หน้านี้ทีละขั้นตอน", introHelp: "ไม่รู้จะเรียนอะไร? ตอบ 2 คำถามเพื่อรับคำแนะนำ",
     wbHelpTitle: "อยากทำอะไรดี?",
     wbHelpBtn: "ช่วยเหลือ",
     coachNoData: "ฝึกอีกนิด แล้วฉันจะเริ่มให้คำแนะนำเฉพาะตัวคุณ",
@@ -8187,7 +8187,7 @@ const UI_TRANSLATIONS = {
     wbWeak: "Kawasan lemah saya",
     wbChoose: "Saya mahu pilih sendiri",
     wbChooseTitle: "Anda mahu ke mana?",
-    helpMultiHint: "Boleh pilih lebih daripada satu", helpRecTitle: "Disyorkan untuk anda", helpRecBecause: "Kerana anda memilih", helpOptional: "jika mahu",
+    helpMultiHint: "Boleh pilih lebih daripada satu", helpRecTitle: "Disyorkan untuk anda", helpRecBecause: "Kerana anda memilih", helpOptional: "jika mahu", introHow: "menunjukkan cara menggunakan skrin ini, langkah demi langkah.", introHelp: "tidak pasti apa hendak dipelajari? Jawab 2 soalan untuk cadangan.",
     wbHelpTitle: "Apa yang anda mahu lakukan?",
     wbHelpBtn: "Bantuan",
     coachNoData: "Berlatih sedikit lagi dan saya akan mula memberi nasihat khusus.",
@@ -8881,7 +8881,7 @@ const UI_TRANSLATIONS = {
     wbWeak: "Bagian yang lemah bagi saya",
     wbChoose: "Saya ingin memilih sendiri",
     wbChooseTitle: "Kamu ingin ke mana?",
-    helpMultiHint: "Boleh pilih lebih dari satu", helpRecTitle: "Rekomendasi untukmu", helpRecBecause: "Karena kamu memilih", helpOptional: "kalau mau",
+    helpMultiHint: "Boleh pilih lebih dari satu", helpRecTitle: "Rekomendasi untukmu", helpRecBecause: "Karena kamu memilih", helpOptional: "kalau mau", introHow: "menunjukkan cara memakai layar ini, langkah demi langkah.", introHelp: "bingung mau belajar apa? Jawab 2 pertanyaan untuk mendapat saran.",
     wbHelpTitle: "Apa yang ingin kamu lakukan?",
     wbHelpBtn: "Bantuan",
     coachNoData: "Berlatihlah sedikit lagi dan saya akan mulai memberi saran yang spesifik.",
@@ -9575,7 +9575,7 @@ const UI_TRANSLATIONS = {
     wbWeak: "Phần tôi còn yếu",
     wbChoose: "Tôi muốn tự chọn",
     wbChooseTitle: "Bạn muốn đến đâu?",
-    helpMultiHint: "Có thể chọn nhiều mục", helpRecTitle: "Gợi ý cho bạn", helpRecBecause: "Vì bạn đã chọn", helpOptional: "nếu muốn",
+    helpMultiHint: "Có thể chọn nhiều mục", helpRecTitle: "Gợi ý cho bạn", helpRecBecause: "Vì bạn đã chọn", helpOptional: "nếu muốn", introHow: "hướng dẫn cách dùng màn hình này theo từng bước.", introHelp: "chưa biết học gì? Trả lời 2 câu hỏi để nhận gợi ý.",
     wbHelpTitle: "Bạn muốn làm gì?",
     wbHelpBtn: "Trợ giúp",
     coachNoData: "Hãy luyện thêm một chút, tôi sẽ bắt đầu đưa ra lời khuyên cụ thể.",
@@ -10269,7 +10269,7 @@ const UI_TRANSLATIONS = {
     wbWeak: "मेरे कमज़ोर क्षेत्र",
     wbChoose: "मैं खुद चुनना चाहता/चाहती हूँ",
     wbChooseTitle: "आप कहाँ जाना चाहते हैं?",
-    helpMultiHint: "एक से ज़्यादा चुन सकते हैं", helpRecTitle: "आपके लिए सुझाव", helpRecBecause: "क्योंकि आपने चुना", helpOptional: "चाहें तो",
+    helpMultiHint: "एक से ज़्यादा चुन सकते हैं", helpRecTitle: "आपके लिए सुझाव", helpRecBecause: "क्योंकि आपने चुना", helpOptional: "चाहें तो", introHow: "इस स्क्रीन का उपयोग कदम-दर-कदम बताता है।", introHelp: "क्या पढ़ें, पता नहीं? 2 सवालों के जवाब देकर सुझाव पाएँ।",
     wbHelpTitle: "आप क्या करना चाहते हैं?",
     wbHelpBtn: "मदद",
     coachNoData: "थोड़ा और अभ्यास करें, फिर मैं आपको खास सुझाव देना शुरू करूँगा।",
@@ -10963,7 +10963,7 @@ const UI_TRANSLATIONS = {
     wbWeak: "私の苦手分野",
     wbChoose: "私が選択したい",
     wbChooseTitle: "どこに行きますか？",
-    helpMultiHint: "複数選べます", helpRecTitle: "あなたへのおすすめ", helpRecBecause: "選んだ内容", helpOptional: "やりたければ",
+    helpMultiHint: "複数選べます", helpRecTitle: "あなたへのおすすめ", helpRecBecause: "選んだ内容", helpOptional: "やりたければ", introHow: "この画面の使い方を順番に案内します。", introHelp: "何を勉強すればいいか迷ったら、2つの質問に答えるとおすすめが出ます。",
     wbHelpTitle: "何をしたいですか？",
     wbHelpBtn: "ヘルプ",
     coachNoData: "もう少し練習すると、具体的なアドバイスができるようになります。",
@@ -11657,7 +11657,7 @@ const UI_TRANSLATIONS = {
     wbWeak: "Zayıf alanlarım",
     wbChoose: "Kendim seçmek istiyorum",
     wbChooseTitle: "Nereye gitmek istersin?",
-    helpMultiHint: "Birden fazla seçebilirsin", helpRecTitle: "Sana önerimiz", helpRecBecause: "Seçtiklerin", helpOptional: "istersen",
+    helpMultiHint: "Birden fazla seçebilirsin", helpRecTitle: "Sana önerimiz", helpRecBecause: "Seçtiklerin", helpOptional: "istersen", introHow: "bu ekranın nasıl kullanılacağını adım adım gösterir.", introHelp: "ne çalışacağını bilmiyor musun? 2 soruyu yanıtla, öneri al.",
     wbHelpTitle: "Ne yapmak istersin?",
     wbHelpBtn: "Yardım",
     coachNoData: "Biraz daha pratik yapın, size özel tavsiyeler vermeye başlayayım.",
@@ -12351,7 +12351,7 @@ const UI_TRANSLATIONS = {
     wbWeak: "मेरा कमजोर क्षेत्रहरू",
     wbChoose: "म आफैं छान्न चाहन्छु",
     wbChooseTitle: "तपाईं कहाँ जान चाहनुहुन्छ?",
-    helpMultiHint: "एकभन्दा बढी छान्न सकिन्छ", helpRecTitle: "तपाईंका लागि सिफारिस", helpRecBecause: "तपाईंले छान्नुभएको", helpOptional: "चाहनुहुन्छ भने",
+    helpMultiHint: "एकभन्दा बढी छान्न सकिन्छ", helpRecTitle: "तपाईंका लागि सिफारिस", helpRecBecause: "तपाईंले छान्नुभएको", helpOptional: "चाहनुहुन्छ भने", introHow: "यो स्क्रिन कसरी प्रयोग गर्ने भनेर क्रमशः देखाउँछ।", introHelp: "के पढ्ने थाहा छैन? २ प्रश्नको जवाफ दिएर सुझाव पाउनुहोस्।",
     wbHelpTitle: "तपाईं के गर्न चाहनुहुन्छ?",
     wbHelpBtn: "सहायता",
     coachNoData: "अलि बढी अभ्यास गर्नुहोस्, म तपाईंलाई विशेष सल्लाह दिन थाल्छु।",
@@ -13045,7 +13045,7 @@ const UI_TRANSLATIONS = {
     wbWeak: "Mga mahina kong bahagi",
     wbChoose: "Gusto kong pumili ng sarili ko",
     wbChooseTitle: "Saan mo gustong pumunta?",
-    helpMultiHint: "Puwedeng pumili ng higit sa isa", helpRecTitle: "Inirerekomenda para sa iyo", helpRecBecause: "Dahil pinili mo ang", helpOptional: "kung gusto mo",
+    helpMultiHint: "Puwedeng pumili ng higit sa isa", helpRecTitle: "Inirerekomenda para sa iyo", helpRecBecause: "Dahil pinili mo ang", helpOptional: "kung gusto mo", introHow: "ipinapakita kung paano gamitin ang screen na ito, hakbang-hakbang.", introHelp: "hindi sigurado kung ano ang pag-aaralan? Sagutin ang 2 tanong para makakuha ng mungkahi.",
     wbHelpTitle: "Ano ang gusto mong gawin?",
     wbHelpBtn: "Tulong",
     coachNoData: "Magsanay pa nang kaunti at magbibigay ako ng mas tiyak na payo.",
@@ -19189,17 +19189,27 @@ function SectionHelp({ id, lang }) {
   // step-by-step guide open a one-step "this is the page" guide (EASY_GUIDE_FOR falls back to page_<id>).
   const g = EASY_GUIDE_FOR[id] || "page_" + id;
   const label = T.howToSection; // says "this section" (not "this app") so students are not confused
+  // First-time students (nothing studied yet) get a short note about the two buttons on the schedule screen.
+  const [intro, setIntro] = useState(() => id === "schedule" && lsGetScoped(BUTTON_INTRO_DONE) !== "1" && loadLearningLog().length === 0);
+  const closeIntro = () => { if (intro) { lsSetScoped(BUTTON_INTRO_DONE, "1"); setIntro(false); } };
   return (
     <div data-guide="help-btn" style={{ marginBottom:12, display:"flex", flexWrap:"wrap", alignItems:"center", gap:8 }}>
-      <button onClick={() => startGuide(EASY_GUIDES[g] ? g : "page_generic")}
+      <button onClick={() => { closeIntro(); startGuide(EASY_GUIDES[g] ? g : "page_generic"); }}
         style={{ display:"inline-flex", alignItems:"center", gap:6, padding:"5px 12px 5px 6px", borderRadius:99, background:"rgba(168,85,247,0.12)", border:`1px solid ${C.purpleLight}`, color:C.purpleLight, fontSize:fz(12), fontWeight:700, cursor:"pointer" }}>
         <span style={{ width:20, height:20, borderRadius:"50%", background:C.purpleLight, color:"#1e1033", display:"inline-flex", alignItems:"center", justifyContent:"center", fontSize:fz(12), fontWeight:900 }}>?</span>
         {label}
       </button>
-      <button onClick={() => { try { window.dispatchEvent(new CustomEvent("gaku_open_help_chooser")); } catch {} }}
+      <button onClick={() => { closeIntro(); try { window.dispatchEvent(new CustomEvent("gaku_open_help_chooser")); } catch {} }}
         style={{ padding:"5px 14px", borderRadius:99, background:"rgba(168,85,247,0.12)", border:`1px solid ${C.purpleLight}`, color:C.purpleLight, fontSize:fz(12), fontWeight:700, cursor:"pointer" }}>
         {T.wbHelpBtn || "Help"}
       </button>
+      {intro && (
+        <div style={{ flexBasis:"100%", background:"rgba(168,85,247,0.08)", border:`1px solid ${C.purpleLight}`, borderRadius:12, padding:"10px 12px" }}>
+          <p style={{ color:"#f1f5f9", fontSize:fz(13), margin:"0 0 6px", lineHeight:1.6 }}><b>{label}</b>: {T.introHow}</p>
+          <p style={{ color:"#f1f5f9", fontSize:fz(13), margin:"0 0 8px", lineHeight:1.6 }}><b>{T.wbHelpBtn || "Help"}</b>: {T.introHelp}</p>
+          <button onClick={closeIntro} style={{ padding:"5px 18px", borderRadius:99, background:C.purpleLight, border:"none", color:"#1e1033", fontSize:fz(12), fontWeight:800, cursor:"pointer" }}>OK</button>
+        </div>
+      )}
     </div>
   );
 }
@@ -19531,6 +19541,7 @@ const FIRST_STEPS_COPY = {
   en: { title:"Your first steps", sub:"Takes about 3 minutes", profile:"Set up your profile", content:"Try Create From Content (1 min)", word:"Save your first word", go:"Go →", allDone:"🎉 Nice start! You finished your first steps.", ok:"OK", hide:"Hide", progress:"{n} / {m} done" },
   ja: { title:"最初の一歩", sub:"3分でできます", profile:"プロフィールを設定する", content:"Create From Contentを1回試す(1分)", word:"単語を1つ保存する", go:"進む →", allDone:"🎉 最初の一歩が完了しました!", ok:"OK", hide:"閉じる", progress:"{n} / {m} 完了" }
 };
+const BUTTON_INTRO_DONE = "gaku_button_intro_done";
 const FIRST_CONTENT_FLAG = "gaku_first_content_done";
 const FIRST_WORD_FLAG = "gaku_first_word_done";
 const FIRST_STEPS_HIDE = "gaku_first_steps_hidden";
