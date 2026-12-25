@@ -21050,7 +21050,10 @@ function helpScheduleLinks(skills, goals, level) {
     katakana: () => [...KANA_PRACTICE_RESOURCES.filter(r => !/hirakana\.com|studyhiragana/.test(r.url)), ...JLPT_EXAM_RESOURCES.N5.katakana],
   };
   const names = new Set(), urls = new Set();
+  // Travel students get the travel conversation videos instead of the general speaking/listening list.
+  const travel = isTravelGoal(goals);
   return [...new Set(skills.flatMap(k => HELP_THEMES[k]?.links || []))]
+    .filter(g => !(travel && g === "speech"))
     .flatMap(g => groups[g]())
     .filter(r => {
       if (names.has(r.name) || urls.has(r.url)) return false;
@@ -21071,7 +21074,7 @@ function WelcomeBackPrompt({ T, title, startStep, initialGoals, initialSkills, l
   const [step, setStep] = useState(startStep || "main"); // "main" | "weak" | "choose" | "goal" | "skills" | "result"
   // Picks made in the Help flow only drive the recommendation; the saved profile is not changed.
   const [goals, setGoals] = useState(() => (Array.isArray(initialGoals) ? initialGoals : initialGoals ? [initialGoals] : []));
-  const [skills, setSkills] = useState(() => (Array.isArray(initialSkills) ? initialSkills : []));
+  const [skills, setSkills] = useState(() => (Array.isArray(initialSkills) ? initialSkills.filter(k => SKILL_LABELS[k]) : []));
   const flip = (setter, v) => setter(list => list.includes(v) ? list.filter(x => x !== v) : [...list, v]);
   const big = { padding:"14px 14px", borderRadius:12, cursor:"pointer", textAlign:"left", border:`1.5px solid ${C.border}`, background:C.card, color:"#e2e8f0", fontSize:fz(14), fontWeight:700, width:"100%" };
   const backBtn = startStep === "choose" ? null : <button onClick={() => setStep("main")} style={{ ...S.btn, width:"100%", background:"none", border:"none", color:"#64748b", marginTop:6 }}>{T.back || "← Back"}</button>;
@@ -21121,6 +21124,13 @@ function WelcomeBackPrompt({ T, title, startStep, initialGoals, initialSkills, l
             // The schedule's links are still useful when the Schedule tab itself is hidden.
             .filter(x => x.section || x.id === "schedule");
           const links = helpScheduleLinks(skills, goals, level);
+          const travelLinks = isTravelGoal(goals) ? TRAVEL_JAPAN_RESOURCES : [];
+          if (travelLinks.length && !shown.some(x => x.id === "schedule")) shown.unshift({ id:"schedule", optional:false, section:sections.find(y => y.id === "schedule") });
+          const linkList = (list) => (
+            <div style={{ display:"flex", flexDirection:"column", gap:6, paddingLeft:12, borderLeft:`2px solid ${C.teal}` }}>
+              {list.map(r => <a key={r.url} href={r.url} target="_blank" rel="noopener noreferrer" style={{ color:C.teal, fontSize:fz(13), fontWeight:600, textDecoration:"none", padding:"6px 0" }}>→ {r.name}</a>)}
+            </div>
+          );
           return (<>
             <p style={{ color:"#f1f5f9", fontSize:fz(17), fontWeight:800, margin:"0 24px 6px", textAlign:"center" }}>⭐ {T.helpRecTitle}</p>
             <p style={{ color:"#94a3b8", fontSize:fz(12), margin:"0 0 14px", textAlign:"center" }}>{T.helpRecBecause}: {skills.map(k => T[SKILL_LABEL_KEY[k]] || SKILL_LABELS[k]).join(", ")}</p>
@@ -21128,10 +21138,12 @@ function WelcomeBackPrompt({ T, title, startStep, initialGoals, initialSkills, l
               {shown.map(x => (
                 <React.Fragment key={x.id}>
                   {x.section && <button onClick={x.section.go} style={big}>{x.section.label}{x.optional && <span style={{ color:"#94a3b8", fontSize:fz(12), fontWeight:600 }}> ({T.helpOptional})</span>}</button>}
-                  {x.id === "schedule" && links.length > 0 && (
-                    <div style={{ display:"flex", flexDirection:"column", gap:6, paddingLeft:12, borderLeft:`2px solid ${C.teal}` }}>
-                      {links.map(r => <a key={r.url} href={r.url} target="_blank" rel="noopener noreferrer" style={{ color:C.teal, fontSize:fz(13), fontWeight:600, textDecoration:"none", padding:"6px 0" }}>→ {r.name}</a>)}
-                    </div>
+                  {x.id === "schedule" && travelLinks.length > 0 && (<>
+                    <p style={{ color:"#f1f5f9", fontSize:fz(13), fontWeight:800, margin:"4px 0 0" }}>✈️ {T.goalTravel}</p>
+                    {linkList(travelLinks)}
+                  </>)}
+                  {x.id === "schedule" && links.length > 0 && linkList(links)}
+                </div>
                   )}
                 </React.Fragment>
               ))}
