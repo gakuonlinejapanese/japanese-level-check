@@ -2,6 +2,7 @@
   "rewrites": [
     { "source": "/demo-plan.html", "destination": "/demo-plan.html" },
     { "source": "/admin-vocab.html", "destination": "/admin-vocab.html" },
+    { "source": "/admin-funnel.html", "destination": "/admin-funnel.html" },
     { "source": "/admin-withdrawal.html", "destination": "/admin-withdrawal.html" },
     { "source": "/book-lesson.html", "destination": "/book-lesson.html" },
     { "source": "/admin-schedule.html", "destination": "/admin-schedule.html" },

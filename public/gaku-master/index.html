@@ -205,41 +205,6 @@ h1.hero-title span {
 .store-other:hover { background: rgba(255,255,255,0.08); }
 .hero-plans-link { display: block; margin-top: 18px; color: var(--muted); font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
 
-/* Apple "coming soon" notice */
-.gm-modal {
-  position: fixed; inset: 0; z-index: 1000;
-  display: none; align-items: center; justify-content: center;
-  padding: 20px; background: rgba(5,7,14,0.78);
-}
-.gm-modal.open { display: flex; }
-.gm-modal-card {
-  width: 100%; max-width: 420px;
-  background: var(--card); border: 1px solid var(--card-border);
-  border-radius: 18px; padding: 26px 22px 20px; text-align: center;
-  box-shadow: 0 24px 60px rgba(0,0,0,0.6);
-}
-.gm-modal-card p { margin: 0 0 20px; font-size: 16px; line-height: 1.65; color: var(--text); }
-.gm-modal-card p a { color: var(--blue); text-decoration: underline; text-underline-offset: 3px; }
-.gm-modal-card .btn { width: 100%; justify-content: center; margin-bottom: 10px; }
-.gm-modal-card .btn:last-child { margin-bottom: 0; }
-
-.gm-form { text-align: left; }
-.gm-form label { display: block; font-size: 13px; font-weight: 600; color: var(--muted); margin: 0 0 6px; }
-.gm-form input[type=text], .gm-form input[type=email] {
-  width: 100%; height: 48px; padding: 0 14px; margin-bottom: 14px;
-  border-radius: 10px; border: 1px solid rgba(255,255,255,0.18);
-  background: rgba(255,255,255,0.06); color: var(--text);
-  font-family: inherit; font-size: 16px;
-}
-.gm-form input:focus { outline: none; border-color: var(--purple-soft); }
-.gm-form .hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
-.gm-form .gm-err { color: #ff8a8a; font-size: 14px; margin: -4px 0 12px; min-height: 0; }
-.gm-form button.btn { cursor: pointer; font-family: inherit; }
-.gm-back { display: block; margin: 12px auto 0; background: none; border: 0; color: var(--muted); font-family: inherit; font-size: 14px; text-decoration: underline; cursor: pointer; }
-.gm-thanks h4 { margin: 0 0 12px; font-size: 22px; }
-.gm-notice { background: rgba(78,232,168,0.1); border: 1px solid rgba(78,232,168,0.35); border-radius: 12px; padding: 14px; margin: 0 0 18px; font-size: 16px; line-height: 1.6; color: var(--text); }
-.gm-notice b { color: var(--green); word-break: break-all; }
-.gm-modal-card button.btn { border: 1px solid transparent; font-family: inherit; cursor: pointer; }
 
 /* ---------- SECTION LABEL ---------- */
 .section-head {
@@ -404,89 +369,16 @@ footer .url { color: var(--blue); font-weight: 600; text-decoration: none; }
       <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#00a0ff" d="M3 2.2 13.2 12 3 21.8c-.4-.3-.5-.7-.5-1.1V3.3c0-.6.2-.8.5-1.1z"/><path fill="#00e07a" d="M13.2 12 16.6 8.6 5.2 2.1c-.8-.5-1.5-.4-2.2.1z"/><path fill="#ff3a44" d="M13.2 12 3 21.8c.7.5 1.4.6 2.2.1l11.4-6.5z"/><path fill="#ffd500" d="m16.6 8.6 3.8 2.2c1.2.7 1.2 1.7 0 2.4l-3.8 2.2-3.4-3.4z"/></svg>
       <span><span class="st-small">Android app on</span><span class="st-big">Google Play</span></span>
     </a>
-    <button type="button" class="store-btn apple" id="appStoreBtn" aria-label="Download GAKU Master on the App Store">
+    <a class="store-btn apple" href="https://apps.apple.com/app/gaku-master/id6820960055" target="_blank" rel="noopener" aria-label="Download GAKU Master on the App Store">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#000" d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg>
       <span><span class="st-small">Download on the</span><span class="st-big">App Store</span></span>
-    </button>
+    </a>
     </div>
     <a class="store-other" href="https://app.seitojapanese.online/app">Other</a>
   </div>
   <a href="#pricing" class="hero-plans-link">See plans</a>
 </section>
 
-<!-- Shown when "App Store" is pressed (the iOS app is still in Apple's review) -->
-<div class="gm-modal" id="appleModal" role="dialog" aria-modal="true" aria-labelledby="appleModalText">
-  <div class="gm-modal-card">
-
-    <div id="gmStepChoice">
-      <p id="appleModalText">GAKU Master is now on the final checking to release on Apple Store. You can use the exact same service on <a href="https://play.google.com/store/apps/details?id=online.seitojapanese.gakumaster&hl=ja-JP&utm_source=apac_med&pli=1" target="_blank" rel="noopener">Google Play here</a>.</p>
-      <a class="btn btn-primary" href="https://app.seitojapanese.online/app">Yes, continue</a>
-      <button type="button" class="btn btn-ghost" id="gmShowForm">Free sign-up for Apple news</button>
-    </div>
-
-    <form class="gm-form" id="gmStepForm" hidden novalidate>
-      <p style="text-align:center;margin-bottom:16px;">Sign up free and we'll announce it when GAKU Master is on the App Store.</p>
-      <label for="gmName">Name</label>
-      <input type="text" id="gmName" name="name" autocomplete="name" maxlength="100" required>
-      <label for="gmEmail">Email</label>
-      <input type="email" id="gmEmail" name="email" autocomplete="email" inputmode="email" maxlength="254" required>
-      <input type="text" class="hp" id="gmHp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
-      <p class="gm-err" id="gmErr" role="alert"></p>
-      <button type="submit" class="btn btn-primary" id="gmSubmit">Sign up</button>
-      <button type="button" class="gm-back" id="gmBack">Back</button>
-    </form>
-
-    <div class="gm-thanks" id="gmStepThanks" hidden>
-      <h4>Thank you!</h4>
-      <div class="gm-notice">Please be sure to check emails from the official email of Online Japanese Tutor GAKU,<b style="display:block;margin-top:6px;">seitojapanese.online@gmail.com</b></div>
-      <button type="button" class="btn btn-ghost" id="gmClose">Close</button>
-    </div>
-
-  </div>
-</div>
-<script>
-(function () {
-  var SUPABASE_URL = 'https://hsulsdgrnaxueiwcflyk.supabase.co';
-  var SUPABASE_KEY = 'sb_publishable_tw-TVn-kRR7QTSosMs6CTg_cLxO38IB'; // public (publishable) key — inserts only, see RLS on apple_launch_waitlist
-  var $ = function (id) { return document.getElementById(id); };
-  var modal = $('appleModal'), choice = $('gmStepChoice'), form = $('gmStepForm'), thanks = $('gmStepThanks');
-  var show = function (which) { choice.hidden = which !== 'choice'; form.hidden = which !== 'form'; thanks.hidden = which !== 'thanks'; };
-  var open = function () { show('choice'); modal.classList.add('open'); };
-  var close = function () { modal.classList.remove('open'); };
-  $('appStoreBtn').addEventListener('click', open);
-  $('gmShowForm').addEventListener('click', function () { show('form'); setTimeout(function () { $('gmName').focus(); }, 50); });
-  $('gmBack').addEventListener('click', function () { $('gmErr').textContent = ''; show('choice'); });
-  $('gmClose').addEventListener('click', close);
-  modal.addEventListener('click', function (e) { if (e.target === modal) close(); });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
-
-  form.addEventListener('submit', function (e) {
-    e.preventDefault();
-    var err = $('gmErr'), btn = $('gmSubmit');
-    var name = $('gmName').value.trim(), email = $('gmEmail').value.trim().toLowerCase();
-    err.textContent = '';
-    if (!name) { err.textContent = 'Please enter your name.'; return; }
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { err.textContent = 'Please enter a valid email address.'; return; }
-    if ($('gmHp').value) { show('thanks'); return; } // bots fill the hidden field; pretend it worked
-    btn.disabled = true; btn.textContent = 'Sending…';
-    fetch(SUPABASE_URL + '/rest/v1/apple_launch_waitlist', {
-      method: 'POST',
-      headers: {
-        'apikey': SUPABASE_KEY,
-        'Authorization': 'Bearer ' + SUPABASE_KEY,
-        'Content-Type': 'application/json',
-        'Prefer': 'return=minimal'
-      },
-      body: JSON.stringify({ name: name, email: email, source: 'gaku-master-site' })
-    }).then(function (r) {
-      if (!r.ok && r.status !== 409) throw new Error('status ' + r.status); // 409 = this email is already on the list
-      form.reset(); show('thanks');
-    }).catch(function () {
-      err.textContent = 'Sorry, something went wrong. Please try again in a moment.';
-    }).then(function () { btn.disabled = false; btn.textContent = 'Sign up'; });
-  });
-})();
-</script>
 
 <div class="wrap">
 
