@@ -21143,8 +21143,6 @@ function WelcomeBackPrompt({ T, title, startStep, initialGoals, initialSkills, l
                     {linkList(travelLinks)}
                   </>)}
                   {x.id === "schedule" && links.length > 0 && linkList(links)}
-                </div>
-                  )}
                 </React.Fragment>
               ))}
             </div>
