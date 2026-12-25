@@ -1232,7 +1232,7 @@ const UI_TRANSLATIONS = {
     wbWeak: "My weak areas",
     wbChoose: "I'll choose myself",
     wbChooseTitle: "Where would you like to go?",
-    helpMultiHint: "Choose all that apply", helpRecTitle: "Recommended for you", helpRecBecause: "Because you chose", helpRecOther: "Or choose another",
+    helpMultiHint: "Choose all that apply", helpRecTitle: "Recommended for you", helpRecBecause: "Because you chose", helpOptional: "if you like",
     wbHelpTitle: "What would you like to do?",
     wbHelpBtn: "Help",
     coachNoData: "Practice a little more and I'll start giving you specific advice.",
@@ -1941,7 +1941,7 @@ const UI_TRANSLATIONS = {
     wbWeak: "Mes points faibles",
     wbChoose: "Je veux choisir",
     wbChooseTitle: "Où voulez-vous aller ?",
-    helpMultiHint: "Plusieurs choix possibles", helpRecTitle: "Recommandé pour vous", helpRecBecause: "Parce que vous avez choisi", helpRecOther: "Ou choisissez autre chose",
+    helpMultiHint: "Plusieurs choix possibles", helpRecTitle: "Recommandé pour vous", helpRecBecause: "Parce que vous avez choisi", helpOptional: "si vous voulez",
     wbHelpTitle: "Que voulez-vous faire ?",
     wbHelpBtn: "Aide",
     coachNoData: "Entraînez-vous encore un peu et je vous donnerai des conseils précis.",
@@ -2635,7 +2635,7 @@ const UI_TRANSLATIONS = {
     wbWeak: "Mis puntos débiles",
     wbChoose: "Quiero elegir yo",
     wbChooseTitle: "¿A dónde quieres ir?",
-    helpMultiHint: "Puedes elegir varias", helpRecTitle: "Recomendado para ti", helpRecBecause: "Porque elegiste", helpRecOther: "O elige otra opción",
+    helpMultiHint: "Puedes elegir varias", helpRecTitle: "Recomendado para ti", helpRecBecause: "Porque elegiste", helpOptional: "si quieres",
     wbHelpTitle: "¿Qué quieres hacer?",
     wbHelpBtn: "Ayuda",
     coachNoData: "Practica un poco más y empezaré a darte consejos concretos.",
@@ -3329,7 +3329,7 @@ const UI_TRANSLATIONS = {
     wbWeak: "Meus pontos fracos",
     wbChoose: "Quero escolher",
     wbChooseTitle: "Para onde você quer ir?",
-    helpMultiHint: "Escolha quantas quiser", helpRecTitle: "Recomendado para você", helpRecBecause: "Porque você escolheu", helpRecOther: "Ou escolha outra opção",
+    helpMultiHint: "Escolha quantas quiser", helpRecTitle: "Recomendado para você", helpRecBecause: "Porque você escolheu", helpOptional: "se quiser",
     wbHelpTitle: "O que você quer fazer?",
     wbHelpBtn: "Ajuda",
     coachNoData: "Pratique um pouco mais e começarei a dar conselhos específicos.",
@@ -4023,7 +4023,7 @@ const UI_TRANSLATIONS = {
     wbWeak: "Meine Schwächen",
     wbChoose: "Ich möchte selbst wählen",
     wbChooseTitle: "Wohin möchtest du?",
-    helpMultiHint: "Mehrfachauswahl möglich", helpRecTitle: "Unsere Empfehlung für dich", helpRecBecause: "Weil du gewählt hast", helpRecOther: "Oder wähle etwas anderes",
+    helpMultiHint: "Mehrfachauswahl möglich", helpRecTitle: "Unsere Empfehlung für dich", helpRecBecause: "Weil du gewählt hast", helpOptional: "wenn du möchtest",
     wbHelpTitle: "Was möchtest du tun?",
     wbHelpBtn: "Hilfe",
     coachNoData: "Übe noch etwas mehr, dann gebe ich dir konkrete Tipps.",
@@ -4717,7 +4717,7 @@ const UI_TRANSLATIONS = {
     wbWeak: "I miei punti deboli",
     wbChoose: "Voglio scegliere io",
     wbChooseTitle: "Dove vuoi andare?",
-    helpMultiHint: "Puoi scegliere più opzioni", helpRecTitle: "Consigliato per te", helpRecBecause: "Perché hai scelto", helpRecOther: "Oppure scegli altro",
+    helpMultiHint: "Puoi scegliere più opzioni", helpRecTitle: "Consigliato per te", helpRecBecause: "Perché hai scelto", helpOptional: "se vuoi",
     wbHelpTitle: "Cosa vuoi fare?",
     wbHelpBtn: "Aiuto",
     coachNoData: "Esercitati ancora un po' e inizierò a darti consigli specifici.",
@@ -5411,7 +5411,7 @@ const UI_TRANSLATIONS = {
     wbWeak: "我的薄弱环节",
     wbChoose: "我想自己选择",
     wbChooseTitle: "你想去哪里？",
-    helpMultiHint: "可多选", helpRecTitle: "为你推荐", helpRecBecause: "因为你选择了", helpRecOther: "或选择其他",
+    helpMultiHint: "可多选", helpRecTitle: "为你推荐", helpRecBecause: "因为你选择了", helpOptional: "想练的话",
     wbHelpTitle: "你想做什么？",
     wbHelpBtn: "帮助",
     coachNoData: "再多练习一点，我就能给你具体的建议了。",
@@ -6105,7 +6105,7 @@ const UI_TRANSLATIONS = {
     wbWeak: "我的弱項",
     wbChoose: "我想自己選擇",
     wbChooseTitle: "你想去哪裡？",
-    helpMultiHint: "可複選", helpRecTitle: "為你推薦", helpRecBecause: "因為你選擇了", helpRecOther: "或選擇其他",
+    helpMultiHint: "可複選", helpRecTitle: "為你推薦", helpRecBecause: "因為你選擇了", helpOptional: "想練的話",
     wbHelpTitle: "你想做什麼？",
     wbHelpBtn: "幫助",
     coachNoData: "再多練習一點，我就能給你具體的建議了。",
@@ -6799,7 +6799,7 @@ const UI_TRANSLATIONS = {
     wbWeak: "내 약한 부분",
     wbChoose: "직접 선택할게요",
     wbChooseTitle: "어디로 갈까요?",
-    helpMultiHint: "여러 개 선택할 수 있어요", helpRecTitle: "추천", helpRecBecause: "선택한 항목", helpRecOther: "다른 메뉴 선택하기",
+    helpMultiHint: "여러 개 선택할 수 있어요", helpRecTitle: "추천", helpRecBecause: "선택한 항목", helpOptional: "원하면",
     wbHelpTitle: "무엇을 하고 싶으세요?",
     wbHelpBtn: "도움말",
     coachNoData: "조금만 더 연습하면 구체적인 조언을 드릴게요.",
@@ -7493,7 +7493,7 @@ const UI_TRANSLATIONS = {
     wbWeak: "จุดอ่อนของฉัน",
     wbChoose: "ขอเลือกเอง",
     wbChooseTitle: "อยากไปที่ไหน?",
-    helpMultiHint: "เลือกได้หลายข้อ", helpRecTitle: "แนะนำสำหรับคุณ", helpRecBecause: "เพราะคุณเลือก", helpRecOther: "หรือเลือกอย่างอื่น",
+    helpMultiHint: "เลือกได้หลายข้อ", helpRecTitle: "แนะนำสำหรับคุณ", helpRecBecause: "เพราะคุณเลือก", helpOptional: "ถ้าต้องการ",
     wbHelpTitle: "อยากทำอะไรดี?",
     wbHelpBtn: "ช่วยเหลือ",
     coachNoData: "ฝึกอีกนิด แล้วฉันจะเริ่มให้คำแนะนำเฉพาะตัวคุณ",
@@ -8187,7 +8187,7 @@ const UI_TRANSLATIONS = {
     wbWeak: "Kawasan lemah saya",
     wbChoose: "Saya mahu pilih sendiri",
     wbChooseTitle: "Anda mahu ke mana?",
-    helpMultiHint: "Boleh pilih lebih daripada satu", helpRecTitle: "Disyorkan untuk anda", helpRecBecause: "Kerana anda memilih", helpRecOther: "Atau pilih yang lain",
+    helpMultiHint: "Boleh pilih lebih daripada satu", helpRecTitle: "Disyorkan untuk anda", helpRecBecause: "Kerana anda memilih", helpOptional: "jika mahu",
     wbHelpTitle: "Apa yang anda mahu lakukan?",
     wbHelpBtn: "Bantuan",
     coachNoData: "Berlatih sedikit lagi dan saya akan mula memberi nasihat khusus.",
@@ -8881,7 +8881,7 @@ const UI_TRANSLATIONS = {
     wbWeak: "Bagian yang lemah bagi saya",
     wbChoose: "Saya ingin memilih sendiri",
     wbChooseTitle: "Kamu ingin ke mana?",
-    helpMultiHint: "Boleh pilih lebih dari satu", helpRecTitle: "Rekomendasi untukmu", helpRecBecause: "Karena kamu memilih", helpRecOther: "Atau pilih yang lain",
+    helpMultiHint: "Boleh pilih lebih dari satu", helpRecTitle: "Rekomendasi untukmu", helpRecBecause: "Karena kamu memilih", helpOptional: "kalau mau",
     wbHelpTitle: "Apa yang ingin kamu lakukan?",
     wbHelpBtn: "Bantuan",
     coachNoData: "Berlatihlah sedikit lagi dan saya akan mulai memberi saran yang spesifik.",
@@ -9575,7 +9575,7 @@ const UI_TRANSLATIONS = {
     wbWeak: "Phần tôi còn yếu",
     wbChoose: "Tôi muốn tự chọn",
     wbChooseTitle: "Bạn muốn đến đâu?",
-    helpMultiHint: "Có thể chọn nhiều mục", helpRecTitle: "Gợi ý cho bạn", helpRecBecause: "Vì bạn đã chọn", helpRecOther: "Hoặc chọn mục khác",
+    helpMultiHint: "Có thể chọn nhiều mục", helpRecTitle: "Gợi ý cho bạn", helpRecBecause: "Vì bạn đã chọn", helpOptional: "nếu muốn",
     wbHelpTitle: "Bạn muốn làm gì?",
     wbHelpBtn: "Trợ giúp",
     coachNoData: "Hãy luyện thêm một chút, tôi sẽ bắt đầu đưa ra lời khuyên cụ thể.",
@@ -10269,7 +10269,7 @@ const UI_TRANSLATIONS = {
     wbWeak: "मेरे कमज़ोर क्षेत्र",
     wbChoose: "मैं खुद चुनना चाहता/चाहती हूँ",
     wbChooseTitle: "आप कहाँ जाना चाहते हैं?",
-    helpMultiHint: "एक से ज़्यादा चुन सकते हैं", helpRecTitle: "आपके लिए सुझाव", helpRecBecause: "क्योंकि आपने चुना", helpRecOther: "या कुछ और चुनें",
+    helpMultiHint: "एक से ज़्यादा चुन सकते हैं", helpRecTitle: "आपके लिए सुझाव", helpRecBecause: "क्योंकि आपने चुना", helpOptional: "चाहें तो",
     wbHelpTitle: "आप क्या करना चाहते हैं?",
     wbHelpBtn: "मदद",
     coachNoData: "थोड़ा और अभ्यास करें, फिर मैं आपको खास सुझाव देना शुरू करूँगा।",
@@ -10963,7 +10963,7 @@ const UI_TRANSLATIONS = {
     wbWeak: "私の苦手分野",
     wbChoose: "私が選択したい",
     wbChooseTitle: "どこに行きますか？",
-    helpMultiHint: "複数選べます", helpRecTitle: "あなたへのおすすめ", helpRecBecause: "選んだ内容", helpRecOther: "ほかの項目を選ぶ",
+    helpMultiHint: "複数選べます", helpRecTitle: "あなたへのおすすめ", helpRecBecause: "選んだ内容", helpOptional: "やりたければ",
     wbHelpTitle: "何をしたいですか？",
     wbHelpBtn: "ヘルプ",
     coachNoData: "もう少し練習すると、具体的なアドバイスができるようになります。",
@@ -11657,7 +11657,7 @@ const UI_TRANSLATIONS = {
     wbWeak: "Zayıf alanlarım",
     wbChoose: "Kendim seçmek istiyorum",
     wbChooseTitle: "Nereye gitmek istersin?",
-    helpMultiHint: "Birden fazla seçebilirsin", helpRecTitle: "Sana önerimiz", helpRecBecause: "Seçtiklerin", helpRecOther: "Ya da başka birini seç",
+    helpMultiHint: "Birden fazla seçebilirsin", helpRecTitle: "Sana önerimiz", helpRecBecause: "Seçtiklerin", helpOptional: "istersen",
     wbHelpTitle: "Ne yapmak istersin?",
     wbHelpBtn: "Yardım",
     coachNoData: "Biraz daha pratik yapın, size özel tavsiyeler vermeye başlayayım.",
@@ -12351,7 +12351,7 @@ const UI_TRANSLATIONS = {
     wbWeak: "मेरा कमजोर क्षेत्रहरू",
     wbChoose: "म आफैं छान्न चाहन्छु",
     wbChooseTitle: "तपाईं कहाँ जान चाहनुहुन्छ?",
-    helpMultiHint: "एकभन्दा बढी छान्न सकिन्छ", helpRecTitle: "तपाईंका लागि सिफारिस", helpRecBecause: "तपाईंले छान्नुभएको", helpRecOther: "वा अर्को छान्नुहोस्",
+    helpMultiHint: "एकभन्दा बढी छान्न सकिन्छ", helpRecTitle: "तपाईंका लागि सिफारिस", helpRecBecause: "तपाईंले छान्नुभएको", helpOptional: "चाहनुहुन्छ भने",
     wbHelpTitle: "तपाईं के गर्न चाहनुहुन्छ?",
     wbHelpBtn: "सहायता",
     coachNoData: "अलि बढी अभ्यास गर्नुहोस्, म तपाईंलाई विशेष सल्लाह दिन थाल्छु।",
@@ -13045,7 +13045,7 @@ const UI_TRANSLATIONS = {
     wbWeak: "Mga mahina kong bahagi",
     wbChoose: "Gusto kong pumili ng sarili ko",
     wbChooseTitle: "Saan mo gustong pumunta?",
-    helpMultiHint: "Puwedeng pumili ng higit sa isa", helpRecTitle: "Inirerekomenda para sa iyo", helpRecBecause: "Dahil pinili mo ang", helpRecOther: "O pumili ng iba",
+    helpMultiHint: "Puwedeng pumili ng higit sa isa", helpRecTitle: "Inirerekomenda para sa iyo", helpRecBecause: "Dahil pinili mo ang", helpOptional: "kung gusto mo",
     wbHelpTitle: "Ano ang gusto mong gawin?",
     wbHelpBtn: "Tulong",
     coachNoData: "Magsanay pa nang kaunti at magbibigay ako ng mas tiyak na payo.",
@@ -21016,32 +21016,58 @@ function saveLastPlace(tab, sub) {
 // True when this account was last active an hour or more ago. A brand-new account (never active) is not "coming back".
 function shouldShowWelcomeBack() { const last = loadLastActive(); return last > 0 && Date.now() - last >= WELCOME_BACK_GAP_MS; }
 
-// Help button flow: the study skills the student picks decide which section we recommend; goals only nudge ties.
-const HELP_SKILL_SECTIONS = {
-  pronunciation:["pronunciation"], listening:["conversation"], conversation:["conversation"],
-  jlpt:["links","vocab"], reading:["reading"], kanji:["writing","vocab"], grammar:["content"],
-  writing:["writing"], onlyHiragana:["links","writing"], onlyKatakana:["links","writing"],
+// Help button flow: every study theme the student picks shows its own set of places; overlaps appear once.
+// "optional" places are shown with an "if you like" note unless another picked theme needs them.
+const HELP_THEMES = {
+  pronunciation: { sections:["schedule","content","pronunciation","conversation"], optional:["conversation"], links:["speech"] },
+  listening:     { sections:["schedule","content","pronunciation","conversation","links"], links:["speech"] },
+  conversation:  { sections:["schedule","content","pronunciation","conversation","links","vocab"], optional:["pronunciation"], links:["speech"] },
+  jlpt:          { sections:["schedule","links"], links:["jlpt"] },
+  reading:       { sections:["schedule","content","reading","links"], links:["reading"] },
+  kanji:         { sections:["schedule","content","reading","vocab","writing"], links:["reading"] },
+  grammar:       { sections:["schedule","links","content","vocab","writing"], links:["grammar"] },
+  writing:       { sections:["writing","content"], links:[] },
+  onlyHiragana:  { sections:["schedule","writing"], links:["hiragana"] },
+  onlyKatakana:  { sections:["schedule","writing"], links:["katakana"] },
 };
-const HELP_GOAL_SECTIONS = {
-  "Get a job in Japan":"conversation", "Travel to Japan":"conversation", "Study abroad in Japan":"conversation",
-  "Daily conversation":"conversation", "Understand Anime/Manga":"content", "Write in Japanese":"writing",
-};
-// Returns { id, skills } for the best available section, or null when nothing picked matches one.
-function recommendSection(goals, skills, available) {
-  const scores = {}, why = {};
-  skills.forEach(k => (HELP_SKILL_SECTIONS[k] || []).forEach((id, i) => {
-    scores[id] = (scores[id] || 0) + (i === 0 ? 1 : 0.4);
-    (why[id] = why[id] || []).push(k);
+const HELP_SECTION_ORDER = ["schedule","links","content","reading","conversation","pronunciation","writing","vocab"];
+// JLPT level(s) to use: the "Pass JLPT Nx" goals picked, otherwise the level on the profile.
+function helpJlptLevels(goals, level) {
+  const picked = goals.map(g => (/^Pass JLPT (N[1-5])$/.exec(g) || [])[1]).filter(Boolean);
+  if (picked.length) return picked;
+  if (/^N[1-5]$/.test(level || "")) return [level];
+  const match = Object.keys(JLPT_TO_ESTIMATION_LEVEL).find(k => /^N[1-5]$/.test(k) && JLPT_TO_ESTIMATION_LEVEL[k] === level);
+  return [match || "N5"];
+}
+function helpScheduleLinks(skills, goals, level) {
+  const levels = helpJlptLevels(goals, level);
+  const groups = {
+    speech: () => [...RESOURCES.pronunciation, ...RESOURCES.listening, ...RESOURCES.conversation],
+    jlpt: () => levels.flatMap(l => Object.values(JLPT_EXAM_RESOURCES[l] || {}).flat()),
+    reading: () => [...RESOURCES.reading, ...levels.flatMap(l => JLPT_EXAM_RESOURCES[l]?.reading || [])],
+    grammar: () => [...RESOURCES.grammar, ...Object.values(JLPT_EXAM_RESOURCES).flatMap(l => l.grammar || [])],
+    hiragana: () => KANA_PRACTICE_RESOURCES,
+    katakana: () => [...KANA_PRACTICE_RESOURCES.filter(r => !/hirakana\.com|studyhiragana/.test(r.url)), ...JLPT_EXAM_RESOURCES.N5.katakana],
+  };
+  const names = new Set(), urls = new Set();
+  return [...new Set(skills.flatMap(k => HELP_THEMES[k]?.links || []))]
+    .flatMap(g => groups[g]())
+    .filter(r => {
+      if (names.has(r.name) || urls.has(r.url)) return false;
+      names.add(r.name); urls.add(r.url); return true;
+    });
+}
+// Which sections to show for the picked themes, each once; the value says whether it is only optional.
+function helpSections(skills) {
+  const out = {};
+  skills.forEach(k => (HELP_THEMES[k]?.sections || []).forEach(id => {
+    const optional = !!HELP_THEMES[k].optional?.includes(id);
+    out[id] = id in out ? out[id] && optional : optional;
   }));
-  goals.forEach(g => {
-    const id = /^Pass JLPT/.test(g) ? "links" : HELP_GOAL_SECTIONS[g];
-    if (id) scores[id] = (scores[id] || 0) + 0.5;
-  });
-  const best = Object.keys(scores).filter(id => available.includes(id)).sort((a, b) => scores[b] - scores[a])[0];
-  return best ? { id: best, skills: why[best] || [] } : null;
+  return HELP_SECTION_ORDER.filter(id => id in out).map(id => ({ id, optional: out[id] }));
 }
 
-function WelcomeBackPrompt({ T, title, startStep, initialGoals, initialSkills, scheduleShown, subTabs, coachAllow, onContinue, onGo, onVocab, onSchedule, onSub, onClose }) {
+function WelcomeBackPrompt({ T, title, startStep, initialGoals, initialSkills, level, scheduleShown, subTabs, coachAllow, onContinue, onGo, onVocab, onSchedule, onSub, onClose }) {
   const [step, setStep] = useState(startStep || "main"); // "main" | "weak" | "choose" | "goal" | "skills" | "result"
   // Picks made in the Help flow only drive the recommendation; the saved profile is not changed.
   const [goals, setGoals] = useState(() => (Array.isArray(initialGoals) ? initialGoals : initialGoals ? [initialGoals] : []));
@@ -21090,15 +21116,25 @@ function WelcomeBackPrompt({ T, title, startStep, initialGoals, initialSkills, s
             ...subTabs.map(t => ({ id:t.id, label:clean(t.label), go:() => onSub(t.id) })),
             { id:"vocab", label:T.tabVocabulary || "📚 Vocabulary", go:onVocab },
           ];
-          const rec = recommendSection(goals, skills, sections.map(x => x.id));
-          const top = sections.find(x => x.id === (rec ? rec.id : "schedule")) || sections[0];
+          const shown = helpSections(skills)
+            .map(x => ({ ...x, section: sections.find(y => y.id === x.id) }))
+            // The schedule's links are still useful when the Schedule tab itself is hidden.
+            .filter(x => x.section || x.id === "schedule");
+          const links = helpScheduleLinks(skills, goals, level);
           return (<>
-            <p style={{ color:"#f1f5f9", fontSize:fz(17), fontWeight:800, margin:"0 24px 14px", textAlign:"center" }}>⭐ {T.helpRecTitle}</p>
-            <button onClick={top.go} style={{ ...big, fontSize:fz(17), padding:"18px 14px", border:`2px solid ${C.purpleLight}`, background:"rgba(168,85,247,0.2)" }}>{top.label}</button>
-            {rec && rec.skills.length > 0 && <p style={{ color:"#94a3b8", fontSize:fz(12), margin:"8px 0 0" }}>{T.helpRecBecause}: {rec.skills.map(k => T[SKILL_LABEL_KEY[k]] || SKILL_LABELS[k]).join(", ")}</p>}
-            <p style={{ color:"#94a3b8", fontSize:fz(12), fontWeight:700, margin:"18px 0 8px" }}>{T.helpRecOther}</p>
+            <p style={{ color:"#f1f5f9", fontSize:fz(17), fontWeight:800, margin:"0 24px 6px", textAlign:"center" }}>⭐ {T.helpRecTitle}</p>
+            <p style={{ color:"#94a3b8", fontSize:fz(12), margin:"0 0 14px", textAlign:"center" }}>{T.helpRecBecause}: {skills.map(k => T[SKILL_LABEL_KEY[k]] || SKILL_LABELS[k]).join(", ")}</p>
             <div style={{ display:"flex", flexDirection:"column", gap:8 }}>
-              {sections.filter(x => x !== top).map(x => <button key={x.id} onClick={x.go} style={big}>{x.label}</button>)}
+              {shown.map(x => (
+                <React.Fragment key={x.id}>
+                  {x.section && <button onClick={x.section.go} style={big}>{x.section.label}{x.optional && <span style={{ color:"#94a3b8", fontSize:fz(12), fontWeight:600 }}> ({T.helpOptional})</span>}</button>}
+                  {x.id === "schedule" && links.length > 0 && (
+                    <div style={{ display:"flex", flexDirection:"column", gap:6, paddingLeft:12, borderLeft:`2px solid ${C.teal}` }}>
+                      {links.map(r => <a key={r.url} href={r.url} target="_blank" rel="noopener noreferrer" style={{ color:C.teal, fontSize:fz(13), fontWeight:600, textDecoration:"none", padding:"6px 0" }}>→ {r.name}</a>)}
+                    </div>
+                  )}
+                </React.Fragment>
+              ))}
             </div>
             <button onClick={() => setStep("skills")} style={{ ...S.btn, width:"100%", background:"none", border:"none", color:"#64748b", marginTop:6 }}>{T.back || "← Back"}</button>
           </>);
@@ -22366,7 +22402,7 @@ function Dashboard({ authEmail, form, onEdit, onLevelUp, onSetWeek, onLogout, on
       {showModePicker && !showFeaturePicker && !goalPickActive && <ModePicker T={T} trialEnded={effMode === "trial_ended"} onPick={pickStudyMode} />}
       {coachGuide && !goalPickActive && <GuideCoach key={coachGuide} guide={coachGuide} lang={form?.preferredLang} tab={tab} sub={resourceSubTab} onClose={() => setCoachGuide(null)} />}
       {goalPickActive && <FirstGoalPicker T={T} onPick={handleFirstGoalPick} onLater={handleFirstGoalLater} />}
-      {(welcomeBackVisible || (helpChooser && !T._loading && !goalPickActive)) && <WelcomeBackPrompt key={welcomeBackVisible ? "wb" : "help"} startStep={welcomeBackVisible ? "main" : "goal"} initialGoals={form?.goal} initialSkills={form?.skills} scheduleShown={tabShown("schedule")} onSchedule={wbGoSchedule} T={T} title={welcomeBackVisible ? progressFill(T.wbTitle || "Welcome back, {name}! What would you like to do?", { name: form?.name || "" }) : (T.wbHelpTitle || "What would you like to do?")} subTabs={RESOURCE_SUBTABS.filter(t => featureShown(t.id))} coachAllow={coachAllow} onContinue={wbContinue} onGo={wbGoCoach} onVocab={wbGoVocab} onSub={wbGoSub} onClose={() => closeWb()} />}
+      {(welcomeBackVisible || (helpChooser && !T._loading && !goalPickActive)) && <WelcomeBackPrompt key={welcomeBackVisible ? "wb" : "help"} startStep={welcomeBackVisible ? "main" : "goal"} initialGoals={form?.goal} initialSkills={form?.skills} level={form?.jlpt} scheduleShown={tabShown("schedule")} onSchedule={wbGoSchedule} T={T} title={welcomeBackVisible ? progressFill(T.wbTitle || "Welcome back, {name}! What would you like to do?", { name: form?.name || "" }) : (T.wbHelpTitle || "What would you like to do?")} subTabs={RESOURCE_SUBTABS.filter(t => featureShown(t.id))} coachAllow={coachAllow} onContinue={wbContinue} onGo={wbGoCoach} onVocab={wbGoVocab} onSub={wbGoSub} onClose={() => closeWb()} />}
 
       <div style={{ background:"rgba(10,15,30,0.95)", borderBottom:`1px solid ${C.border}`, padding:"calc(14px + env(safe-area-inset-top, 0px)) calc(20px + env(safe-area-inset-right, 0px)) 14px calc(20px + env(safe-area-inset-left, 0px))", position:"var(--gaku-header-pos, sticky)", top:0, zIndex:100 }}>
         <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", gap:12 }}>
